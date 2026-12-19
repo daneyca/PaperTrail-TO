@@ -180,10 +180,11 @@
                                             <x-ui.action-button
                                                 :href="route('signature-requests.show', $requestItem)"
                                                 variant="signature"
-                                                icon="signature"
-                                                :label="$signActionLabel"
+                                                icon="edit"
+                                                label="Sign"
                                                 :tooltip="$signActionLabel"
-                                                class="signature-icon-action"
+                                                :icon-only="false"
+                                                class="signature-sign-button"
                                             />
                                         @elseif ($isSignedRequest)
                                             <x-ui.action-button

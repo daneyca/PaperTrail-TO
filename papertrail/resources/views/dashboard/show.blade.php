@@ -872,11 +872,12 @@
                                                         @if (! empty($signatureItem['href']))
                                                             <x-ui.action-button
                                                                 :href="$signatureItem['href']"
-                                                                icon="signature"
-                                                                label="Apply Signature"
+                                                                icon="edit"
+                                                                label="Sign"
                                                                 tooltip="Apply Signature"
                                                                 variant="signature"
-                                                                icon-only
+                                                                :icon-only="false"
+                                                                class="signature-sign-button"
                                                             />
                                                         @else
                                                             <span class="procurement-table-muted">N/A</span>

@@ -40,7 +40,7 @@
             <x-ui.action-button
                 :href="route('signature-requests.show', $card['request'])"
                 variant="signature"
-                icon="signature"
+                icon="edit"
                 :label="'Sign ' . $card['label']"
                 :icon-only="false"
             />

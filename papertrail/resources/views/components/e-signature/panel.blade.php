@@ -91,7 +91,7 @@
                 <x-ui.action-button
                     type="button"
                     variant="signature"
-                    icon="signature"
+                    icon="edit"
                     :label="$openSignLabel"
                     :icon-only="false"
                     class="e-signature-open-button"
@@ -181,7 +181,7 @@
                                 <x-ui.action-button
                                     type="submit"
                                     variant="signature"
-                                    icon="signature"
+                                    icon="edit"
                                     :label="$actionLabel"
                                     :icon-only="false"
                                     class="e-signature-submit-button"
