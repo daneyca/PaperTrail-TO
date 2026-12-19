@@ -64,7 +64,7 @@
                     <td class="po-label">Supplier :</td>
                     <td>
                         @if ($isEditable)
-                            <input class="po-editable" name="supplier_name" type="text" value="{{ $field('supplier_name') }}">
+                            <input class="po-editable" name="supplier_name" type="text" value="{{ $field('supplier_name') }}" placeholder="Enter supplier name">
                         @else
                             <span class="po-cell-text">{{ $text($po->supplier_name) }}</span>
                         @endif
@@ -82,7 +82,7 @@
                     <td class="po-label">Address :</td>
                     <td rowspan="2">
                         @if ($isEditable)
-                            <textarea class="po-editable" name="supplier_address" rows="2" data-po-autoresize>{{ $field('supplier_address') }}</textarea>
+                            <textarea class="po-editable" name="supplier_address" rows="2" placeholder="Enter supplier address" data-po-autoresize>{{ $field('supplier_address') }}</textarea>
                         @else
                             <span class="po-cell-text multiline">{{ $text($po->supplier_address) }}</span>
                         @endif
@@ -90,7 +90,7 @@
                     <td class="po-label">Date :</td>
                     <td>
                         @if ($isEditable)
-                            <input class="po-editable" name="po_date" type="text" value="{{ $poDate }}">
+                            <input class="po-editable" name="po_date" type="text" value="{{ $poDate }}" placeholder="YYYY-MM-DD">
                         @else
                             <span class="po-cell-text">{{ $po->po_date?->format('M d, Y') }}</span>
                         @endif
@@ -101,7 +101,7 @@
                     <td class="po-label">Mode of Procurement:</td>
                     <td>
                         @if ($isEditable)
-                            <input class="po-editable" name="mode_of_procurement" type="text" value="{{ $field('mode_of_procurement') }}">
+                            <input class="po-editable" name="mode_of_procurement" type="text" value="{{ $field('mode_of_procurement') }}" placeholder="Enter procurement mode">
                         @else
                             <span class="po-cell-text">{{ $text($po->mode_of_procurement) }}</span>
                         @endif
@@ -134,7 +134,7 @@
                     <td class="po-label">Place of Delivery:</td>
                     <td>
                         @if ($isEditable)
-                            <input class="po-editable" name="place_of_delivery" type="text" value="{{ old('place_of_delivery', $po->place_of_delivery ?: $po->delivery_place) }}">
+                            <input class="po-editable" name="place_of_delivery" type="text" value="{{ old('place_of_delivery', $po->place_of_delivery ?: $po->delivery_place) }}" placeholder="Enter delivery location">
                         @else
                             <span class="po-cell-text">{{ $text($po->place_of_delivery ?: $po->delivery_place) }}</span>
                         @endif
@@ -142,7 +142,7 @@
                     <td class="po-label">Delivery Term:</td>
                     <td>
                         @if ($isEditable)
-                            <input class="po-editable" name="delivery_term" type="text" value="{{ old('delivery_term', $po->delivery_term ?: $po->delivery_terms) }}">
+                            <input class="po-editable" name="delivery_term" type="text" value="{{ old('delivery_term', $po->delivery_term ?: $po->delivery_terms) }}" placeholder="Enter delivery terms">
                         @else
                             <span class="po-cell-text">{{ $text($po->delivery_term ?: $po->delivery_terms) }}</span>
                         @endif
@@ -152,7 +152,7 @@
                     <td class="po-label">Date of Delivery:</td>
                     <td>
                         @if ($isEditable)
-                            <input class="po-editable" name="date_of_delivery" type="text" value="{{ old('date_of_delivery', $po->date_of_delivery ?: $po->delivery_date?->format('M d, Y')) }}">
+                            <input class="po-editable" name="date_of_delivery" type="text" value="{{ old('date_of_delivery', $po->date_of_delivery ?: $po->delivery_date?->format('M d, Y')) }}" placeholder="Enter delivery date">
                         @else
                             <span class="po-cell-text">{{ $text($po->date_of_delivery ?: $po->delivery_date?->format('M d, Y')) }}</span>
                         @endif
@@ -160,7 +160,7 @@
                     <td class="po-label">Payment Term:</td>
                     <td>
                         @if ($isEditable)
-                            <input class="po-editable" name="payment_term" type="text" value="{{ old('payment_term', $po->payment_term ?: $po->payment_terms) }}">
+                            <input class="po-editable" name="payment_term" type="text" value="{{ old('payment_term', $po->payment_term ?: $po->payment_terms) }}" placeholder="Enter payment terms">
                         @else
                             <span class="po-cell-text">{{ $text($po->payment_term ?: $po->payment_terms) }}</span>
                         @endif
@@ -196,42 +196,42 @@
                             <td>
                                 @if ($isEditable)
                                     <input type="hidden" name="items[{{ $index }}][source_pr_item_id]" value="{{ $item['source_pr_item_id'] ?? '' }}">
-                                    <input class="po-editable po-center" name="items[{{ $index }}][item_no]" type="text" value="{{ $item['item_no'] ?? '' }}">
+                                    <input class="po-editable po-center" name="items[{{ $index }}][item_no]" type="text" value="{{ $item['item_no'] ?? '' }}" placeholder="Item no.">
                                 @else
                                     <span class="po-cell-text po-center">{{ $item['item_no'] ?? '' }}</span>
                                 @endif
                             </td>
                             <td>
                                 @if ($isEditable)
-                                    <input class="po-editable po-number po-item-qty" name="items[{{ $index }}][quantity]" type="text" value="{{ $money($item['quantity'] ?? null) }}">
+                                    <input class="po-editable po-number po-item-qty" name="items[{{ $index }}][quantity]" type="text" value="{{ $money($item['quantity'] ?? null) }}" placeholder="Enter quantity">
                                 @else
                                     <span class="po-cell-text po-number">{{ filled($item['quantity'] ?? null) ? number_format((float) $item['quantity'], 2) : '' }}</span>
                                 @endif
                             </td>
                             <td>
                                 @if ($isEditable)
-                                    <input class="po-editable po-center" name="items[{{ $index }}][unit]" type="text" value="{{ $item['unit'] ?? '' }}">
+                                    <input class="po-editable po-center" name="items[{{ $index }}][unit]" type="text" value="{{ $item['unit'] ?? '' }}" placeholder="Enter unit">
                                 @else
                                     <span class="po-cell-text po-center">{{ $item['unit'] ?? '' }}</span>
                                 @endif
                             </td>
                             <td class="description-cell">
                                 @if ($isEditable)
-                                    <textarea class="po-editable po-item-description" name="items[{{ $index }}][description]" rows="1" data-po-autoresize>{{ $item['description'] ?? '' }}</textarea>
+                                    <textarea class="po-editable po-item-description" name="items[{{ $index }}][description]" rows="1" placeholder="Enter item description" data-po-autoresize>{{ $item['description'] ?? '' }}</textarea>
                                 @else
                                     <span class="po-cell-text multiline">{{ $item['description'] ?? '' }}</span>
                                 @endif
                             </td>
                             <td>
                                 @if ($isEditable)
-                                    <input class="po-editable po-number po-item-unit-cost" name="items[{{ $index }}][unit_cost]" type="text" value="{{ $money($item['unit_cost'] ?? null) }}">
+                                    <input class="po-editable po-number po-item-unit-cost" name="items[{{ $index }}][unit_cost]" type="text" value="{{ $money($item['unit_cost'] ?? null) }}" placeholder="Enter unit cost">
                                 @else
                                     <span class="po-cell-text po-number">{{ filled($item['unit_cost'] ?? null) ? number_format((float) $item['unit_cost'], 2) : '' }}</span>
                                 @endif
                             </td>
                             <td>
                                 @if ($isEditable)
-                                    <input class="po-editable po-number po-item-total" name="items[{{ $index }}][total_cost]" type="text" value="{{ $money($item['total_cost'] ?? null) }}">
+                                    <input class="po-editable po-number po-item-total" name="items[{{ $index }}][total_cost]" type="text" value="{{ $money($item['total_cost'] ?? null) }}" placeholder="Enter total cost">
                                 @else
                                     <span class="po-cell-text po-number">{{ filled($item['total_cost'] ?? null) ? number_format((float) $item['total_cost'], 2) : '' }}</span>
                                 @endif
@@ -244,7 +244,7 @@
                         <td colspan="4" class="po-total-words-cell">
                             <div>(Total Amount in Words)</div>
                             @if ($isEditable)
-                                <input class="po-editable po-total-words" name="total_amount_words" type="text" value="{{ $totalAmountWords }}">
+                                <input class="po-editable po-total-words" name="total_amount_words" type="text" value="{{ $totalAmountWords }}" placeholder="Enter total amount in words">
                             @else
                                 <span class="po-cell-text">{{ $text($po->total_amount_words) }}</span>
                             @endif
@@ -252,7 +252,7 @@
                         <td class="po-total-label">Total:</td>
                         <td>
                             @if ($isEditable)
-                                <input class="po-editable po-number po-grand-total" name="total_amount" type="text" value="{{ $money($totalAmount) }}">
+                                <input class="po-editable po-number po-grand-total" name="total_amount" type="text" value="{{ $money($totalAmount) }}" placeholder="Enter total amount">
                             @else
                                 <span class="po-cell-text po-number">{{ number_format((float) $po->total_amount, 2) }}</span>
                             @endif
@@ -263,7 +263,7 @@
 
             <div class="po-penalty">
                 @if ($isEditable)
-                    <textarea class="po-editable" name="penalty_clause" rows="2" data-po-autoresize>{{ $penaltyClause }}</textarea>
+                    <textarea class="po-editable" name="penalty_clause" rows="2" placeholder="Enter penalty clause" data-po-autoresize>{{ $penaltyClause }}</textarea>
                 @else
                     <span class="po-cell-text multiline">{{ $text($po->penalty_clause, $penaltyClause) }}</span>
                 @endif
@@ -279,10 +279,10 @@
                         <p>Conforme:</p>
                         <div class="po-sign-line"></div>
                         @if ($isEditable)
-                            <input class="po-editable po-sign-name" name="supplier_representative_name" type="text" value="{{ $field('supplier_representative_name') }}">
-                            <input class="po-editable po-sign-title" name="supplier_representative_designation" type="text" value="{{ $field('supplier_representative_designation', 'Supplier Representative') }}">
+                            <input class="po-editable po-sign-name" name="supplier_representative_name" type="text" value="{{ $field('supplier_representative_name') }}" placeholder="Enter supplier representative name">
+                            <input class="po-editable po-sign-title" name="supplier_representative_designation" type="text" value="{{ $field('supplier_representative_designation', 'Supplier Representative') }}" placeholder="Enter designation">
                             <label>Date:</label>
-                            <input class="po-editable po-sign-date" name="supplier_conforme_date" type="text" value="{{ $field('supplier_conforme_date') }}">
+                            <input class="po-editable po-sign-date" name="supplier_conforme_date" type="text" value="{{ $field('supplier_conforme_date') }}" placeholder="Enter date">
                         @else
                             <div class="po-sign-name">{{ $text($po->supplier_representative_name) }}</div>
                             <div class="po-sign-title">{{ $text($po->supplier_representative_designation, 'Supplier Representative') }}</div>
@@ -332,7 +332,7 @@
                         <div>
                             <span>ALOBS No. :</span>
                             @if ($isEditable)
-                                <input class="po-editable" name="alobs_number" type="text" value="{{ $field('alobs_number') }}">
+                                <input class="po-editable" name="alobs_number" type="text" value="{{ $field('alobs_number') }}" placeholder="Enter ALOBS number">
                             @else
                                 <span class="po-line-value">{{ $text($po->alobs_number) }}</span>
                             @endif
@@ -340,7 +340,7 @@
                         <div>
                             <span>Amount :</span>
                             @if ($isEditable)
-                                <input class="po-editable po-number" name="alobs_amount" type="text" value="{{ $money($po->alobs_amount) }}">
+                                <input class="po-editable po-number" name="alobs_amount" type="text" value="{{ $money($po->alobs_amount) }}" placeholder="Enter ALOBS amount">
                             @else
                                 <span class="po-line-value">{{ filled($po->alobs_amount) ? number_format((float) $po->alobs_amount, 2) : '' }}</span>
                             @endif

@@ -89,7 +89,7 @@
                         <i class="official-app-checkbox" aria-hidden="true"></i>
                         {{ strtoupper($label) }}
                         @if ($value === 'update')
-                            <em>(Version No. <input name="update_version_no" type="text" value="{{ old('update_version_no', $app->update_version_no) }}" aria-label="Update Version Number">)</em>
+                            <em>(Version No. <input name="update_version_no" type="text" value="{{ old('update_version_no', $app->update_version_no) }}" aria-label="Update Version Number" placeholder="Enter version number">)</em>
                         @endif
                     </label>
                 @endforeach
@@ -151,15 +151,15 @@
                             <tr class="official-app-entry-item-row" data-app-item-row data-category="{{ $categoryKey }}">
                                 <td>
                                     <input type="hidden" name="items[{{ $index }}][category]" value="{{ $categoryKey }}" data-category-field>
-                                    <textarea name="items[{{ $index }}][project_title]" rows="2">{{ $value('project_title') }}</textarea>
+                                    <textarea name="items[{{ $index }}][project_title]" rows="2" placeholder="Enter project title">{{ $value('project_title') }}</textarea>
                                     @error("items.$index.project_title")<p class="field-error">{{ $message }}</p>@enderror
                                 </td>
                                 <td>
-                                    <input name="items[{{ $index }}][end_user_unit]" type="text" value="{{ $value('end_user_unit') }}">
+                                    <input name="items[{{ $index }}][end_user_unit]" type="text" value="{{ $value('end_user_unit') }}" placeholder="Enter end-user office or unit">
                                     @error("items.$index.end_user_unit")<p class="field-error">{{ $message }}</p>@enderror
                                 </td>
                                 <td>
-                                    <textarea name="items[{{ $index }}][general_description]" rows="2">{{ $value('general_description') }}</textarea>
+                                    <textarea name="items[{{ $index }}][general_description]" rows="2" placeholder="Enter project description">{{ $value('general_description') }}</textarea>
                                 </td>
                                 <td>
                                     <select name="items[{{ $index }}][mode_of_procurement]">
@@ -175,13 +175,13 @@
                                         @endforeach
                                     </select>
                                 </td>
-                                <td><textarea name="items[{{ $index }}][bid_evaluation_criteria]" rows="2">{{ $value('bid_evaluation_criteria') }}</textarea></td>
+                                <td><textarea name="items[{{ $index }}][bid_evaluation_criteria]" rows="2" placeholder="Enter bid evaluation criteria">{{ $value('bid_evaluation_criteria') }}</textarea></td>
                                 <td>
-                                    <input name="items[{{ $index }}][start_procurement_activity]" type="text" value="{{ $value('start_procurement_activity') }}">
+                                    <input name="items[{{ $index }}][start_procurement_activity]" type="text" value="{{ $value('start_procurement_activity') }}" placeholder="MM/YYYY">
                                     @error("items.$index.start_procurement_activity")<p class="field-error">{{ $message }}</p>@enderror
                                 </td>
                                 <td>
-                                    <input name="items[{{ $index }}][end_procurement_activity]" type="text" value="{{ $value('end_procurement_activity') }}">
+                                    <input name="items[{{ $index }}][end_procurement_activity]" type="text" value="{{ $value('end_procurement_activity') }}" placeholder="MM/YYYY">
                                     @error("items.$index.end_procurement_activity")<p class="field-error">{{ $message }}</p>@enderror
                                 </td>
                                 <td>
@@ -191,10 +191,10 @@
                                         @endforeach
                                     </select>
                                 </td>
-                                <td><input name="items[{{ $index }}][estimated_budget]" type="number" step="0.01" min="0" value="{{ $value('estimated_budget') }}" data-budget-field></td>
-                                <td><textarea name="items[{{ $index }}][procurement_strategy_or_tools]" rows="2">{{ $value('procurement_strategy_or_tools') }}</textarea></td>
+                                <td><input name="items[{{ $index }}][estimated_budget]" type="number" step="0.01" min="0" value="{{ $value('estimated_budget') }}" placeholder="Enter estimated budget" data-budget-field></td>
+                                <td><textarea name="items[{{ $index }}][procurement_strategy_or_tools]" rows="2" placeholder="Enter procurement strategy or tools">{{ $value('procurement_strategy_or_tools') }}</textarea></td>
                                 <td>
-                                    <textarea name="items[{{ $index }}][remarks]" rows="2">{{ $value('remarks') }}</textarea>
+                                    <textarea name="items[{{ $index }}][remarks]" rows="2" placeholder="Enter remarks">{{ $value('remarks') }}</textarea>
                                     <button type="button" class="official-app-cell-remove no-print" data-remove-app-row>Remove</button>
                                 </td>
                             </tr>
@@ -241,9 +241,9 @@
                         @endif
                         <input type="text" value="{{ $app->{$prefix . '_by_name'} }}" aria-label="{{ $label }} name" placeholder="Name needed in signer profile" readonly>
                         <em>Signature over Printed Name</em>
-                        <input name="{{ $prefix }}_by_position" type="text" value="{{ old($prefix . '_by_position', $app->{$prefix . '_by_position'}) }}" aria-label="{{ $label }} position">
+                        <input name="{{ $prefix }}_by_position" type="text" value="{{ old($prefix . '_by_position', $app->{$prefix . '_by_position'}) }}" aria-label="{{ $label }} position" placeholder="Enter position or designation">
                         <em>Position/Designation</em>
-                        <input name="{{ $prefix }}_by_office" type="text" value="{{ old($prefix . '_by_office', $app->{$prefix . '_by_office'}) }}" aria-label="{{ $label }} office">
+                        <input name="{{ $prefix }}_by_office" type="text" value="{{ old($prefix . '_by_office', $app->{$prefix . '_by_office'}) }}" aria-label="{{ $label }} office" placeholder="Enter office name">
                         <span>Date: <input name="{{ $prefix }}_date" type="date" value="{{ old($prefix . '_date', optional($app->{$prefix . '_date'})->format('Y-m-d')) }}" aria-label="{{ $label }} date"></span>
                     </div>
                 @endforeach

@@ -95,7 +95,7 @@
             <p>
                 Fiscal Year :
                 @if ($editable)
-                    <input name="fiscal_year" type="number" min="2020" max="2100" value="{{ $fiscalYear }}" aria-label="Fiscal Year">
+                    <input name="fiscal_year" type="number" min="2020" max="2100" value="{{ $fiscalYear }}" aria-label="Fiscal Year" placeholder="Enter fiscal year">
                 @else
                     <strong>{{ $fiscalYear }}</strong>
                 @endif
@@ -105,7 +105,7 @@
             <p>
                 End-User or Implementing Unit :
                 @if ($editable)
-                    <input name="end_user_unit" type="text" value="{{ $endUserUnit }}" aria-label="End-User or Implementing Unit">
+                    <input name="end_user_unit" type="text" value="{{ $endUserUnit }}" aria-label="End-User or Implementing Unit" placeholder="Enter end-user office or unit">
                 @else
                     <strong>{{ $endUserUnit }}</strong>
                 @endif
@@ -184,7 +184,7 @@
                     <tr class="ppmp-data-row ppmp-entry-row {{ $isSectionLike ? 'ppmp-section-row' : '' }} {{ $hasContent && ! $hasItemColumns ? 'ppmp-text-only-row' : '' }}">
                         <td class="ppmp-project-title">
                             @if ($editable)
-                                <textarea name="items[{{ $index }}][general_description]" rows="1">{{ $generalDescription }}</textarea>
+                                <textarea name="items[{{ $index }}][general_description]" rows="1" placeholder="Enter project or procurement description">{{ $generalDescription }}</textarea>
                                 @error("items.$index.general_description")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $readText($generalDescription) : '' }}
@@ -192,7 +192,7 @@
                         </td>
                         <td>
                             @if ($editable)
-                                <input name="items[{{ $index }}][project_type]" type="text" value="{{ $projectType }}">
+                                <input name="items[{{ $index }}][project_type]" type="text" value="{{ $projectType }}" placeholder="Enter project type">
                                 @error("items.$index.project_type")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $readText($projectType) : '' }}
@@ -200,7 +200,7 @@
                         </td>
                         <td class="ppmp-quantity-cell">
                             @if ($editable)
-                                <textarea name="items[{{ $index }}][quantity_size]" rows="1">{{ $quantitySize }}</textarea>
+                                <textarea name="items[{{ $index }}][quantity_size]" rows="1" placeholder="Enter quantity or project size">{{ $quantitySize }}</textarea>
                                 @error("items.$index.quantity_size")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $readText($quantitySize) : '' }}
@@ -208,7 +208,7 @@
                         </td>
                         <td>
                             @if ($editable)
-                                <input name="items[{{ $index }}][recommended_mode]" type="text" value="{{ $recommendedMode }}">
+                                <input name="items[{{ $index }}][recommended_mode]" type="text" value="{{ $recommendedMode }}" placeholder="Enter procurement mode">
                                 @error("items.$index.recommended_mode")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $readText($recommendedMode) : '' }}
@@ -216,14 +216,14 @@
                         </td>
                         <td>
                             @if ($editable)
-                                <input name="items[{{ $index }}][pre_procurement_conference]" type="text" value="{{ $preProc }}">
+                                <input name="items[{{ $index }}][pre_procurement_conference]" type="text" value="{{ $preProc }}" placeholder="Enter Yes, No, or N/A">
                             @else
                                 {{ $hasContent ? $readText($preProc) : '' }}
                             @endif
                         </td>
                         <td>
                             @if ($editable)
-                                <input name="items[{{ $index }}][start_procurement_activity]" type="text" value="{{ $startActivity }}">
+                                <input name="items[{{ $index }}][start_procurement_activity]" type="text" value="{{ $startActivity }}" placeholder="MM/YYYY">
                                 @error("items.$index.start_procurement_activity")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $readText($startActivity) : '' }}
@@ -231,7 +231,7 @@
                         </td>
                         <td>
                             @if ($editable)
-                                <input name="items[{{ $index }}][end_procurement_activity]" type="text" value="{{ $endActivity }}">
+                                <input name="items[{{ $index }}][end_procurement_activity]" type="text" value="{{ $endActivity }}" placeholder="MM/YYYY">
                                 @error("items.$index.end_procurement_activity")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $readText($endActivity) : '' }}
@@ -239,7 +239,7 @@
                         </td>
                         <td>
                             @if ($editable)
-                                <input name="items[{{ $index }}][expected_delivery_period]" type="text" value="{{ $deliveryPeriod }}">
+                                <input name="items[{{ $index }}][expected_delivery_period]" type="text" value="{{ $deliveryPeriod }}" placeholder="Enter delivery period">
                                 @error("items.$index.expected_delivery_period")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $readText($deliveryPeriod) : '' }}
@@ -247,7 +247,7 @@
                         </td>
                         <td>
                             @if ($editable)
-                                <input name="items[{{ $index }}][source_of_funds]" type="text" value="{{ $sourceOfFunds }}">
+                                <input name="items[{{ $index }}][source_of_funds]" type="text" value="{{ $sourceOfFunds }}" placeholder="Enter funding source">
                                 @error("items.$index.source_of_funds")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $readText($sourceOfFunds) : '' }}
@@ -255,7 +255,7 @@
                         </td>
                         <td class="ppmp-money-cell">
                             @if ($editable)
-                                <input name="items[{{ $index }}][estimated_budget]" type="number" min="0" step="0.01" value="{{ $estimatedBudget }}" data-estimated-budget>
+                                <input name="items[{{ $index }}][estimated_budget]" type="number" min="0" step="0.01" value="{{ $estimatedBudget }}" placeholder="Enter estimated budget" data-estimated-budget>
                                 @error("items.$index.estimated_budget")<p class="field-error">{{ $message }}</p>@enderror
                             @else
                                 {{ $hasContent ? $budgetText($estimatedBudget) : '' }}
@@ -263,14 +263,14 @@
                         </td>
                         <td>
                             @if ($editable)
-                                <textarea name="items[{{ $index }}][supporting_documents]" rows="1">{{ $supportingDocuments }}</textarea>
+                                <textarea name="items[{{ $index }}][supporting_documents]" rows="1" placeholder="Enter supporting documents">{{ $supportingDocuments }}</textarea>
                             @else
                                 {{ $hasContent ? $readText($supportingDocuments) : '' }}
                             @endif
                         </td>
                         <td>
                             @if ($editable)
-                                <textarea name="items[{{ $index }}][remarks]" rows="1">{{ $remarks }}</textarea>
+                                <textarea name="items[{{ $index }}][remarks]" rows="1" placeholder="Enter remarks">{{ $remarks }}</textarea>
                                 <button type="button" class="ppmp-cell-remove no-print" data-remove-ppmp-row>Remove</button>
                             @else
                                 {{ $hasContent ? $readText($remarks) : '' }}
@@ -290,7 +290,7 @@
             <div class="ppmp-signature-block">
                 <p>Prepared by:</p>
                 @if ($editable)
-                    <input name="prepared_by_name" type="text" value="{{ old('prepared_by_name', $ppmp->prepared_by_name) }}" aria-label="Prepared by name" readonly>
+                    <input name="prepared_by_name" type="text" value="{{ old('prepared_by_name', $ppmp->prepared_by_name) }}" aria-label="Prepared by name" readonly placeholder="Enter Name">
                     <input name="prepared_by_position" type="text" value="{{ old('prepared_by_position', $ppmp->prepared_by_position) }}" aria-label="Prepared by position">
                 @else
                     <strong>{{ $ppmp->prepared_by_name ?: '' }}</strong>
@@ -312,7 +312,7 @@
             <div class="ppmp-signature-block">
                 <p>Submitted by:</p>
                 @if ($editable)
-                    <input name="submitted_by_name" type="text" value="{{ old('submitted_by_name', $ppmp->submitted_by_name) }}" aria-label="Submitted by name" readonly>
+                    <input name="submitted_by_name" type="text" value="{{ old('submitted_by_name', $ppmp->submitted_by_name) }}" aria-label="Submitted by name" readonly placeholder="Enter Name">
                     <input name="submitted_by_position" type="text" value="{{ old('submitted_by_position', $ppmp->submitted_by_position) }}" aria-label="Submitted by position">
                 @else
                     <strong>{{ $ppmp->submitted_by_name ?: '' }}</strong>
@@ -337,19 +337,19 @@
 @if ($editable)
     <template id="ppmpRowTemplate">
         <tr class="ppmp-data-row ppmp-entry-row">
-            <td class="ppmp-project-title"><textarea name="items[__INDEX__][general_description]" rows="1"></textarea></td>
-            <td><input name="items[__INDEX__][project_type]" type="text"></td>
-            <td class="ppmp-quantity-cell"><textarea name="items[__INDEX__][quantity_size]" rows="1"></textarea></td>
-            <td><input name="items[__INDEX__][recommended_mode]" type="text"></td>
-            <td><input name="items[__INDEX__][pre_procurement_conference]" type="text"></td>
-            <td><input name="items[__INDEX__][start_procurement_activity]" type="text"></td>
-            <td><input name="items[__INDEX__][end_procurement_activity]" type="text"></td>
-            <td><input name="items[__INDEX__][expected_delivery_period]" type="text"></td>
-            <td><input name="items[__INDEX__][source_of_funds]" type="text"></td>
-            <td class="ppmp-money-cell"><input name="items[__INDEX__][estimated_budget]" type="number" min="0" step="0.01" data-estimated-budget></td>
-            <td><textarea name="items[__INDEX__][supporting_documents]" rows="1"></textarea></td>
+            <td class="ppmp-project-title"><textarea name="items[__INDEX__][general_description]" rows="1" placeholder="Enter project or procurement description"></textarea></td>
+            <td><input name="items[__INDEX__][project_type]" type="text" placeholder="Enter project type"></td>
+            <td class="ppmp-quantity-cell"><textarea name="items[__INDEX__][quantity_size]" rows="1" placeholder="Enter quantity or project size"></textarea></td>
+            <td><input name="items[__INDEX__][recommended_mode]" type="text" placeholder="Enter procurement mode"></td>
+            <td><input name="items[__INDEX__][pre_procurement_conference]" type="text" placeholder="Enter Yes, No, or N/A"></td>
+            <td><input name="items[__INDEX__][start_procurement_activity]" type="text" placeholder="MM/YYYY"></td>
+            <td><input name="items[__INDEX__][end_procurement_activity]" type="text" placeholder="MM/YYYY"></td>
+            <td><input name="items[__INDEX__][expected_delivery_period]" type="text" placeholder="Enter delivery period"></td>
+            <td><input name="items[__INDEX__][source_of_funds]" type="text" placeholder="Enter funding source"></td>
+            <td class="ppmp-money-cell"><input name="items[__INDEX__][estimated_budget]" type="number" min="0" step="0.01" placeholder="Enter estimated budget" data-estimated-budget></td>
+            <td><textarea name="items[__INDEX__][supporting_documents]" rows="1" placeholder="Enter supporting documents"></textarea></td>
             <td>
-                <textarea name="items[__INDEX__][remarks]" rows="1"></textarea>
+                <textarea name="items[__INDEX__][remarks]" rows="1" placeholder="Enter remarks"></textarea>
                 <button type="button" class="ppmp-cell-remove no-print" data-remove-ppmp-row>Remove</button>
             </td>
         </tr>

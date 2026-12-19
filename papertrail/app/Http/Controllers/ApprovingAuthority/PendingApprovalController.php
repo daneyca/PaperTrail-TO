@@ -221,6 +221,10 @@ class PendingApprovalController extends Controller
             return back()->with('error', 'This document has already moved to another step. Refresh to see its current status.');
         }
 
+        if (app()->environment('local') && config('app.debug') && $request->boolean('simulate_response_loss')) {
+            usleep(15_000_000);
+        }
+
         return redirect()->route('approving-authority.pending.index')->with('status', 'Document approved successfully.');
     }
 

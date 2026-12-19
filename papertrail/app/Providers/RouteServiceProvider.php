@@ -28,6 +28,24 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        RateLimiter::for('login', function (Request $request) {
+            $userId = strtoupper(trim((string) $request->input('user_id')));
+
+            return Limit::perMinute(5)->by('login:' . $request->ip() . ':' . $userId);
+        });
+
+        RateLimiter::for('password-recovery', function (Request $request) {
+            $account = strtolower(trim((string) ($request->input('user_id') ?: $request->input('email'))));
+
+            return Limit::perMinute(5)->by('password-recovery:' . $request->ip() . ':' . $account);
+        });
+
+        RateLimiter::for('supplier-signing', function (Request $request) {
+            $tokenHash = hash('sha256', (string) $request->route('token'));
+
+            return Limit::perMinute(10)->by('supplier-signing:' . $request->ip() . ':' . $tokenHash);
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

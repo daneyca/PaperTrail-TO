@@ -49,12 +49,12 @@
     };
     $blankItemRowHtml = function (int $index): string {
         return '<tr class="rfq-item-row" data-row="' . $index . '">'
-            . '<td class="rfq-cell rfq-item-cell rfq-center" data-column="item_no" data-row="' . $index . '"></td>'
-            . '<td class="rfq-cell rfq-item-cell rfq-description-cell" data-column="description" data-row="' . $index . '"></td>'
-            . '<td class="rfq-cell rfq-item-cell rfq-number" data-column="quantity" data-row="' . $index . '"></td>'
-            . '<td class="rfq-cell rfq-item-cell rfq-center" data-column="unit_of_issue" data-row="' . $index . '"></td>'
-            . '<td class="rfq-cell rfq-item-cell rfq-money" data-column="unit_price" data-row="' . $index . '"></td>'
-            . '<td class="rfq-cell rfq-item-cell rfq-money total-cell" data-column="total" data-row="' . $index . '"></td>'
+            . '<td class="rfq-cell rfq-item-cell rfq-center" data-column="item_no" data-row="' . $index . '" data-placeholder="Item no."></td>'
+            . '<td class="rfq-cell rfq-item-cell rfq-description-cell" data-column="description" data-row="' . $index . '" data-placeholder="Enter item description"></td>'
+            . '<td class="rfq-cell rfq-item-cell rfq-number" data-column="quantity" data-row="' . $index . '" data-placeholder="Enter quantity"></td>'
+            . '<td class="rfq-cell rfq-item-cell rfq-center" data-column="unit_of_issue" data-row="' . $index . '" data-placeholder="Enter unit"></td>'
+            . '<td class="rfq-cell rfq-item-cell rfq-money" data-column="unit_price" data-row="' . $index . '" data-placeholder="Enter unit price"></td>'
+            . '<td class="rfq-cell rfq-item-cell rfq-money total-cell" data-column="total" data-row="' . $index . '" data-placeholder="Calculated automatically"></td>'
             . '</tr>';
     };
     $trimTrailingBlankRows = function (?string $html, int $targetRows): ?string {
@@ -171,11 +171,11 @@
                         <td colspan="2" class="rfq-cell rfq-control-field rfq-bottom-line" data-field="rfq_number">{!! $text($rfq->rfq_number, 'Pending Procurement Controller') !!}</td>
                     </tr>
                     <tr>
-                        <td colspan="2" class="rfq-cell rfq-no-border rfq-bottom-line" data-field="supplier_name">{!! $text($field('supplier_name')) !!}</td>
+                        <td colspan="2" class="rfq-cell rfq-no-border rfq-bottom-line" data-field="supplier_name" data-placeholder="Enter supplier name">{!! $text($field('supplier_name')) !!}</td>
                         <td colspan="4" class="rfq-no-border"></td>
                     </tr>
                     <tr>
-                        <td colspan="2" class="rfq-cell rfq-no-border rfq-bottom-line" data-field="supplier_address">{!! $text($field('supplier_address')) !!}</td>
+                        <td colspan="2" class="rfq-cell rfq-no-border rfq-bottom-line" data-field="supplier_address" data-placeholder="Enter supplier address">{!! $text($field('supplier_address')) !!}</td>
                         <td colspan="4" class="rfq-no-border"></td>
                     </tr>
                     <tr>
@@ -188,7 +188,7 @@
                     </tr>
                     <tr>
                         <td colspan="3" class="rfq-no-border"></td>
-                        <td colspan="3" class="rfq-cell rfq-no-border rfq-center" data-field="procurement_officer_designation">{!! $text($field('procurement_officer_designation', 'Procurement Officer')) !!}</td>
+                        <td colspan="3" class="rfq-cell rfq-no-border rfq-center" data-field="procurement_officer_designation" data-placeholder="Enter designation">{!! $text($field('procurement_officer_designation', 'Procurement Officer')) !!}</td>
                     </tr>
                     <tr class="rfq-term-row">
                         <td class="rfq-term-label">TERM</td>
@@ -212,11 +212,11 @@
                     </tr>
                     <tr class="rfq-meta-row">
                         <td class="rfq-bold">ABC:</td>
-                        <td colspan="5" class="rfq-cell rfq-money rfq-bottom-line" data-field="abc_amount">{!! $text($money($field('abc_amount'))) !!}</td>
+                        <td colspan="5" class="rfq-cell rfq-money rfq-bottom-line" data-field="abc_amount" data-placeholder="Enter approved budget">{!! $text($money($field('abc_amount'))) !!}</td>
                     </tr>
                     <tr class="rfq-meta-row">
                         <td class="rfq-bold">Purpose:</td>
-                        <td colspan="5" class="rfq-cell rfq-bottom-line" data-field="purpose">{!! $text($field('purpose')) !!}</td>
+                        <td colspan="5" class="rfq-cell rfq-bottom-line" data-field="purpose" data-placeholder="Enter procurement purpose">{!! $text($field('purpose')) !!}</td>
                     </tr>
                     <tr class="rfq-items-header rfq-item-heading">
                         <th>ITEM NO.</th>
@@ -229,12 +229,12 @@
                     @for ($index = 0; $index < $rowCount; $index++)
                         @php $item = $items->get($index, []); @endphp
                         <tr class="rfq-item-row" data-row="{{ $index }}">
-                            <td class="rfq-cell rfq-item-cell rfq-center" data-column="item_no" data-row="{{ $index }}">{!! $text($item['item_no'] ?? '') !!}</td>
-                            <td class="rfq-cell rfq-item-cell rfq-description-cell" data-column="description" data-row="{{ $index }}">{!! $text($item['description'] ?? '') !!}</td>
-                            <td class="rfq-cell rfq-item-cell rfq-number" data-column="quantity" data-row="{{ $index }}">{!! $text($money($item['quantity'] ?? null)) !!}</td>
-                            <td class="rfq-cell rfq-item-cell rfq-center" data-column="unit_of_issue" data-row="{{ $index }}">{!! $text($item['unit_of_issue'] ?? '') !!}</td>
-                            <td class="rfq-cell rfq-item-cell rfq-money" data-column="unit_price" data-row="{{ $index }}">{!! $text($money($item['unit_price'] ?? null)) !!}</td>
-                            <td class="rfq-cell rfq-item-cell rfq-money total-cell" data-column="total" data-row="{{ $index }}">{!! $text($money($item['total'] ?? null)) !!}</td>
+                            <td class="rfq-cell rfq-item-cell rfq-center" data-column="item_no" data-row="{{ $index }}" data-placeholder="Item no.">{!! $text($item['item_no'] ?? '') !!}</td>
+                            <td class="rfq-cell rfq-item-cell rfq-description-cell" data-column="description" data-row="{{ $index }}" data-placeholder="Enter item description">{!! $text($item['description'] ?? '') !!}</td>
+                            <td class="rfq-cell rfq-item-cell rfq-number" data-column="quantity" data-row="{{ $index }}" data-placeholder="Enter quantity">{!! $text($money($item['quantity'] ?? null)) !!}</td>
+                            <td class="rfq-cell rfq-item-cell rfq-center" data-column="unit_of_issue" data-row="{{ $index }}" data-placeholder="Enter unit">{!! $text($item['unit_of_issue'] ?? '') !!}</td>
+                            <td class="rfq-cell rfq-item-cell rfq-money" data-column="unit_price" data-row="{{ $index }}" data-placeholder="Enter unit price">{!! $text($money($item['unit_price'] ?? null)) !!}</td>
+                            <td class="rfq-cell rfq-item-cell rfq-money total-cell" data-column="total" data-row="{{ $index }}" data-placeholder="Calculated automatically">{!! $text($money($item['total'] ?? null)) !!}</td>
                         </tr>
                     @endfor
                     <tr><td colspan="6" class="rfq-no-border">&nbsp;</td></tr>
@@ -416,12 +416,12 @@
 
             function rowHtml(index) {
                 return `<tr class="rfq-item-row" data-row="${index}">
-                    <td class="rfq-cell rfq-item-cell rfq-center" contenteditable="true" data-column="item_no" data-row="${index}"></td>
-                    <td class="rfq-cell rfq-item-cell rfq-description-cell" contenteditable="true" data-column="description" data-row="${index}"></td>
-                    <td class="rfq-cell rfq-item-cell rfq-number" contenteditable="true" data-column="quantity" data-row="${index}"></td>
-                    <td class="rfq-cell rfq-item-cell rfq-center" contenteditable="true" data-column="unit_of_issue" data-row="${index}"></td>
-                    <td class="rfq-cell rfq-item-cell rfq-money" contenteditable="true" data-column="unit_price" data-row="${index}"></td>
-                    <td class="rfq-cell rfq-item-cell rfq-money total-cell" contenteditable="true" data-column="total" data-row="${index}"></td>
+                    <td class="rfq-cell rfq-item-cell rfq-center" contenteditable="true" data-column="item_no" data-row="${index}" data-placeholder="Item no."></td>
+                    <td class="rfq-cell rfq-item-cell rfq-description-cell" contenteditable="true" data-column="description" data-row="${index}" data-placeholder="Enter item description"></td>
+                    <td class="rfq-cell rfq-item-cell rfq-number" contenteditable="true" data-column="quantity" data-row="${index}" data-placeholder="Enter quantity"></td>
+                    <td class="rfq-cell rfq-item-cell rfq-center" contenteditable="true" data-column="unit_of_issue" data-row="${index}" data-placeholder="Enter unit"></td>
+                    <td class="rfq-cell rfq-item-cell rfq-money" contenteditable="true" data-column="unit_price" data-row="${index}" data-placeholder="Enter unit price"></td>
+                    <td class="rfq-cell rfq-item-cell rfq-money total-cell" contenteditable="true" data-column="total" data-row="${index}" data-placeholder="Calculated automatically"></td>
                 </tr>`;
             }
 

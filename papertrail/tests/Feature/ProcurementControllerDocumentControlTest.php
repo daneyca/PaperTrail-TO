@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BacResolution;
+use App\Models\DocumentApproval;
 use App\Models\ProcurementDocument;
 use App\Models\PurchaseOrder;
 use App\Models\Rfq;
@@ -35,6 +36,95 @@ class ProcurementControllerDocumentControlTest extends TestCase
         $this->patch(route('head-office.pr.update', $pr), $payload)->assertSessionHasNoErrors();
         $this->assertSame('Assigned Budget Officer', $pr->refresh()->approved_by_name);
         $this->assertSame('Assigned Budget Officer', $pr->pr_signatories['approved']['printed_name']);
+    }
+
+    public function test_approved_pr_rejects_a_direct_update_and_preserves_content_and_approval_history(): void
+    {
+        $owner = User::where('user_id', 'MCR-001')->firstOrFail();
+        $pr = ProcurementDocument::create([
+            'tracking_number' => 'TEST-APPROVED-PR-EDIT-LOCK-001',
+            'document_reference_number' => 'TEST-APPROVED-PR-EDIT-LOCK-001',
+            'document_type' => 'PR',
+            'title' => 'Original approved test PR',
+            'purpose' => 'TEST ONLY - preserve the approved PR content',
+            'fiscal_year' => 2026,
+            'fund_cluster' => 'General Fund',
+            'total_amount' => 1.00,
+            'submitting_office_id' => $owner->office_id,
+            'prepared_by_user_id' => $owner->id,
+            'submitted_by_user_id' => $owner->id,
+            'status' => ProcurementDocument::STATUS_READY_FOR_PO,
+            'approval_status' => DocumentApproval::STATUS_APPROVED,
+            'approval_decision' => DocumentApproval::DECISION_APPROVED,
+            'approved_at' => now(),
+        ]);
+
+        $approval = DocumentApproval::create([
+            'procurement_document_id' => $pr->id,
+            'approval_status' => DocumentApproval::STATUS_APPROVED,
+            'decision' => DocumentApproval::DECISION_APPROVED,
+            'remarks' => 'TEST ONLY - integrity lock test',
+            'completed_at' => now(),
+        ]);
+        $routing = $pr->routingHistories()->create([
+            'action' => 'TEST ONLY - approved PR setup',
+            'status_from' => ProcurementDocument::STATUS_UNDER_APPROVAL,
+            'status_to' => ProcurementDocument::STATUS_READY_FOR_PO,
+            'comments' => 'TEST ONLY - not an official approval',
+            'action_at' => now(),
+        ]);
+
+        $approval = $approval->fresh();
+        $routing = $routing->fresh();
+        $originalApprovalRecord = $approval->getAttributes();
+        $originalRoutingRecord = $routing->getAttributes();
+        $originalContent = $pr->only(['title', 'purpose', 'total_amount', 'status', 'approval_status', 'approval_decision']);
+        $approvalCount = DocumentApproval::where('procurement_document_id', $pr->id)->count();
+        $routingCount = $pr->routingHistories()->count();
+
+        $this->actingAs($owner)
+            ->get(route('status-tracking.show', [
+                'type' => 'procurement_document',
+                'document' => $pr,
+                'view' => 'hierarchy',
+            ]))
+            ->assertOk()
+            ->assertSee('TEST ONLY - approved PR setup');
+
+        $this->actingAs($owner)
+            ->patch(route('head-office.pr.update', $pr), [
+                'title' => 'UNAUTHORIZED CHANGE - title',
+                'purpose' => 'UNAUTHORIZED CHANGE - purpose',
+                'total_amount' => '999999.99',
+                'form_action' => 'save_draft',
+            ])
+            ->assertRedirect(route('head-office.pr.show', $pr))
+            ->assertSessionHas('error', 'This Purchase Request can no longer be edited.');
+
+        $this->assertSame($originalContent, $pr->fresh()->only(array_keys($originalContent)));
+        $this->assertSame($approvalCount, DocumentApproval::where('procurement_document_id', $pr->id)->count());
+        $this->assertSame($routingCount, $pr->routingHistories()->count());
+        $approvalAfterUpdate = $approval->fresh()->getAttributes();
+        $routingAfterUpdate = $routing->fresh()->getAttributes();
+        ksort($originalApprovalRecord);
+        ksort($approvalAfterUpdate);
+        ksort($originalRoutingRecord);
+        ksort($routingAfterUpdate);
+        $this->assertSame($originalApprovalRecord, $approvalAfterUpdate);
+        $this->assertSame($originalRoutingRecord, $routingAfterUpdate);
+        $this->assertDatabaseHas('document_approvals', [
+            'id' => $approval->id,
+            'procurement_document_id' => $pr->id,
+            'approval_status' => DocumentApproval::STATUS_APPROVED,
+            'decision' => DocumentApproval::DECISION_APPROVED,
+            'remarks' => 'TEST ONLY - integrity lock test',
+        ]);
+        $this->assertDatabaseHas('document_routing_histories', [
+            'id' => $routing->id,
+            'procurement_document_id' => $pr->id,
+            'action' => 'TEST ONLY - approved PR setup',
+            'status_to' => ProcurementDocument::STATUS_READY_FOR_PO,
+        ]);
     }
 
     public function test_procurement_controller_assigns_rfq_and_po_control_details(): void

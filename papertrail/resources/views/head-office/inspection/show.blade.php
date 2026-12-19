@@ -125,11 +125,11 @@
                 @error('acceptance_date')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="delivery_receipt_number">Delivery Receipt No.</label>
-                <input id="delivery_receipt_number" name="delivery_receipt_number" type="text" value="{{ old('delivery_receipt_number', $record->delivery_receipt_number) }}">
+                <input id="delivery_receipt_number" name="delivery_receipt_number" type="text" value="{{ old('delivery_receipt_number', $record->delivery_receipt_number) }}" placeholder="Enter delivery receipt number">
                 @error('delivery_receipt_number')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="invoice_number">Invoice No.</label>
-                <input id="invoice_number" name="invoice_number" type="text" value="{{ old('invoice_number', $record->invoice_number) }}">
+                <input id="invoice_number" name="invoice_number" type="text" value="{{ old('invoice_number', $record->invoice_number) }}" placeholder="Enter invoice number">
                 @error('invoice_number')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="invoice_date">Invoice Date</label>
@@ -148,7 +148,7 @@
                 @error('quantity_condition')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="quality_condition">Quality Condition</label>
-                <input id="quality_condition" name="quality_condition" type="text" value="{{ old('quality_condition', $record->quality_condition ?? 'Conforming') }}" required>
+                <input id="quality_condition" name="quality_condition" type="text" value="{{ old('quality_condition', $record->quality_condition ?? 'Conforming') }}" placeholder="Enter condition (Conforming or Non-conforming)" required>
                 @error('quality_condition')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="inspector_name">Inspection Officer / Designee</label>
@@ -156,7 +156,7 @@
                 @error('inspector_name')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="inspector_designation">Inspection Officer Designation</label>
-                <input id="inspector_designation" name="inspector_designation" type="text" maxlength="255" value="{{ $record->inspector_designation ?? 'Inspection Officer - Des.' }}">
+                <input id="inspector_designation" name="inspector_designation" type="text" maxlength="255" value="{{ $record->inspector_designation ?? 'Inspection Officer - Des.' }}" placeholder="Enter position or designation">
                 @error('inspector_designation')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="inspection_chair_name">HRMO/Municipal Assessor Designate</label>
@@ -164,7 +164,7 @@
                 @error('inspection_chair_name')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="inspection_chair_designation">Inspection Chair Designation</label>
-                <input id="inspection_chair_designation" name="inspection_chair_designation" type="text" maxlength="255" value="{{ $record->inspection_chair_designation ?? 'HRMO/Municipal Assessor Designate' }}">
+                <input id="inspection_chair_designation" name="inspection_chair_designation" type="text" maxlength="255" value="{{ $record->inspection_chair_designation ?? 'HRMO/Municipal Assessor Designate' }}" placeholder="Enter position or designation">
                 @error('inspection_chair_designation')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="acceptance_officer_name">Acceptance Officer</label>
@@ -172,7 +172,7 @@
                 @error('acceptance_officer_name')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="acceptance_officer_designation">Acceptance Officer Designation</label>
-                <input id="acceptance_officer_designation" name="acceptance_officer_designation" type="text" maxlength="255" value="{{ $record->acceptance_officer_designation ?? 'Admin Aide I' }}">
+                <input id="acceptance_officer_designation" name="acceptance_officer_designation" type="text" maxlength="255" value="{{ $record->acceptance_officer_designation ?? 'Admin Aide I' }}" placeholder="Enter position or designation">
                 @error('acceptance_officer_designation')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="findings">Inspection Findings</label>

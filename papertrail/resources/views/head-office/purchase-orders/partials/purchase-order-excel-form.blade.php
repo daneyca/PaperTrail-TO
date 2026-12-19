@@ -73,12 +73,12 @@
                     <div class="po-line-field">
                         <span class="po-label">Supplier</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="supplier_name">{!! $text($field('supplier_name')) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="supplier_name" data-placeholder="Enter supplier name">{!! $text($field('supplier_name')) !!}</span>
                     </div>
                     <div class="po-line-field">
                         <span class="po-label">Address</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="supplier_address">{!! $text($field('supplier_address')) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="supplier_address" data-placeholder="Enter supplier address">{!! $text($field('supplier_address')) !!}</span>
                     </div>
                     @if ($isEditable)
                         <span hidden class="po-cell" data-field="supplier_email">{!! $text($field('supplier_email')) !!}</span>
@@ -98,7 +98,7 @@
                     <div class="po-line-field">
                         <span class="po-label">Mode of Procurement</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="mode_of_procurement">{!! $text($field('mode_of_procurement')) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="mode_of_procurement" data-placeholder="Enter procurement mode">{!! $text($field('mode_of_procurement')) !!}</span>
                     </div>
                     <div class="po-line-field">
                         <span class="po-label">PR No./s</span>
@@ -118,24 +118,24 @@
                     <div class="po-line-field">
                         <span class="po-label">Place of Delivery</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="place_of_delivery">{!! $text($field('place_of_delivery', $po->delivery_place)) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="place_of_delivery" data-placeholder="Enter delivery location">{!! $text($field('place_of_delivery', $po->delivery_place)) !!}</span>
                     </div>
                     <div class="po-line-field">
                         <span class="po-label">Date of Delivery</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="date_of_delivery">{!! $text($field('date_of_delivery', $po->delivery_date?->format('M d, Y'))) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="date_of_delivery" data-placeholder="Enter delivery date">{!! $text($field('date_of_delivery', $po->delivery_date?->format('M d, Y'))) !!}</span>
                     </div>
                 </div>
                 <div>
                     <div class="po-line-field">
                         <span class="po-label">Delivery Term</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="delivery_term">{!! $text($field('delivery_term', $po->delivery_terms)) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="delivery_term" data-placeholder="Enter delivery terms">{!! $text($field('delivery_term', $po->delivery_terms)) !!}</span>
                     </div>
                     <div class="po-line-field">
                         <span class="po-label">Project Term</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="payment_term">{!! $text($field('payment_term', $po->payment_terms)) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="payment_term" data-placeholder="Enter payment terms">{!! $text($field('payment_term', $po->payment_terms)) !!}</span>
                     </div>
                 </div>
             </div>
@@ -164,12 +164,12 @@
                     @for ($index = 0; $index < $rowCount; $index++)
                         @php $item = $items->get($index, []); @endphp
                         <tr class="po-item-row" data-row="{{ $index }}">
-                            <td class="po-cell po-item-cell po-center" data-column="item_no" data-row="{{ $index }}">{!! $text($item['item_no'] ?? '') !!}</td>
-                            <td class="po-cell po-item-cell po-center po-number" data-column="quantity" data-row="{{ $index }}">{!! $text($quantity($item['quantity'] ?? null)) !!}</td>
-                            <td class="po-cell po-item-cell po-center" data-column="unit" data-row="{{ $index }}">{!! $text($item['unit'] ?? '') !!}</td>
-                            <td class="po-cell po-item-cell po-description-cell" data-column="description" data-row="{{ $index }}">{!! $text($item['description'] ?? '') !!}</td>
-                            <td class="po-cell po-item-cell po-money" data-column="unit_cost" data-row="{{ $index }}">{!! $text($money($item['unit_cost'] ?? null)) !!}</td>
-                            <td class="po-cell po-item-cell po-money total-cell" data-column="total_cost" data-row="{{ $index }}">{!! $text($money($item['total_cost'] ?? null)) !!}</td>
+                            <td class="po-cell po-item-cell po-center" data-column="item_no" data-row="{{ $index }}" data-placeholder="Item no.">{!! $text($item['item_no'] ?? '') !!}</td>
+                            <td class="po-cell po-item-cell po-center po-number" data-column="quantity" data-row="{{ $index }}" data-placeholder="Enter quantity">{!! $text($quantity($item['quantity'] ?? null)) !!}</td>
+                            <td class="po-cell po-item-cell po-center" data-column="unit" data-row="{{ $index }}" data-placeholder="Enter unit">{!! $text($item['unit'] ?? '') !!}</td>
+                            <td class="po-cell po-item-cell po-description-cell" data-column="description" data-row="{{ $index }}" data-placeholder="Enter item description">{!! $text($item['description'] ?? '') !!}</td>
+                            <td class="po-cell po-item-cell po-money" data-column="unit_cost" data-row="{{ $index }}" data-placeholder="Enter unit cost">{!! $text($money($item['unit_cost'] ?? null)) !!}</td>
+                            <td class="po-cell po-item-cell po-money total-cell" data-column="total_cost" data-row="{{ $index }}" data-placeholder="Enter total cost">{!! $text($money($item['total_cost'] ?? null)) !!}</td>
                         </tr>
                     @endfor
                 </tbody>
@@ -178,15 +178,15 @@
             <div class="po-total-section">
                 <div class="po-total-words">
                     <span class="po-label">(Total Amount in Words)</span>
-                    <span class="po-cell po-edit-line po-total-words-value" data-field="total_amount_words">{!! $text($field('total_amount_words')) !!}</span>
+                    <span class="po-cell po-edit-line po-total-words-value" data-field="total_amount_words" data-placeholder="Enter total amount in words">{!! $text($field('total_amount_words')) !!}</span>
                 </div>
                 <div class="po-total-amount">
                     <span class="po-label">TOTAL</span>
-                    <span class="po-cell po-money po-grand-total" data-field="total_amount">{!! $text($money($field('total_amount'))) !!}</span>
+                    <span class="po-cell po-money po-grand-total" data-field="total_amount" data-placeholder="Calculated from item totals">{!! $text($money($field('total_amount'))) !!}</span>
                 </div>
             </div>
 
-            <p class="po-cell po-penalty" data-field="penalty_clause">{!! $text($penalty) !!}</p>
+            <p class="po-cell po-penalty" data-field="penalty_clause" data-placeholder="Enter penalty clause">{!! $text($penalty) !!}</p>
 
             <div class="po-signature-section">
                 <div class="po-sign-block">
@@ -209,10 +209,10 @@
                                 data-placeholder="Enter position"
                             >{!! $text($field('supplier_representative_designation')) !!}</span>
                             <label>Contact No.
-                                <span class="po-cell po-signature-editor-field" data-field="supplier_contact">{!! $text($field('supplier_contact')) !!}</span>
+                                <span class="po-cell po-signature-editor-field" data-field="supplier_contact" data-placeholder="Enter contact number">{!! $text($field('supplier_contact')) !!}</span>
                             </label>
                             <label>TIN
-                                <span class="po-cell po-signature-editor-field" data-field="supplier_tin">{!! $text($field('supplier_tin')) !!}</span>
+                                <span class="po-cell po-signature-editor-field" data-field="supplier_tin" data-placeholder="Enter TIN">{!! $text($field('supplier_tin')) !!}</span>
                             </label>
                         </div>
                         <div class="po-signature-template-output" aria-hidden="true">
@@ -234,7 +234,7 @@
                     @else
                         <span class="po-cell po-sign-line po-sign-name" data-field="supplier_representative_name" data-placeholder="Enter Name">{!! $text($field('supplier_representative_name')) !!}</span>
                         <span class="po-sign-label">(Signature over printed name)</span>
-                        <span class="po-cell po-sign-line po-sign-date" data-field="supplier_conforme_date">{!! $text($field('supplier_conforme_date')) !!}</span>
+                        <span class="po-cell po-sign-line po-sign-date" data-field="supplier_conforme_date" data-placeholder="Enter date">{!! $text($field('supplier_conforme_date')) !!}</span>
                         <span class="po-sign-label">(Date)</span>
                     @endif
                 </div>
@@ -301,12 +301,12 @@
                     <div class="po-line-field">
                         <span class="po-label">ALOBS No.</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="alobs_number">{!! $text($field('alobs_number')) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="alobs_number" data-placeholder="Enter ALOBS number">{!! $text($field('alobs_number')) !!}</span>
                     </div>
                     <div class="po-line-field">
                         <span class="po-label">Amount</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line po-money" data-field="alobs_amount">{!! $text($money($field('alobs_amount'))) !!}</span>
+                        <span class="po-cell po-edit-line po-money" data-field="alobs_amount" data-placeholder="Enter ALOBS amount">{!! $text($money($field('alobs_amount'))) !!}</span>
                     </div>
                 </div>
             </div>
@@ -434,12 +434,12 @@
 
             function itemRowHtml(index) {
                 return `<tr class="po-item-row" data-row="${index}">
-                    <td class="po-cell po-item-cell po-center" contenteditable="true" data-column="item_no" data-row="${index}"></td>
-                    <td class="po-cell po-item-cell po-center po-number" contenteditable="true" data-column="quantity" data-row="${index}"></td>
-                    <td class="po-cell po-item-cell po-center" contenteditable="true" data-column="unit" data-row="${index}"></td>
-                    <td class="po-cell po-item-cell po-description-cell" contenteditable="true" data-column="description" data-row="${index}"></td>
-                    <td class="po-cell po-item-cell po-money" contenteditable="true" data-column="unit_cost" data-row="${index}"></td>
-                    <td class="po-cell po-item-cell po-money total-cell" contenteditable="true" data-column="total_cost" data-row="${index}"></td>
+                    <td class="po-cell po-item-cell po-center" contenteditable="true" data-column="item_no" data-row="${index}" data-placeholder="Item no."></td>
+                    <td class="po-cell po-item-cell po-center po-number" contenteditable="true" data-column="quantity" data-row="${index}" data-placeholder="Enter quantity"></td>
+                    <td class="po-cell po-item-cell po-center" contenteditable="true" data-column="unit" data-row="${index}" data-placeholder="Enter unit"></td>
+                    <td class="po-cell po-item-cell po-description-cell" contenteditable="true" data-column="description" data-row="${index}" data-placeholder="Enter item description"></td>
+                    <td class="po-cell po-item-cell po-money" contenteditable="true" data-column="unit_cost" data-row="${index}" data-placeholder="Enter unit cost"></td>
+                    <td class="po-cell po-item-cell po-money total-cell" contenteditable="true" data-column="total_cost" data-row="${index}" data-placeholder="Enter total cost"></td>
                 </tr>`;
             }
 

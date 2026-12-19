@@ -103,6 +103,47 @@ body.dashboard-body .approval-action-form .approval-confirmation input {
     accent-color: #0f345f;
 }
 
+body.dashboard-body .approval-action-form .approval-test-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 0;
+    padding: 10px 11px;
+    border: 1px dashed #d5a33b;
+    border-radius: 10px;
+    background: #fff9e9;
+    color: #4b5563;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-transform: none;
+}
+
+body.dashboard-body .approval-action-form .approval-test-option input {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: #b7791f;
+}
+
+body.dashboard-body .approval-test-option span {
+    display: grid;
+    gap: 3px;
+}
+
+body.dashboard-body .approval-test-option strong {
+    color: #7c5410;
+    font-size: 0.78rem;
+    font-weight: 850;
+}
+
+body.dashboard-body .approval-test-option small {
+    color: #6b7280;
+    font-size: 0.74rem;
+    font-weight: 500;
+}
+
 body.dashboard-body .approval-optional {
     color: var(--pt-saas-muted, #64748b);
     font-size: 0.72rem;
@@ -163,6 +204,19 @@ html.papertrail-dark-mode body.dashboard-body .approval-action-form :where(selec
 html.papertrail-dark-mode body.dashboard-body .approval-action-form :where(select, textarea) {
     border-color: #465772;
     background: #101a2b;
+}
+
+html.papertrail-dark-mode body.dashboard-body .approval-action-form .approval-test-option {
+    border-color: #8a6c34;
+    background: #332b1d;
+}
+
+html.papertrail-dark-mode body.dashboard-body .approval-test-option strong {
+    color: #f6d690;
+}
+
+html.papertrail-dark-mode body.dashboard-body .approval-test-option small {
+    color: #d1d5db;
 }
 
 @media (max-width: 760px) {

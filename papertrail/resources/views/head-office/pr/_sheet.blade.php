@@ -112,7 +112,7 @@
                 <td class="pr-meta-label">Entity Name / Office</td>
                 <td class="pr-meta-value">
                     @if ($isEditable)
-                        <input class="pr-input pr-cell-input" name="department_name" type="text" value="{{ $department }}" data-pr-department-name>
+                        <input class="pr-input pr-cell-input" name="department_name" type="text" value="{{ $department }}" placeholder="Enter office name" data-pr-department-name>
                         @error('department_name')<p class="field-error">{{ $message }}</p>@enderror
                     @else
                         {{ $department }}
@@ -121,7 +121,7 @@
                 <td class="pr-meta-label">Fund Cluster</td>
                 <td class="pr-meta-value">
                     @if ($isEditable)
-                        <input class="pr-input" name="fund_cluster" type="text" value="{{ $fundCluster }}">
+                        <input class="pr-input" name="fund_cluster" type="text" value="{{ $fundCluster }}" placeholder="Enter fund cluster">
                         @error('fund_cluster')<p class="field-error">{{ $message }}</p>@enderror
                     @else
                         {{ $fundCluster }}
@@ -134,7 +134,7 @@
                 <td class="pr-meta-label">Office / Section</td>
                 <td class="pr-meta-value">
                     @if ($isEditable)
-                        <input class="pr-input" name="section" type="text" value="{{ $sectionValue }}">
+                        <input class="pr-input" name="section" type="text" value="{{ $sectionValue }}" placeholder="Enter office or section">
                         @error('section')<p class="field-error">{{ $message }}</p>@enderror
                     @else
                         {{ $sectionValue }}
@@ -151,7 +151,7 @@
                 <td class="pr-meta-label">Responsibility Center Code</td>
                 <td class="pr-meta-value">
                     @if ($isEditable)
-                        <input class="pr-input" name="responsibility_center" type="text" value="{{ $responsibilityCenter }}">
+                        <input class="pr-input" name="responsibility_center" type="text" value="{{ $responsibilityCenter }}" placeholder="Enter responsibility center code">
                         @error('responsibility_center')<p class="field-error">{{ $message }}</p>@enderror
                     @else
                         {{ $responsibilityCenter }}
@@ -221,12 +221,12 @@
                         <td>
                             <input type="hidden" name="items[{{ $index }}][app_item_id]" value="{{ $rowAppItemId }}" data-field="app_item_id" data-pr-row-app-item>
                             <input type="hidden" name="items[{{ $index }}][ppmp_item_id]" value="{{ $rowPpmpItemId }}" data-field="ppmp_item_id" data-pr-row-ppmp-supply>
-                            <input class="pr-input pr-excel-cell" name="items[{{ $index }}][stock_no]" type="text" value="{{ $stockNo }}" data-field="stock_no" data-row="{{ $index }}" data-col="0">
+                            <input class="pr-input pr-excel-cell" name="items[{{ $index }}][stock_no]" type="text" value="{{ $stockNo }}" placeholder="Enter stock number" data-field="stock_no" data-row="{{ $index }}" data-col="0">
                         </td>
-                        <td><input class="pr-input pr-excel-cell" name="items[{{ $index }}][unit_of_issue]" type="text" value="{{ $unit }}" data-field="unit_of_issue" data-row="{{ $index }}" data-col="1">@error("items.$index.unit_of_issue")<p class="field-error">{{ $message }}</p>@enderror</td>
-                        <td><textarea class="pr-textarea pr-excel-cell" name="items[{{ $index }}][description]" rows="2" data-field="description" data-row="{{ $index }}" data-col="2">{{ $description }}</textarea>@error("items.$index.description")<p class="field-error">{{ $message }}</p>@enderror</td>
-                        <td><input class="pr-input pr-number-input pr-excel-cell" name="items[{{ $index }}][quantity]" type="number" min="0" step="0.01" value="{{ $quantity }}" data-field="quantity" data-row="{{ $index }}" data-col="3" data-quantity>@error("items.$index.quantity")<p class="field-error">{{ $message }}</p>@enderror</td>
-                        <td><input class="pr-input pr-number-input pr-excel-cell" name="items[{{ $index }}][estimated_unit_cost]" type="number" min="0" step="0.01" value="{{ $unitCost }}" data-field="estimated_unit_cost" data-row="{{ $index }}" data-col="4" data-unit-cost></td>
+                        <td><input class="pr-input pr-excel-cell" name="items[{{ $index }}][unit_of_issue]" type="text" value="{{ $unit }}" placeholder="Enter unit" data-field="unit_of_issue" data-row="{{ $index }}" data-col="1">@error("items.$index.unit_of_issue")<p class="field-error">{{ $message }}</p>@enderror</td>
+                        <td><textarea class="pr-textarea pr-excel-cell" name="items[{{ $index }}][description]" rows="2" placeholder="Enter item description" data-field="description" data-row="{{ $index }}" data-col="2">{{ $description }}</textarea>@error("items.$index.description")<p class="field-error">{{ $message }}</p>@enderror</td>
+                        <td><input class="pr-input pr-number-input pr-excel-cell" name="items[{{ $index }}][quantity]" type="number" min="0" step="0.01" value="{{ $quantity }}" placeholder="Enter quantity" data-field="quantity" data-row="{{ $index }}" data-col="3" data-quantity>@error("items.$index.quantity")<p class="field-error">{{ $message }}</p>@enderror</td>
+                        <td><input class="pr-input pr-number-input pr-excel-cell" name="items[{{ $index }}][estimated_unit_cost]" type="number" min="0" step="0.01" value="{{ $unitCost }}" placeholder="Enter unit cost" data-field="estimated_unit_cost" data-row="{{ $index }}" data-col="4" data-unit-cost></td>
                         <td><input class="pr-input pr-number-input pr-row-total" name="items[{{ $index }}][estimated_cost]" type="text" value="{{ $rowTotal > 0 ? number_format($rowTotal, 2, '.', '') : '' }}" data-field="estimated_cost" data-row="{{ $index }}" data-row-total readonly tabindex="-1"></td>
                     @elseif ($isPrint)
                         <td><div class="pr-cell-text">{{ $stockNo }}</div></td>

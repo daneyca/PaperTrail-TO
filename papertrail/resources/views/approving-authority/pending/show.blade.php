@@ -86,6 +86,12 @@
                             <span>I confirm this document is ready for approval.</span>
                         </label>
                         @error('approval_confirmation')<span class="field-error">{{ $message }}</span>@enderror
+                        @if (app()->environment('local') && config('app.debug'))
+                            <label class="approval-test-option">
+                                <input type="checkbox" name="simulate_response_loss" value="1">
+                                <span><strong>Test interrupted response</strong><small>Pause the reply for 15 seconds after the approval is saved. Switch Network to Offline during the pause.</small></span>
+                            </label>
+                        @endif
                         <label for="remarks">Approval remarks <span class="approval-optional">Optional</span></label>
                         <textarea id="remarks" name="remarks" rows="3" placeholder="Add a note if needed.">{{ old('remarks') }}</textarea>
                         @error('remarks')<span class="field-error">{{ $message }}</span>@enderror

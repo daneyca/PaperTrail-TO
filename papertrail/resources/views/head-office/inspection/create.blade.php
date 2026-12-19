@@ -93,9 +93,9 @@
                     @endif
                     <div class="iar-editor-canvas">@include('head-office.inspection.partials.report', ['editable' => true])</div>
                     @if (! $iarLocked)<div class="iar-editor-notes no-print">
-                        <label for="delivery_receipt_number">Delivery Receipt No.<input id="delivery_receipt_number" name="delivery_receipt_number" maxlength="120" value="{{ old('delivery_receipt_number', $record->delivery_receipt_number) }}"></label>
-                        <label for="findings">Inspection Findings<textarea id="findings" name="findings" rows="2">{{ old('findings', $record->findings) }}</textarea></label>
-                        <label for="remarks">Remarks<textarea id="remarks" name="remarks" rows="2">{{ old('remarks', $record->remarks) }}</textarea></label>
+                        <label for="delivery_receipt_number">Delivery Receipt No.<input id="delivery_receipt_number" name="delivery_receipt_number" maxlength="120" value="{{ old('delivery_receipt_number', $record->delivery_receipt_number) }}" placeholder="Enter delivery receipt number"></label>
+                        <label for="findings">Inspection Findings<textarea id="findings" name="findings" rows="2" placeholder="Enter inspection findings">{{ old('findings', $record->findings) }}</textarea></label>
+                        <label for="remarks">Remarks<textarea id="remarks" name="remarks" rows="2" placeholder="Enter remarks">{{ old('remarks', $record->remarks) }}</textarea></label>
                     </div>@endif
                 </form>
             @else

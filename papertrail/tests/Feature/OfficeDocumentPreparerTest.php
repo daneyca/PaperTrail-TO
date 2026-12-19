@@ -7,6 +7,7 @@ use App\Models\ProcurementDocument;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\EndUserPrSignatoryRoutingService;
+use App\Services\Bacsec002PrSignatoryRoutingService;
 use App\Services\HeadOfficePpmpSignatureWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -160,6 +161,43 @@ class OfficeDocumentPreparerTest extends TestCase
 
         $this->assertTrue($routing->shouldUseForUser($preparer));
         $this->assertSame($head->id, $routing->signerForDesignation('Head of Office', $document)?->id);
+    }
+
+    public function test_pr_signatory_fallback_rejects_multiple_active_heads_for_an_office(): void
+    {
+        $office = $this->office();
+        $preparer = $this->user('MPDO-STAFF-AMBIGUOUS', $office, $this->role('office_preparer', User::ROLE_OFFICE_PREPARER, 'head-office.dashboard'));
+        $this->user('MPDO-HEAD-AMBIGUOUS-1', $office, $this->role('head_office', User::ROLE_HEAD_OFFICE, 'head-office.dashboard'));
+        $this->user('MPDO-HEAD-AMBIGUOUS-2', $office, $this->role('head_office', User::ROLE_HEAD_OFFICE, 'head-office.dashboard'));
+        $document = $this->purchaseRequest($office, $preparer);
+        $routing = app(EndUserPrSignatoryRoutingService::class);
+
+        $this->assertNull($routing->signerForDesignation('Head of Office', $document));
+        $this->assertStringContainsString('exactly one active signer account', $routing->submissionError([
+            'certification' => [
+                'printed_name' => 'Not used for routing',
+                'designation' => 'Head of Office',
+                'designation_manually_selected' => true,
+            ],
+        ], $document));
+    }
+
+    public function test_bacsec_signatory_fallback_rejects_ambiguous_position_matches(): void
+    {
+        User::factory()->create([
+            'user_id' => 'PRIVATE-SECRETARY-1',
+            'role' => User::ROLE_HEAD_OFFICE,
+            'position' => 'Private Secretary',
+            'status' => User::STATUS_ACTIVE,
+        ]);
+        User::factory()->create([
+            'user_id' => 'PRIVATE-SECRETARY-2',
+            'role' => User::ROLE_HEAD_OFFICE,
+            'position' => 'Private Secretary',
+            'status' => User::STATUS_ACTIVE,
+        ]);
+
+        $this->assertNull(app(Bacsec002PrSignatoryRoutingService::class)->signerForDesignation('Private Secretary'));
     }
 
     public function test_preparer_cannot_submit_a_ppmp_when_the_office_has_no_active_head(): void

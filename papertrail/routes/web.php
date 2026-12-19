@@ -127,13 +127,13 @@ Route::get('/', function () {
 
 Route::middleware(['guest', 'no.cache'])->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
     Route::get('/captcha', [CaptchaController::class, 'image'])->name('captcha.image');
     Route::get('/captcha/refresh', [CaptchaController::class, 'refresh'])->name('captcha.refresh');
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->name('password.email');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->middleware('throttle:password-recovery')->name('password.email');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
-    Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:password-recovery')->name('password.update');
 });
 
 Route::middleware(['no.cache', 'throttle:60,1,rfq-response'])->prefix('rfq-response')->name('rfq-response.')->group(function () {
@@ -143,12 +143,12 @@ Route::middleware(['no.cache', 'throttle:60,1,rfq-response'])->prefix('rfq-respo
 
 Route::middleware('no.cache')->prefix('supplier-signing')->name('supplier-signing.')->group(function () {
     Route::get('/{token}', [SupplierSigningController::class, 'show'])->name('show');
-    Route::post('/{token}', [SupplierSigningController::class, 'submit'])->name('submit');
+    Route::post('/{token}', [SupplierSigningController::class, 'submit'])->middleware('throttle:supplier-signing')->name('submit');
     Route::get('/{token}/source-document', [SupplierSigningController::class, 'downloadSource'])->name('source-document');
     Route::get('/{token}/signed-document', [SupplierSigningController::class, 'signedDocument'])->name('signed-document');
 });
 
-Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page'])->group(function () {
+Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page', 'throttle.writes'])->group(function () {
     Route::get('/document-autosaves', [\App\Http\Controllers\DocumentAutosaveController::class, 'show'])
         ->middleware('throttle:120,1')
         ->name('document-autosaves.show');

@@ -116,7 +116,7 @@ class EndUserPrSignatoryRoutingService
             }
 
             if (! $this->signerForDesignation($designation, $document)) {
-                return "{$label} designation has no active signer account configured.";
+                return "{$label} designation does not have exactly one active signer account configured. Contact the administrator to confirm the designated account.";
             }
         }
 
@@ -789,15 +789,14 @@ class EndUserPrSignatoryRoutingService
             return $submittedBy;
         }
 
-        return User::query()
+        return $this->uniqueActiveUser(User::query()
             ->where('status', User::STATUS_ACTIVE)
             ->where('office_id', $officeId)
             ->where(function (Builder $query) {
                 $query->whereHas('assignedRole', fn (Builder $role) => $role->where('code', 'head_office')->orWhere('name', User::ROLE_HEAD_OFFICE))
                     ->orWhere('role', User::ROLE_HEAD_OFFICE);
             })
-            ->orderBy('id')
-            ->first();
+        );
     }
 
     private function activeUserByIds(array $userIds): ?User
@@ -827,7 +826,7 @@ class EndUserPrSignatoryRoutingService
             return null;
         }
 
-        return User::query()
+        return $this->uniqueActiveUser(User::query()
             ->where('status', User::STATUS_ACTIVE)
             ->where('office_id', $officeId)
             ->when($headOfficeOnly, function (Builder $query): void {
@@ -836,8 +835,14 @@ class EndUserPrSignatoryRoutingService
                         ->orWhere('role', User::ROLE_HEAD_OFFICE);
                 });
             })
-            ->orderBy('id')
-            ->first();
+        );
+    }
+
+    private function uniqueActiveUser(Builder $query): ?User
+    {
+        $matches = $query->limit(2)->get();
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     private function userIdOrderingSql(array $userIds): string

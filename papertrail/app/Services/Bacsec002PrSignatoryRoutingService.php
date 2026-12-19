@@ -131,7 +131,7 @@ class Bacsec002PrSignatoryRoutingService
             }
 
             if (! $this->signerForDesignation($designation)) {
-                return "{$label} designation has no active signer account configured.";
+                return "{$label} designation does not have exactly one active signer account configured. Contact the administrator to confirm the designated account.";
             }
         }
 
@@ -280,29 +280,36 @@ class Bacsec002PrSignatoryRoutingService
             }
         }
 
-        foreach ($route['positions'] ?? [] as $position) {
-            $user = User::query()
-                ->where('status', User::STATUS_ACTIVE)
-                ->where('position', $position)
-                ->first();
+        $positions = $route['positions'] ?? [];
+        $officeNames = $route['office_names'] ?? [];
 
-            if ($user) {
-                return $user;
-            }
+        if ($positions === [] && $officeNames === []) {
+            return null;
         }
 
-        foreach ($route['office_names'] ?? [] as $officeName) {
-            $user = User::query()
-                ->where('status', User::STATUS_ACTIVE)
-                ->whereHas('assignedOffice', fn (Builder $office) => $office->where('name', $officeName))
-                ->first();
+        $candidates = User::query()
+            ->where('status', User::STATUS_ACTIVE)
+            ->where(function (Builder $query) use ($positions, $officeNames): void {
+                if ($positions !== []) {
+                    $query->whereIn('position', $positions);
+                }
 
-            if ($user) {
-                return $user;
-            }
-        }
+                if ($officeNames !== []) {
+                    $officeFilter = fn (Builder $office) => $office->whereIn('name', $officeNames);
+                    $positions !== []
+                        ? $query->orWhereHas('assignedOffice', $officeFilter)
+                        : $query->whereHas('assignedOffice', $officeFilter);
+                }
+            });
 
-        return null;
+        return $this->uniqueActiveUser($candidates);
+    }
+
+    private function uniqueActiveUser(Builder $query): ?User
+    {
+        $matches = $query->limit(2)->get();
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     public function statusForColumn(ProcurementDocument $document, string $column): array

@@ -14,12 +14,12 @@
         <td>
             <input type="hidden" name="__NAME__[app_item_id]" data-field="app_item_id" data-pr-row-app-item>
             <input type="hidden" name="__NAME__[ppmp_item_id]" data-field="ppmp_item_id" data-pr-row-ppmp-supply>
-            <input class="pr-input pr-excel-cell" name="__NAME__[stock_no]" type="text" data-field="stock_no" data-row="__ROW__" data-col="0">
+            <input class="pr-input pr-excel-cell" name="__NAME__[stock_no]" type="text" placeholder="Enter stock number" data-field="stock_no" data-row="__ROW__" data-col="0">
         </td>
-        <td><input class="pr-input pr-excel-cell" name="__NAME__[unit_of_issue]" type="text" data-field="unit_of_issue" data-row="__ROW__" data-col="1"></td>
-        <td><textarea class="pr-textarea pr-excel-cell" name="__NAME__[description]" rows="2" data-field="description" data-row="__ROW__" data-col="2"></textarea></td>
-        <td><input class="pr-input pr-number-input pr-excel-cell" name="__NAME__[quantity]" type="number" min="0" step="0.01" data-field="quantity" data-row="__ROW__" data-col="3" data-quantity></td>
-        <td><input class="pr-input pr-number-input pr-excel-cell" name="__NAME__[estimated_unit_cost]" type="number" min="0" step="0.01" data-field="estimated_unit_cost" data-row="__ROW__" data-col="4" data-unit-cost></td>
+        <td><input class="pr-input pr-excel-cell" name="__NAME__[unit_of_issue]" type="text" placeholder="Enter unit" data-field="unit_of_issue" data-row="__ROW__" data-col="1"></td>
+        <td><textarea class="pr-textarea pr-excel-cell" name="__NAME__[description]" rows="2" placeholder="Enter item description" data-field="description" data-row="__ROW__" data-col="2"></textarea></td>
+        <td><input class="pr-input pr-number-input pr-excel-cell" name="__NAME__[quantity]" type="number" min="0" step="0.01" placeholder="Enter quantity" data-field="quantity" data-row="__ROW__" data-col="3" data-quantity></td>
+        <td><input class="pr-input pr-number-input pr-excel-cell" name="__NAME__[estimated_unit_cost]" type="number" min="0" step="0.01" placeholder="Enter unit cost" data-field="estimated_unit_cost" data-row="__ROW__" data-col="4" data-unit-cost></td>
         <td><input class="pr-input pr-number-input pr-row-total" name="__NAME__[estimated_cost]" type="text" data-field="estimated_cost" data-row="__ROW__" data-row-total readonly tabindex="-1"></td>
     </tr>
 </template>

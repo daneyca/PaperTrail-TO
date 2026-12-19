@@ -405,16 +405,16 @@
                     @for ($index = 0; $index < $rowCount; $index++)
                         @php $item = $items->get($index, []); @endphp
                         <tr class="abstract-item-row" data-row="{{ $index }}">
-                            <td class="abstract-cell abstract-item-cell abstract-center" data-column="item_no" data-row="{{ $index }}">{!! $text($item['item_no'] ?? '') !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-description-cell" data-column="name_of_goods_services" data-row="{{ $index }}">{!! $text($item['name_of_goods_services'] ?? '') !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-right" data-column="quantity" data-row="{{ $index }}">{!! $text($money($item['quantity'] ?? null)) !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-center" data-column="unit_of_measure" data-row="{{ $index }}">{!! $text($item['unit_of_measure'] ?? '') !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_1_amount" data-row="{{ $index }}">{!! $text($money($item['supplier_1_amount'] ?? null)) !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_2_amount" data-row="{{ $index }}">{!! $text($money($item['supplier_2_amount'] ?? null)) !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_3_amount" data-row="{{ $index }}">{!! $text($money($item['supplier_3_amount'] ?? null)) !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_4_amount" data-row="{{ $index }}">{!! $text($money($item['supplier_4_amount'] ?? null)) !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_5_amount" data-row="{{ $index }}">{!! $text($money($item['supplier_5_amount'] ?? null)) !!}</td>
-                            <td class="abstract-cell abstract-item-cell abstract-right lowest-price-cell" data-column="total_lowest_price" data-row="{{ $index }}">{!! $text($money($item['total_lowest_price'] ?? null)) !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-center" data-column="item_no" data-row="{{ $index }}" data-placeholder="Item no.">{!! $text($item['item_no'] ?? '') !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-description-cell" data-column="name_of_goods_services" data-row="{{ $index }}" data-placeholder="Enter goods or service">{!! $text($item['name_of_goods_services'] ?? '') !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-right" data-column="quantity" data-row="{{ $index }}" data-placeholder="Enter quantity">{!! $text($money($item['quantity'] ?? null)) !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-center" data-column="unit_of_measure" data-row="{{ $index }}" data-placeholder="Enter unit">{!! $text($item['unit_of_measure'] ?? '') !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_1_amount" data-row="{{ $index }}" data-placeholder="Enter supplier quote">{!! $text($money($item['supplier_1_amount'] ?? null)) !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_2_amount" data-row="{{ $index }}" data-placeholder="Enter supplier quote">{!! $text($money($item['supplier_2_amount'] ?? null)) !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_3_amount" data-row="{{ $index }}" data-placeholder="Enter supplier quote">{!! $text($money($item['supplier_3_amount'] ?? null)) !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_4_amount" data-row="{{ $index }}" data-placeholder="Enter supplier quote">{!! $text($money($item['supplier_4_amount'] ?? null)) !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" data-column="supplier_5_amount" data-row="{{ $index }}" data-placeholder="Enter supplier quote">{!! $text($money($item['supplier_5_amount'] ?? null)) !!}</td>
+                            <td class="abstract-cell abstract-item-cell abstract-right lowest-price-cell" data-column="total_lowest_price" data-row="{{ $index }}" data-placeholder="Calculated automatically">{!! $text($money($item['total_lowest_price'] ?? null)) !!}</td>
                         </tr>
                     @endfor
                     <tr class="abstract-total-row">
@@ -761,16 +761,16 @@
 
             function rowHtml(index) {
                 return `<tr class="abstract-item-row" data-row="${index}">
-                    <td class="abstract-cell abstract-item-cell abstract-center" contenteditable="true" data-column="item_no" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-description-cell" contenteditable="true" data-column="name_of_goods_services" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-right" contenteditable="true" data-column="quantity" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-center" contenteditable="true" data-column="unit_of_measure" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_1_amount" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_2_amount" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_3_amount" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_4_amount" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_5_amount" data-row="${index}"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-right lowest-price-cell" contenteditable="true" data-column="total_lowest_price" data-row="${index}"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-center" contenteditable="true" data-column="item_no" data-row="${index}" data-placeholder="Item no."></td>
+                    <td class="abstract-cell abstract-item-cell abstract-description-cell" contenteditable="true" data-column="name_of_goods_services" data-row="${index}" data-placeholder="Enter goods or service"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-right" contenteditable="true" data-column="quantity" data-row="${index}" data-placeholder="Enter quantity"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-center" contenteditable="true" data-column="unit_of_measure" data-row="${index}" data-placeholder="Enter unit"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_1_amount" data-row="${index}" data-placeholder="Enter supplier quote"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_2_amount" data-row="${index}" data-placeholder="Enter supplier quote"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_3_amount" data-row="${index}" data-placeholder="Enter supplier quote"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_4_amount" data-row="${index}" data-placeholder="Enter supplier quote"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_5_amount" data-row="${index}" data-placeholder="Enter supplier quote"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-right lowest-price-cell" contenteditable="true" data-column="total_lowest_price" data-row="${index}" data-placeholder="Calculated automatically"></td>
                 </tr>`;
             }
 
