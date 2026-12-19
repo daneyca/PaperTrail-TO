@@ -8,18 +8,16 @@
         <section class="ai-completeness-modal__dialog ai-delay-risk-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="aiDelayRiskTitle">
             <header class="ai-completeness-modal__header">
                 <div>
-                    <p>AI Assistant</p>
+                    <p>AI Assistant<span data-ai-scan-reference></span></p>
                     <h2 id="aiDelayRiskTitle">Delay Risk and Anomaly Result</h2>
                 </div>
                 <button type="button" class="ai-completeness-modal__close" data-ai-delay-risk-close aria-label="Close AI delay risk result">&times;</button>
             </header>
 
             <div class="ai-completeness-modal__body" data-ai-delay-risk-body>
-                <div class="ai-completeness-loading" data-ai-delay-risk-loading>
-                    <div class="ai-completeness-spinner" aria-hidden="true"></div>
-                    <strong>Analyzing delay risk...</strong>
-                    <span>PaperTrail is checking workflow age, routing history, signature status, and activity movement.</span>
-                </div>
+                <x-ai.document-scan tool="delay-risk" title="Checking for delays…">
+                    Reviewing waiting times, recent activity, and pending signatures.
+                </x-ai.document-scan>
 
                 <div class="ai-completeness-error" data-ai-delay-risk-error hidden>
                     <strong>AI delay risk analysis is temporarily unavailable.</strong>
@@ -301,6 +299,7 @@
 
                     event.preventDefault();
                     abortActiveRequest();
+                    modal.querySelector('[data-ai-scan-reference]').textContent = trigger.dataset.trackingNumber || '';
                     openModal();
                     setState('loading');
                     trigger.disabled = true;

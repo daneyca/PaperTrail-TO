@@ -9,18 +9,16 @@
         <section class="ai-completeness-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="aiCompletenessTitle">
             <header class="ai-completeness-modal__header">
                 <div>
-                    <p>AI Assistant</p>
+                    <p>AI Assistant<span data-ai-scan-reference></span></p>
                     <h2 id="aiCompletenessTitle">Document Completeness Result</h2>
                 </div>
                 <button type="button" class="ai-completeness-modal__close" data-ai-completeness-close aria-label="Close AI completeness result">&times;</button>
             </header>
 
             <div class="ai-completeness-modal__body">
-                <div class="ai-completeness-loading" data-ai-completeness-loading>
-                    <div class="ai-completeness-spinner" aria-hidden="true"></div>
-                    <strong>Analyzing document...</strong>
-                    <span>PaperTrail is checking required fields, attachments, and configured requirements.</span>
-                </div>
+                <x-ai.document-scan tool="completeness" title="Scanning for missing details…">
+                    Checking required fields, attachments, and document requirements.
+                </x-ai.document-scan>
 
                 <div class="ai-completeness-error" data-ai-completeness-error hidden>
                     <strong>AI completeness checking is temporarily unavailable.</strong>
@@ -208,6 +206,7 @@
 
                     event.preventDefault();
                     abortActiveRequest();
+                    modal.querySelector('[data-ai-scan-reference]').textContent = trigger.dataset.trackingNumber || '';
                     openModal();
                     setState('loading');
                     trigger.disabled = true;

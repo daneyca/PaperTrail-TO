@@ -4,18 +4,16 @@
         <section class="ai-completeness-modal__dialog ai-metadata-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="aiMetadataTitle">
             <header class="ai-completeness-modal__header">
                 <div>
-                    <p>AI Assistant</p>
+                    <p>AI Assistant<span data-ai-scan-reference></span></p>
                     <h2 id="aiMetadataTitle">Metadata Extraction Result</h2>
                 </div>
                 <button type="button" class="ai-completeness-modal__close" data-ai-metadata-close aria-label="Close metadata extraction result">&times;</button>
             </header>
 
             <div class="ai-completeness-modal__body">
-                <div class="ai-completeness-loading" data-ai-metadata-loading>
-                    <div class="ai-completeness-spinner" aria-hidden="true"></div>
-                    <strong>Extracting metadata...</strong>
-                    <span>PaperTrail is reading supported file text and classifying this procurement attachment.</span>
-                </div>
+                <x-ai.document-scan tool="metadata" title="Scanning attachment…">
+                    Reading the file to identify its type and key details.
+                </x-ai.document-scan>
 
                 <div class="ai-completeness-error" data-ai-metadata-error hidden>
                     <strong>Metadata extraction is temporarily unavailable.</strong>
@@ -279,6 +277,7 @@
                     event.preventDefault();
                     abortActiveRequest();
                     activePayload = null;
+                    modal.querySelector('[data-ai-scan-reference]').textContent = trigger.dataset.attachmentName || '';
                     openModal();
                     setState('loading');
                     trigger.disabled = true;

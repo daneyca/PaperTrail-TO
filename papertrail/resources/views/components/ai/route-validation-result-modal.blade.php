@@ -9,18 +9,16 @@
         <section class="ai-completeness-modal__dialog ai-route-validation-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="aiRouteValidationTitle">
             <header class="ai-completeness-modal__header">
                 <div>
-                    <p>AI Assistant</p>
+                    <p>AI Assistant<span data-ai-scan-reference></span></p>
                     <h2 id="aiRouteValidationTitle">AI Check Routing</h2>
                 </div>
                 <button type="button" class="ai-completeness-modal__close" data-ai-route-validation-close aria-label="Close AI route validation result">&times;</button>
             </header>
 
             <div class="ai-completeness-modal__body">
-                <div class="ai-completeness-loading" data-ai-route-validation-loading>
-                    <div class="ai-completeness-spinner" aria-hidden="true"></div>
-                    <strong>Validating route...</strong>
-                    <span>PaperTrail is checking the current holder, status, route rules, and expected next workflow step.</span>
-                </div>
+                <x-ai.document-scan tool="route-validation" title="Checking document routing…">
+                    Checking who has the document and where it should go next.
+                </x-ai.document-scan>
 
                 <div class="ai-completeness-error" data-ai-route-validation-error hidden>
                     <strong>AI route validation is temporarily unavailable.</strong>
@@ -304,6 +302,7 @@
 
                     event.preventDefault();
                     abortActiveRequest();
+                    modal.querySelector('[data-ai-scan-reference]').textContent = trigger.dataset.trackingNumber || '';
                     openModal();
                     setState('loading');
                     trigger.disabled = true;

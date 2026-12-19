@@ -647,12 +647,14 @@
 }
 
 .ai-completeness-modal__dialog {
+    --scan-light: #61ffde;
     position: fixed;
     top: 50%;
     left: 50%;
     z-index: 1;
     width: min(680px, calc(100vw - 32px));
     max-height: min(720px, calc(100vh - 48px));
+    max-height: min(720px, calc(100dvh - 48px));
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -680,28 +682,52 @@
     border-bottom: none;
 }
 
+.ai-completeness-modal__header {
+    position: relative;
+    overflow: hidden;
+    border-color: #a4dfff25;
+    background: linear-gradient(110deg, #0c2949, #081a30);
+    color: #f4fbff;
+}
+
+.ai-completeness-modal__header > div {
+    min-width: 0;
+}
+
 .ai-completeness-modal__header p {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0 0 4px;
-    color: #2563eb;
+    color: var(--scan-light);
     font-size: 0.74rem;
     font-weight: 900;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.ai-completeness-modal__header p::before {
+    content: "";
+    flex: 0 0 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
 }
 
 .ai-completeness-modal__header h2 {
     margin: 0;
+    color: inherit;
     font-size: 1.35rem;
     line-height: 1.2;
 }
 
 .ai-completeness-modal__close {
+    flex-shrink: 0;
     width: 38px;
     height: 38px;
-    border: 1px solid #d8e2ee;
     border-radius: 999px;
-    background: #f8fafc;
-    color: #0b1f3a;
     cursor: pointer;
     font-size: 1.25rem;
 }
@@ -714,7 +740,6 @@
     background: #f7faff;
 }
 
-.ai-completeness-loading,
 .ai-completeness-error {
     display: grid;
     gap: 10px;
@@ -724,19 +749,160 @@
     color: #53657e;
 }
 
-.ai-completeness-spinner {
-    width: 42px;
-    height: 42px;
-    border: 4px solid #dbeafe;
-    border-top-color: #f3b51b;
-    border-radius: 999px;
-    animation: ai-completeness-spin 0.8s linear infinite;
+/* All four tools use the loading panel's visibility as the scan state. */
+[data-ai-scan-reference] {
+    display: none;
 }
 
-@keyframes ai-completeness-spin {
-    to {
-        transform: rotate(360deg);
+.ai-completeness-modal__dialog:has(.ai-document-scan:not([hidden])) {
+    background: linear-gradient(145deg, #0c223e, #061426 80%);
+    color: #f4fbff;
+    border-color: color-mix(in srgb, var(--scan-light) 48%, #152c49);
+    box-shadow: 0 24px 80px #02102066, 0 0 40px #227dff24, inset 0 1px #ffffff16;
+}
+
+.ai-completeness-modal__dialog:has(.ai-document-scan:not([hidden])) .ai-completeness-modal__header {
+    padding-block: 13px;
+}
+
+.ai-completeness-modal__dialog:has(.ai-document-scan:not([hidden])) .ai-completeness-modal__header p {
+    margin: 0;
+}
+
+.ai-completeness-modal__dialog:has(.ai-document-scan:not([hidden])) [data-ai-scan-reference]:not(:empty) {
+    display: block;
+    border-left: 1px solid #a4dfff55;
+    padding-left: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-transform: none;
+    letter-spacing: normal;
+    color: #d5eaff;
+    font: 500 .82rem/1.5 ui-monospace, monospace;
+}
+
+/* Keep the dialog's accessible title while the visible heading describes the scan. */
+.ai-completeness-modal__dialog:has(.ai-document-scan:not([hidden])) .ai-completeness-modal__header h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.ai-completeness-modal__body:has(.ai-document-scan:not([hidden])) {
+    padding: 0;
+    background: transparent;
+}
+
+.ai-document-scan {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 7px;
+    padding: 16px 20px 28px;
+    background: radial-gradient(ellipse at 50% 40%, #14558288, transparent 66%), #07192f;
+    text-align: center;
+}
+
+.ai-document-scan::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+        linear-gradient(#8ed8ff14 1px, transparent 1px) center / 24px 24px,
+        linear-gradient(90deg, #8ed8ff14 1px, transparent 1px) center / 24px 24px;
+    mask-image: radial-gradient(ellipse at 50% 32%, black 10%, transparent 75%);
+}
+
+.ai-document-scan__scene {
+    width: min(100%, 390px, 63vh);
+    height: auto;
+    color: var(--scan-light);
+}
+
+.ai-document-scan__paper {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 55%, transparent));
+}
+
+.ai-document-scan__beam {
+    filter: drop-shadow(0 0 5px currentColor);
+}
+
+.ai-document-scan strong {
+    color: #f4fbff;
+    font-size: clamp(1.1rem, 3vw, 1.35rem);
+    line-height: 1.3;
+}
+
+.ai-document-scan > span {
+    max-width: 48ch;
+    color: #b4d0ed;
+    font-size: .91rem;
+    line-height: 1.55;
+    text-wrap: balance;
+}
+
+.ai-completeness-modal__dialog:has(.ai-document-scan:not([hidden])) .ai-completeness-modal__footer {
+    padding-block: 15px;
+    border-color: #a4dfff25;
+    color: #afcbe6;
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+.ai-completeness-modal__close,
+.ai-completeness-modal__dialog:has(.ai-document-scan:not([hidden])) .ai-completeness-footer-button {
+    border: 1px solid #a4dfff4d;
+    background: #a4dfff0d;
+    color: #f4fbff;
+}
+
+.ai-completeness-modal__close:is(:hover, :focus-visible),
+.ai-completeness-modal__dialog:has(.ai-document-scan:not([hidden])) .ai-completeness-footer-button:is(:hover, :focus-visible) {
+    border-color: var(--scan-light);
+    background: #a4dfff21;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ai-document-scan__paper {
+        animation: ai-scan-float 2.6s ease-in-out infinite alternate;
     }
+
+    .ai-document-scan__beam {
+        animation: ai-scan-sweep 1.55s ease-in-out -.55s infinite alternate;
+    }
+
+    /* A short sweep carries the scan into the header even on a fast response. */
+    .ai-completeness-modal__dialog:has(.ai-document-scan[hidden]) .ai-completeness-modal__header::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 50%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--scan-light), transparent);
+        box-shadow: 0 0 12px var(--scan-light);
+        animation: ai-scan-finish .7s ease-out both;
+    }
+}
+
+@keyframes ai-scan-finish {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(200%); opacity: 0; }
+}
+
+@keyframes ai-scan-float {
+    from { transform: translateY(-4px); }
+    to { transform: translateY(4px); }
+}
+
+@keyframes ai-scan-sweep {
+    from { transform: translateY(-62px); }
+    to { transform: translateY(62px); }
 }
 
 .ai-completeness-score-card {
@@ -881,14 +1047,17 @@
 }
 
 .ai-route-validation-modal__dialog {
+    --scan-light: #69d9ff;
     width: min(760px, calc(100vw - 32px));
 }
 
 .ai-delay-risk-modal__dialog {
+    --scan-light: #ffbf73;
     width: min(780px, calc(100vw - 32px));
 }
 
 .ai-metadata-modal__dialog {
+    --scan-light: #c4b4ff;
     width: min(780px, calc(100vw - 32px));
 }
 
@@ -1469,6 +1638,30 @@
 @media (max-width: 720px) {
     .ai-completeness-modal {
         padding: 12px;
+    }
+
+    .ai-completeness-modal__header,
+    .ai-completeness-modal__footer {
+        gap: 10px;
+        padding: 14px 16px;
+    }
+
+    .ai-completeness-modal__footer {
+        flex-wrap: wrap;
+    }
+
+    .ai-completeness-footer-actions {
+        flex-wrap: wrap;
+        max-width: 100%;
+        margin-left: auto;
+    }
+
+    .ai-completeness-modal__header h2 {
+        font-size: 1.1rem;
+    }
+
+    .ai-document-scan {
+        padding: 10px 12px 20px;
     }
 
     .ai-completeness-button--floating {
