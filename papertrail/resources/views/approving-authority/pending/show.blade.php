@@ -2,6 +2,10 @@
 
 @section('title', $document->tracking_number . ' | Pending Approval')
 
+@push('page-styles')
+    <link rel="stylesheet" href="{{ asset('css/approving-authority.css') }}?v={{ filemtime(public_path('css/approving-authority.css')) }}">
+@endpush
+
 @section('content')
     @php
         $label = fn ($value) => $value ? str($value)->replace('_', ' ')->title() : 'N/A';
@@ -47,37 +51,70 @@
             </div>
         </article>
 
-        <aside class="table-panel budget-action-panel">
-            <div class="panel-heading"><div><p class="eyebrow">Approval Panel</p><h2>Final Authorization</h2></div></div>
+        <aside class="table-panel budget-action-panel approval-control-panel">
+            <div class="panel-heading">
+                <div>
+                    <p class="eyebrow">Approval Panel</p>
+                    <h2>Final Authorization</h2>
+                    <p class="approval-panel-description">Choose one action for this document.</p>
+                </div>
+            </div>
 
-            @if ($document->status === 'pending_approval')
-                <form method="POST" action="{{ route('approving-authority.pending.start', $document) }}" onsubmit="return confirm('Start final approval review for this document?');" class="budget-action-form">@csrf @method('PATCH')<button type="submit">Start Review</button></form>
-            @endif
+            <div class="approval-action-grid">
+                @if ($document->status === 'pending_approval')
+                    <form method="POST" action="{{ route('approving-authority.pending.start', $document) }}" onsubmit="return confirm('Start final approval review for this document?');" class="budget-action-form approval-action-form approval-action-form--start">
+                        @csrf
+                        @method('PATCH')
+                        <div class="approval-action-copy">
+                            <h3>Start review</h3>
+                            <p>Begin the final review before approving or returning this document.</p>
+                        </div>
+                        <button type="submit" class="dashboard-action">Start Review</button>
+                    </form>
+                @endif
 
-            @if ($document->status === 'under_approval')
-                <form method="POST" action="{{ route('approving-authority.pending.approve', $document) }}" onsubmit="return confirm('Approve this document?');" class="budget-action-form">
-                    @csrf @method('PATCH')
-                    <label class="checkbox-line"><input type="checkbox" name="approval_confirmation" value="1" required> Confirm final approval of this procurement document</label>
-                    @error('approval_confirmation')<span class="field-error">{{ $message }}</span>@enderror
-                    <label for="remarks">Approval Remarks</label>
-                    <textarea id="remarks" name="remarks" rows="3" placeholder="Optional approval remarks.">{{ old('remarks') }}</textarea>
-                    @error('remarks')<span class="field-error">{{ $message }}</span>@enderror
-                    <button type="submit">Approve Document</button>
-                </form>
-            @endif
+                @if ($document->status === 'under_approval')
+                    <form method="POST" action="{{ route('approving-authority.pending.approve', $document) }}" onsubmit="return confirm('Approve this document?');" class="budget-action-form approval-action-form approval-action-form--approve">
+                        @csrf
+                        @method('PATCH')
+                        <div class="approval-action-copy">
+                            <h3>Approve document</h3>
+                            <p>Confirm that you reviewed this document and authorize it to continue.</p>
+                        </div>
+                        <label class="approval-confirmation">
+                            <input type="checkbox" name="approval_confirmation" value="1" required>
+                            <span>I confirm this document is ready for approval.</span>
+                        </label>
+                        @error('approval_confirmation')<span class="field-error">{{ $message }}</span>@enderror
+                        <label for="remarks">Approval remarks <span class="approval-optional">Optional</span></label>
+                        <textarea id="remarks" name="remarks" rows="3" placeholder="Add a note if needed.">{{ old('remarks') }}</textarea>
+                        @error('remarks')<span class="field-error">{{ $message }}</span>@enderror
+                        <button type="submit" class="dashboard-action approval-submit">Approve Document</button>
+                    </form>
+                @endif
 
-            @if (in_array($document->status, ['pending_approval', 'under_approval'], true))
-                <form method="POST" action="{{ route('approving-authority.pending.return', $document) }}" onsubmit="return confirm('Return this document for correction?');" class="budget-action-form">
-                    @csrf @method('PATCH')
-                    <label for="return-target">Return Target</label>
-                    <select id="return-target" name="return_target" required>@foreach ($returnTargets as $value => $text)<option value="{{ $value }}" @selected(old('return_target', 'bac_chair') === $value)>{{ $text }}</option>@endforeach</select>
-                    @error('return_target')<span class="field-error">{{ $message }}</span>@enderror
-                    <label for="comments">Return Reason / Comment</label>
-                    <textarea id="comments" name="comments" rows="4" required placeholder="Explain what needs correction or clarification.">{{ old('comments') }}</textarea>
-                    @error('comments')<span class="field-error">{{ $message }}</span>@enderror
-                    <button type="submit" class="danger-action">Return Document</button>
-                </form>
-            @endif
+                @if (in_array($document->status, ['pending_approval', 'under_approval'], true))
+                    <form method="POST" action="{{ route('approving-authority.pending.return', $document) }}" onsubmit="return confirm('Return this document for correction?');" class="budget-action-form approval-action-form approval-action-form--return">
+                        @csrf
+                        @method('PATCH')
+                        <div class="approval-action-copy">
+                            <h3>Return for changes</h3>
+                            <p>Send the document back when corrections or more information are needed.</p>
+                        </div>
+                        <label for="return-target">Send back to</label>
+                        <select id="return-target" name="return_target" required>
+                            @foreach ($returnTargets as $value => $text)
+                                <option value="{{ $value }}" @selected(old('return_target', 'bac_chair') === $value)>{{ $text }}</option>
+                            @endforeach
+                        </select>
+                        @error('return_target')<span class="field-error">{{ $message }}</span>@enderror
+                        <label for="comments">Reason for return</label>
+                        <textarea id="comments" name="comments" rows="3" required placeholder="Explain what needs correction or clarification.">{{ old('comments') }}</textarea>
+                        @error('comments')<span class="field-error">{{ $message }}</span>@enderror
+                        <button type="submit" class="dashboard-action danger-action">Return Document</button>
+                    </form>
+                @endif
+            </div>
         </aside>
     </section>
 
