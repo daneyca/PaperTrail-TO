@@ -69,7 +69,14 @@
                             <h3>Start review</h3>
                             <p>Begin the final review before approving or returning this document.</p>
                         </div>
-                        <button type="submit" class="dashboard-action">Start Review</button>
+                        <x-ui.action-button
+                            type="submit"
+                            variant="review"
+                            icon="clock"
+                            label="Start Review"
+                            :icon-only="false"
+                            class="approval-action-button"
+                        />
                     </form>
                 @endif
 
@@ -95,7 +102,14 @@
                         <label for="remarks">Approval remarks <span class="approval-optional">Optional</span></label>
                         <textarea id="remarks" name="remarks" rows="3" placeholder="Add a note if needed.">{{ old('remarks') }}</textarea>
                         @error('remarks')<span class="field-error">{{ $message }}</span>@enderror
-                        <button type="submit" class="dashboard-action approval-submit">Approve Document</button>
+                        <x-ui.action-button
+                            type="submit"
+                            variant="success"
+                            icon="check"
+                            label="Approve Document"
+                            :icon-only="false"
+                            class="approval-action-button approval-submit"
+                        />
                     </form>
                 @endif
 
@@ -117,7 +131,14 @@
                         <label for="comments">Reason for return</label>
                         <textarea id="comments" name="comments" rows="3" required placeholder="Explain what needs correction or clarification.">{{ old('comments') }}</textarea>
                         @error('comments')<span class="field-error">{{ $message }}</span>@enderror
-                        <button type="submit" class="dashboard-action danger-action">Return Document</button>
+                        <x-ui.action-button
+                            type="submit"
+                            variant="warning"
+                            icon="return"
+                            label="Return Document"
+                            :icon-only="false"
+                            class="approval-action-button danger-action"
+                        />
                     </form>
                 @endif
             </div>

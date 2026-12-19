@@ -550,6 +550,12 @@
     background: #f1f6fd;
 }
 
+body.dashboard-body .e-signature-panel .e-signature-open-button.pt-action-button--labeled {
+    width: 100% !important;
+    min-height: 38px !important;
+    justify-content: center !important;
+}
+
 .e-signature-modal[hidden] {
     display: none !important;
 }

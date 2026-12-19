@@ -37,7 +37,13 @@
     </details>
     @foreach ($ppmpSignatureCards as $card)
         @if (! $card['signed_at'] && $card['request']?->isOpen() && $card['request']->is_required && (int) $card['request']->requested_to_user_id === (int) auth()->id())
-            <a href="{{ route('signature-requests.show', $card['request']) }}" class="dashboard-action" data-action-icon="false">Sign {{ $card['label'] }}</a>
+            <x-ui.action-button
+                :href="route('signature-requests.show', $card['request'])"
+                variant="signature"
+                icon="signature"
+                :label="'Sign ' . $card['label']"
+                :icon-only="false"
+            />
         @endif
     @endforeach
 </section>

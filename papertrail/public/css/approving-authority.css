@@ -176,6 +176,13 @@ body.dashboard-body .approval-action-form button {
     transition: background-color 140ms ease, transform 140ms ease;
 }
 
+body.dashboard-body .approval-action-form .approval-action-button.pt-action-button--labeled {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 38px !important;
+    justify-content: center !important;
+}
+
 body.dashboard-body .approval-action-form button:hover {
     background: #174a83;
     transform: translateY(-1px);

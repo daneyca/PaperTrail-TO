@@ -52,7 +52,14 @@
                 <strong>Please complete your E-Signature Setup in your Profile before signing.</strong>
                 <p>Typed signature name and position/designation are required. Signature image is optional.</p>
             </div>
-            <a href="{{ route('profile.signature.edit') }}">Go to Signature Settings</a>
+            <x-ui.action-button
+                :href="route('profile.signature.edit')"
+                variant="info"
+                icon="edit"
+                label="Go to Signature Settings"
+                :icon-only="false"
+                class="e-signature-panel-link"
+            />
         @elseif ($signedSignature)
             <div class="signature-panel-status">
                 <strong>Document signed</strong>
@@ -70,18 +77,37 @@
                         <dd>{{ $signedSignature->signature_code ?? 'N/A' }}</dd>
                     </div>
                 </dl>
-                <a href="{{ route('e-signatures.certificate', $signedSignature) }}">View Signature Certificate</a>
+                <x-ui.action-button
+                    :href="route('e-signatures.certificate', $signedSignature)"
+                    variant="view"
+                    icon="shield"
+                    label="View Signature Certificate"
+                    :icon-only="false"
+                    class="e-signature-panel-link"
+                />
             </div>
         @elseif ($canSign)
             <div class="e-signature-compact-actions">
-                <button type="button" class="e-signature-open-button" data-e-signature-open="{{ $signModalId }}">
-                    {{ $openSignLabel }}
-                </button>
+                <x-ui.action-button
+                    type="button"
+                    variant="signature"
+                    icon="signature"
+                    :label="$openSignLabel"
+                    :icon-only="false"
+                    class="e-signature-open-button"
+                    data-e-signature-open="{{ $signModalId }}"
+                />
 
                 @if (! empty($declineRoute))
-                    <button type="button" class="e-signature-open-button e-signature-open-button--secondary" data-e-signature-open="{{ $returnModalId }}">
-                        {{ $openDeclineLabel }}
-                    </button>
+                    <x-ui.action-button
+                        type="button"
+                        variant="warning"
+                        icon="return"
+                        :label="$openDeclineLabel"
+                        :icon-only="false"
+                        class="e-signature-open-button e-signature-open-button--secondary"
+                        data-e-signature-open="{{ $returnModalId }}"
+                    />
                 @endif
 
                 <p>{{ $compactHelpText }}</p>
@@ -95,7 +121,14 @@
                             <p class="eyebrow">E-Signature</p>
                             <h2 id="{{ $componentKey }}_sign_title">{{ $panelTitle ?? 'Signature Confirmation' }}</h2>
                         </div>
-                        <button type="button" class="e-signature-modal__close" data-e-signature-close aria-label="Close signature form">&times;</button>
+                        <x-ui.action-button
+                            type="button"
+                            variant="info"
+                            icon="close"
+                            label="Close signature form"
+                            class="e-signature-modal__close"
+                            data-e-signature-close
+                        />
                     </header>
 
                     <div class="e-signature-modal__body e-signature-modal__body--sign">
@@ -145,7 +178,14 @@
                                 </label>
                                 @error('signature_consent')<p class="field-error">{{ $message }}</p>@enderror
 
-                                <button type="submit">{{ $actionLabel }}</button>
+                                <x-ui.action-button
+                                    type="submit"
+                                    variant="signature"
+                                    icon="signature"
+                                    :label="$actionLabel"
+                                    :icon-only="false"
+                                    class="e-signature-submit-button"
+                                />
                             </div>
                         </form>
                     </div>
@@ -162,7 +202,14 @@
                                 <h2 id="{{ $componentKey }}_return_title">Decline / Return</h2>
                                 <span>Explain what must be corrected before this document can be signed.</span>
                             </div>
-                            <button type="button" class="e-signature-modal__close" data-e-signature-close aria-label="Close return form">&times;</button>
+                            <x-ui.action-button
+                                type="button"
+                                variant="info"
+                                icon="close"
+                                label="Close return form"
+                                class="e-signature-modal__close"
+                                data-e-signature-close
+                            />
                         </header>
 
                         <div class="e-signature-modal__body">
@@ -172,7 +219,14 @@
                                 <label for="{{ $declineReasonId }}">Decline / Return Reason</label>
                                 <textarea id="{{ $declineReasonId }}" name="reason" rows="4" required placeholder="Explain what must be corrected before signing." data-e-signature-focus>{{ old('reason') }}</textarea>
                                 @error('reason')<p class="field-error">{{ $message }}</p>@enderror
-                                <button type="submit" class="danger-action">Submit Return</button>
+                                <x-ui.action-button
+                                    type="submit"
+                                    variant="danger"
+                                    icon="return"
+                                    label="Submit Return"
+                                    :icon-only="false"
+                                    class="e-signature-submit-button"
+                                />
                             </form>
                         </div>
                     </section>

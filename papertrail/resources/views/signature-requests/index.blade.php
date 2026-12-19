@@ -177,56 +177,55 @@
                                 <td>
                                     <div class="signature-actions">
                                         @if ($canSignNow)
-                                            <a
-                                                class="btn btn-primary signature-sign-button pt-action-button--labeled"
-                                                href="{{ route('signature-requests.show', $requestItem) }}"
-                                                title="{{ $signActionLabel }}"
-                                                aria-label="{{ $signActionLabel }}"
-                                                data-action-icon="false"
-                                            >
-                                                Sign
-                                            </a>
+                                            <x-ui.action-button
+                                                :href="route('signature-requests.show', $requestItem)"
+                                                variant="signature"
+                                                icon="signature"
+                                                :label="$signActionLabel"
+                                                :tooltip="$signActionLabel"
+                                                class="signature-icon-action"
+                                            />
                                         @elseif ($isSignedRequest)
-                                            <a class="btn btn-secondary signature-icon-action" href="{{ route('signature-requests.show', $requestItem) }}" title="View Signed Document" aria-label="View Signed Document">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                                    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-                                                    <circle cx="12" cy="12" r="3" />
-                                                </svg>
-                                                <span>View Signed Document</span>
-                                            </a>
+                                            <x-ui.action-button
+                                                :href="route('signature-requests.show', $requestItem)"
+                                                variant="view"
+                                                icon="view"
+                                                label="View Signed Document"
+                                                class="signature-icon-action"
+                                            />
                                             @if ($signature?->isValid())
-                                                <a class="btn btn-light signature-icon-action" href="{{ route('e-signatures.certificate', $signature) }}" title="View Certificate" aria-label="View Certificate">
-                                                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                                        <path d="M7 3h10a2 2 0 0 1 2 2v14l-4-2-3 2-3-2-4 2V5a2 2 0 0 1 2-2Z" />
-                                                        <path d="M8 8h8M8 12h6" />
-                                                    </svg>
-                                                    <span>View Certificate</span>
-                                                </a>
+                                                <x-ui.action-button
+                                                    :href="route('e-signatures.certificate', $signature)"
+                                                    variant="info"
+                                                    icon="shield"
+                                                    label="View Certificate"
+                                                    class="signature-icon-action"
+                                                />
                                             @endif
                                         @elseif ($isWaitingRequest)
-                                            <span class="btn btn-disabled signature-icon-action" aria-disabled="true" title="Waiting">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                                    <circle cx="12" cy="12" r="8" />
-                                                    <path d="M12 8v5l3 2" />
-                                                </svg>
-                                                <span>Waiting</span>
-                                            </span>
+                                            <x-ui.action-button
+                                                variant="info"
+                                                icon="clock"
+                                                label="Waiting"
+                                                :disabled="true"
+                                                class="signature-icon-action"
+                                            />
                                         @elseif ($isDeclinedOrReturned)
-                                            <a class="btn btn-secondary signature-icon-action" href="{{ route('signature-requests.show', $requestItem) }}" title="View Details" aria-label="View Details">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                                    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-                                                    <circle cx="12" cy="12" r="3" />
-                                                </svg>
-                                                <span>View Details</span>
-                                            </a>
+                                            <x-ui.action-button
+                                                :href="route('signature-requests.show', $requestItem)"
+                                                variant="view"
+                                                icon="view"
+                                                label="View Details"
+                                                class="signature-icon-action"
+                                            />
                                         @else
-                                            <a class="btn btn-secondary signature-icon-action" href="{{ route('signature-requests.show', $requestItem) }}" title="View Details" aria-label="View Details">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                                    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-                                                    <circle cx="12" cy="12" r="3" />
-                                                </svg>
-                                                <span>View Details</span>
-                                            </a>
+                                            <x-ui.action-button
+                                                :href="route('signature-requests.show', $requestItem)"
+                                                variant="view"
+                                                icon="view"
+                                                label="View Details"
+                                                class="signature-icon-action"
+                                            />
                                         @endif
                                     </div>
                                 </td>
