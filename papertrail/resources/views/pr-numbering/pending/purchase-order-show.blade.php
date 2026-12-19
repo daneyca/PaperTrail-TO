@@ -30,8 +30,7 @@
                     @method('PATCH')
                     <div class="pr-numbering-card-heading"><p class="eyebrow">Assign Details</p><h3>Official PO Information</h3></div>
                     <div class="pr-numbering-field-grid">
-                        <div class="pr-numbering-field"><label for="po_number">PO Number</label><input id="po_number" name="po_number" type="text" value="{{ old('po_number', $purchaseOrder->po_number) }}" placeholder="Enter PO number" required>@error('po_number')<span class="field-error">{{ $message }}</span>@enderror</div>
-                        <div class="pr-numbering-field"><label for="po_date">PO Date</label><input id="po_date" name="po_date" type="date" value="{{ old('po_date', $purchaseOrder->po_date?->format('Y-m-d')) }}" required>@error('po_date')<span class="field-error">{{ $message }}</span>@enderror</div>
+                        @include('pr-numbering.pending.official-fields', ['record' => $purchaseOrder])
                         <div class="pr-numbering-field is-wide"><label for="assign-remarks">Remarks</label><textarea id="assign-remarks" name="remarks" rows="3">{{ old('remarks') }}</textarea></div>
                     </div>
                     <button type="submit" class="dashboard-action">Assign and Return to Office</button>
@@ -50,3 +49,7 @@
 
     @include('head-office.purchase-orders.partials.purchase-order-excel-form', ['po' => $purchaseOrder, 'sourceDocument' => $purchaseOrder->sourcePrDocument, 'mode' => 'show'])
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/official-pr-number.js') }}?v={{ filemtime(public_path('js/official-pr-number.js')) }}" defer></script>
+@endpush

@@ -784,7 +784,6 @@ class AiDocumentCompletenessService
                 $this->requirement('Linked Purchase Request should be provided', 'field', 'source_pr_document_id', null, 'Linked Purchase Request should be provided.', false),
             ],
             'bac_resolution' => [
-                $this->requirement('Resolution number required', 'field', 'resolution_number', null, 'Resolution number is required.'),
                 $this->requirement('Resolution title required', 'field', 'title', null, 'Resolution title is required.'),
                 $this->requirement('Source Purchase Request required', 'field', 'source_pr_document_id', null, 'Source Purchase Request is required.'),
                 $this->requirement('Supplier or contractor required', 'field', 'supplier_name', null, 'Supplier or contractor should be identified.'),
@@ -799,7 +798,6 @@ class AiDocumentCompletenessService
                 $this->requirement('RFQ date should be provided', 'field', 'rfq_date', null, 'RFQ date should be provided.', false),
             ],
             'abstract' => [
-                $this->requirement('Abstract number required', 'field', 'abstract_number', null, 'Abstract number is required.'),
                 $this->requirement('Project name required', 'field', 'project_title', null, 'Project name is required.'),
                 $this->requirement('Source RFQ required', 'field', 'source_rfq_number', null, 'Source RFQ is required.'),
                 $this->requirement('At least one abstract item row required', 'field', 'items', null, 'At least one abstract item row is required.'),

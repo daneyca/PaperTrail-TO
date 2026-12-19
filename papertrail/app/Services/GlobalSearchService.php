@@ -81,7 +81,7 @@ class GlobalSearchService
                 break;
             case 'budget':
                 $addDocument(ProcurementDocument::query()->visibleToBudgetOfficer($user)
-                    ->whereIn('status', [ProcurementDocument::STATUS_PENDING_BUDGET_REVIEW, ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW]), 'budget.pending-review.show');
+                    ->where(fn ($queue) => $queue->awaitingBudgetReview()->orWhere('status', ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW)), 'budget.pending-review.show');
                 $addDocument(ProcurementDocument::query()->reviewedByBudgetOfficer($user), 'budget.reviewed.show');
                 $addDocument(ProcurementDocument::query()->returnedByBudgetOfficer($user), 'budget.returned.show');
                 break;

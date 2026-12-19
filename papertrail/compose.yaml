@@ -48,7 +48,10 @@ services:
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@papertrail-to.online}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PaperTrail}
       PAPERTRAIL_EMAIL_NOTIFICATIONS: ${PAPERTRAIL_EMAIL_NOTIFICATIONS:-true}
+      SEMAPHORE_API_KEY: ${SEMAPHORE_API_KEY:-}
+      SEMAPHORE_SENDER_NAME: ${SEMAPHORE_SENDER_NAME:-}
       PAPERTRAIL_ATTACHMENT_MAX_SIZE_KB: ${PAPERTRAIL_ATTACHMENT_MAX_SIZE_KB:-10240}
+      PAPERTRAIL_COMPETITIVE_BIDDING_NAVIGATION: ${PAPERTRAIL_COMPETITIVE_BIDDING_NAVIGATION:-false}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       OPENAI_ORGANIZATION: ${OPENAI_ORGANIZATION}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
@@ -113,6 +116,8 @@ services:
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@papertrail-to.online}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PaperTrail}
       PAPERTRAIL_EMAIL_NOTIFICATIONS: ${PAPERTRAIL_EMAIL_NOTIFICATIONS:-true}
+      SEMAPHORE_API_KEY: ${SEMAPHORE_API_KEY:-}
+      SEMAPHORE_SENDER_NAME: ${SEMAPHORE_SENDER_NAME:-}
     volumes:
       - papertrail_storage:/var/www/html/storage
     command: ["php", "artisan", "queue:work", "database", "--queue=mail", "--sleep=2", "--tries=3", "--timeout=60", "--max-time=3600"]

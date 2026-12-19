@@ -403,22 +403,22 @@
             <div class="twg-signature-grid">
                 <div class="twg-signature-block" data-cb-signatory data-cb-slot="prepared_by" data-cb-label="Prepared by">
                     <p contenteditable="true">Prepared by:</p>
-                    <strong contenteditable="true" data-cb-signatory-name>DARLY A. LIGTAS</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'twg'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('twg', 'prepared_by', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'prepared_by', 'selected' => 'twg'])
                     <span class="twg-signature-line" contenteditable="true">Date</span>
                 </div>
 
                 <div class="twg-signature-block" data-cb-signatory data-cb-slot="submitted_by" data-cb-label="Submitted by">
                     <p contenteditable="true">Submitted by:</p>
-                    <strong contenteditable="true" data-cb-signatory-name>ROEL J. BANO</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_secretariat'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_secretariat', 'submitted_by', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'submitted_by', 'selected' => 'bac_secretariat'])
                     <span class="twg-signature-line" contenteditable="true">Date</span>
                 </div>
 
                 <div class="twg-signature-block" data-cb-signatory data-cb-slot="noted_by" data-cb-label="Noted by">
                     <p contenteditable="true">Noted by:</p>
-                    <strong contenteditable="true" data-cb-signatory-name>EDMAR T. TAMBIS</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_chairperson'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_chairperson', 'noted_by', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'noted_by', 'selected' => 'bac_chairperson'])
                     <span class="twg-signature-line" contenteditable="true">Date</span>
                 </div>
             </div>

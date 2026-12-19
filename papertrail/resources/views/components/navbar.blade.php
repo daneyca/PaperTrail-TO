@@ -12,7 +12,7 @@
             <a href="{{ url('/') }}#home">Home</a>
             <a href="{{ url('/') }}#features">Features</a>
             <a href="{{ url('/') }}#workflow">Workflow</a>
-            <a href="{{ url('/') }}#ai-assistance">AI Assistance</a>
+            <a href="{{ url('/') }}#ai-assistance">Document Checks</a>
             <a href="{{ url('/') }}#about">About</a>
 
             @guest

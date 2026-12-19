@@ -161,6 +161,7 @@ class OfficialEditableTemplateService
     {
         $definition = $this->definition($documentType);
 
+        $this->refreshDefaultNumberLabel($documentType);
         if ($documentType === 'inspection_acceptance') {
             $hasUploadedTemplate = Schema::hasTable('document_templates')
                 && DocumentTemplate::query()->where('document_type', $documentType)
@@ -194,6 +195,41 @@ class OfficialEditableTemplateService
             'filename' => $this->downloadFilename($documentType),
             'format' => $definition['format'],
         ];
+    }
+
+    /** Update just the obsolete label in cached factory templates. */
+    private function refreshDefaultNumberLabel(string $type): void
+    {
+        if (! in_array($type, ['abstract', 'bac_resolution', 'received_bac_resolution'], true) || ! $this->exists($type)) {
+            return;
+        }
+        $path = $this->path($type);
+        if (Schema::hasTable('document_templates') && DocumentTemplate::query()->where('document_type', $type)
+            ->where('file_path', $path)->whereNotNull('uploaded_by')->exists()) {
+            return;
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open(Storage::disk('local')->path($path)) !== true) {
+            return;
+        }
+        try {
+            if ($type === 'abstract') {
+                $part = 'xl/worksheets/sheet1.xml';
+                $old = '<c r="H7" s="1" t="inlineStr"><is><t xml:space="preserve">No.</t></is></c>';
+                $new = str_replace('>No.<', '><', $old);
+            } else {
+                $part = 'word/document.xml';
+                $old = '>BAC RESOLUTION NO. ________<';
+                $new = '>BAC RESOLUTION<';
+            }
+            $xml = $zip->getFromName($part);
+            if ($xml !== false && str_contains($xml, $old)) {
+                $zip->addFromString($part, str_replace($old, $new, $xml));
+            }
+        } finally {
+            $zip->close();
+        }
     }
 
     private function definition(string $documentType): array
@@ -324,7 +360,6 @@ class OfficialEditableTemplateService
     private function writeAbstractTemplate(): void
     {
         $rows = $this->officialHeaderRows(10, 'ABSTRACT OF QUOTATIONS/CANVASS');
-        $rows[] = ['', '', '', '', '', '', '', 'No.', '', ''];
         $rows[] = ['', '', '', '', '', '', '', 'Date', now()->toDateString(), ''];
         $rows[] = ['Name of the Project:', '', '', '', '', '', '', '', '', ''];
         $rows[] = ['Implementing Office:', '', '', '', '', '', '', '', '', ''];
@@ -395,7 +430,7 @@ class OfficialEditableTemplateService
             ['text' => 'Province of Southern Leyte', 'align' => 'center', 'size' => 22],
             ['text' => 'MUNICIPALITY OF TOMAS OPPUS', 'align' => 'center', 'bold' => true, 'size' => 22],
             ['text' => 'BIDS AND AWARDS COMMITTEE', 'align' => 'center', 'bold' => true, 'size' => 22],
-            ['text' => 'BAC RESOLUTION NO. ________', 'align' => 'center', 'bold' => true, 'underline' => true, 'size' => 22],
+            ['text' => 'BAC RESOLUTION', 'align' => 'center', 'bold' => true, 'underline' => true, 'size' => 22],
             ['text' => 'A RESOLUTION RECOMMENDING THE APPROVAL OF __________________________ FOR THE PROCUREMENT OF THE PROJECT "__________________________"', 'align' => 'center', 'bold' => true, 'size' => 22],
             ['text' => 'WHEREAS, the Local Government Unit of Tomas Oppus, Southern Leyte intended to procure the project titled "__________________________" with an Approved Budget for the Contract (ABC) of PHP __________ under PhilGEPS Reference No. __________ and Solicitation No. __________;', 'align' => 'both', 'size' => 22],
             ['text' => 'WHEREAS, in response to the procurement activity, __________________________ submitted the required documents for the aforementioned project;', 'align' => 'both', 'size' => 22],

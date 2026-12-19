@@ -19,10 +19,31 @@ class CompetitiveBiddingSupplier extends Model
         'supplier_name',
         'contact_person',
         'email',
+        'mobile_number',
         'review_status',
         'decision_remarks',
         'created_by_user_id',
     ];
+
+    protected $casts = ['decision_revision' => 'integer'];
+
+    public function decisionNotices(): HasMany
+    {
+        return $this->hasMany(BidderDecisionNotice::class, 'supplier_id');
+    }
+
+    public function currentDecisionNotices(): HasMany
+    {
+        return $this->decisionNotices()->where('revision', function ($query) {
+            $query->select('decision_revision')->from('competitive_bidding_suppliers')
+                ->whereColumn('competitive_bidding_suppliers.id', 'bidder_decision_notices.supplier_id');
+        })->orderBy('channel');
+    }
+
+    public function hasPostQualificationDecision(): bool
+    {
+        return in_array($this->review_status, [self::STATUS_QUALIFIED, self::STATUS_DISQUALIFIED], true);
+    }
 
     public function record(): BelongsTo
     {

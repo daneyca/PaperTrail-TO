@@ -19,9 +19,9 @@ class TechnicalChecklistSigningTest extends TestCase
         $preparer = $this->account('BACSEC-001', User::ROLE_BAC_SECRETARIAT);
         $this->account('BACCHAIR-001', User::ROLE_BAC_CHAIR);
         $this->account('BACVICE-001', User::ROLE_BAC_VICE_CHAIRPERSON);
-        $this->account('BACMEM-001', User::ROLE_BAC_MEMBER);
-        $this->account('BACMEM-002', User::ROLE_BAC_MEMBER);
-        $this->account('BACMEM-003', User::ROLE_BAC_MEMBER);
+        $this->account('BACMEM-001', User::ROLE_BAC_MEMBER)->update(['document_printed_name' => 'Perpetua D. Salan']);
+        $this->account('BACMEM-002', User::ROLE_BAC_MEMBER)->update(['document_printed_name' => 'Rogelio A. Layo']);
+        $this->account('BACMEM-003', User::ROLE_BAC_MEMBER)->update(['document_printed_name' => 'Jessa G. Resus']);
 
         $this->actingAs($preparer)
             ->get(route('bac-secretariat.competitive-bidding.checklist.technical.template'))

@@ -63,12 +63,12 @@ class AuditTrailController extends Controller
         $query = $this->scopedQuery($request->user());
         $this->applyFilters($query, $request);
 
-        $filename = 'papertrail-bac-secretariat-audit-trail-' . now()->format('Y-m-d') . '.csv';
+        $filename = 'papertrail-bac-secretariat-audit-trail-' . now('Asia/Manila')->format('Y-m-d') . '.csv';
 
         return response()->streamDownload(function () use ($query) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, [
-                'created_at',
+                'created_at (PHT)',
                 'user_identifier',
                 'user_name',
                 'module',
@@ -85,7 +85,7 @@ class AuditTrailController extends Controller
             $query->latest()->chunk(500, function ($logs) use ($handle) {
                 foreach ($logs as $log) {
                     fputcsv($handle, [
-                        $log->created_at?->format('Y-m-d H:i:s'),
+                        $log->philippine_timestamp?->format('Y-m-d H:i:s'),
                         $log->user_identifier,
                         $log->user_name,
                         $log->module,
@@ -178,8 +178,7 @@ class AuditTrailController extends Controller
             $query->when($request->filled($field), fn (Builder $builder) => $builder->where($field, $request->input($field)));
         }
 
-        $query->when($request->filled('date_from'), fn (Builder $builder) => $builder->whereDate('created_at', '>=', $request->date('date_from')));
-        $query->when($request->filled('date_to'), fn (Builder $builder) => $builder->whereDate('created_at', '<=', $request->date('date_to')));
+        $query->occurredInPhilippineDateRange($request->input('date_from'), $request->input('date_to'));
     }
 
     private function optionList(Builder $query, string $field)
@@ -198,7 +197,7 @@ class AuditTrailController extends Controller
     {
         return [
             'total' => (clone $base)->count(),
-            'today' => (clone $base)->whereDate('created_at', today())->count(),
+            'today' => (clone $base)->occurredOnPhilippineDate()->count(),
             'routing' => (clone $base)->where(function (Builder $query) {
                 $query->where('module', 'Document Routing')
                     ->orWhere('module', 'Workflow')

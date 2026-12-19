@@ -27,7 +27,7 @@
         <x-document-filter-card :action="route('head-office.resolutions.index')">
             <div class="user-search">
                 <label for="resolution-search">Search Resolutions</label>
-                <input id="resolution-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Resolution no., PR no., title, or tracking number">
+                <input id="resolution-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Tracking number, PR no., or title">
             </div>
             <div class="user-filter">
                 <label for="status-filter">Status</label>
@@ -47,7 +47,6 @@
             <table class="user-management-table">
                 <thead>
                     <tr>
-                        <th>Resolution No.</th>
                         <th>Tracking Number</th>
                         <th>Source PR</th>
                         <th>Project Title</th>
@@ -62,8 +61,7 @@
                     @forelse ($resolutions as $resolution)
                         @php($nextStep = $resolution->svp_next_step ?? [])
                         <tr>
-                            <td class="nowrap">{{ $resolution->resolution_number ?? 'Draft' }}</td>
-                            <td class="nowrap">{{ $resolution->document_reference_number ?? 'Pending' }}</td>
+                            <td class="nowrap">{{ $resolution->document_reference_number ?? 'Pending' }}@if (filled($resolution->resolution_number))<small class="d-block">Resolution No. {{ $resolution->resolution_number }}</small>@endif</td>
                             <td class="nowrap">{{ $resolution->sourcePrDocument?->pr_no ?? $resolution->sourcePrDocument?->tracking_number ?? 'N/A' }}</td>
                             <td>{{ str($resolution->project_title ?? $resolution->title ?? 'Untitled BAC Resolution')->limit(90) }}</td>
                             <td class="nowrap">PHP {{ number_format((float) ($resolution->total_amount ?? $resolution->abc_amount), 2) }}</td>
@@ -78,7 +76,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9">
+                            <td colspan="8">
                                 <div class="empty-state">
                                     <strong>No received BAC resolutions</strong>
                                     <p>BAC Resolutions returned by BAC Secretariat to your office will appear here.</p>

@@ -113,7 +113,7 @@
         <div class="cb-app-signatures">
             @foreach ($slots as $slot => $label)
                 <section><strong>{{ $label }}:</strong><div class="cb-app-account no-print">Recipient: {{ $signerAccounts[$slot]?->name ?? 'Account unavailable' }} ({{ \App\Services\CompetitiveBiddingAppService::ACCOUNTS[$slot] }})</div>
-                    <input name="{{ $slot }}_name" value="{{ old($slot.'_name', $saved[$slot.'_name'] ?? '') }}" placeholder="Enter name" aria-label="{{ $label }} name"><span class="cb-app-print cb-app-name-print"></span>
+                    <input name="{{ $slot }}_name" value="{{ $signerAccounts[$slot]?->documentSignerName() }}" readonly placeholder="Name needed in signer profile" aria-label="{{ $label }} name"><span class="cb-app-print cb-app-name-print"></span>
                     <input name="{{ $slot }}_title" value="{{ old($slot.'_title', $saved[$slot.'_title'] ?? '') }}" placeholder="Enter Position" aria-label="{{ $label }} position"><span class="cb-app-print"></span>
                 </section>
             @endforeach

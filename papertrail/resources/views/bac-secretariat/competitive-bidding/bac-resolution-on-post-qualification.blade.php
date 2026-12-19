@@ -343,7 +343,7 @@
 
                 <ol class="bac-post-resolution-list">
                     <li contenteditable="true">To declare BETH GENERAL MERCHANDISE as the Single Calculated and Responsive Bid for the Procurement of Office Supplies for the Use of Different Offices;</li>
-                    <li contenteditable="true">To recommend for approval by the Hon. Rod Ivan Cuares Pano, of the Municipality of Tomas Oppus, the foregoing findings and the Award of Contract to BETH GENERAL MERCHANDISE at the Contract Price of One Hundred Ninety-Nine Thousand Eight Hundred Ninety Pesos Only (PHP 199,890.00).</li>
+                    <li contenteditable="true">To recommend for approval by {{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('hope', 'approved_by', auth()->user())?->documentSignerName() }}, of the Municipality of Tomas Oppus, the foregoing findings and the Award of Contract to BETH GENERAL MERCHANDISE at the Contract Price of One Hundred Ninety-Nine Thousand Eight Hundred Ninety Pesos Only (PHP 199,890.00).</li>
                 </ol>
             </div>
         </section>
@@ -353,36 +353,36 @@
 
             <div class="bac-post-resolution-signatures">
                 <div class="bac-post-resolution-signature is-centered" data-cb-signatory data-cb-slot="bac_chairperson" data-cb-label="BAC Chairperson">
-                    <strong contenteditable="true" data-cb-signatory-name>EDMAR T. TAMBIS</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_chairperson'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_chairperson', 'bac_chairperson', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'bac_chairperson', 'selected' => 'bac_chairperson'])
                 </div>
 
                 <div class="bac-post-resolution-signature" data-cb-signatory data-cb-slot="bac_vice_chairperson" data-cb-label="BAC Vice-Chairperson">
-                    <strong contenteditable="true" data-cb-signatory-name>ROEL J. BANO</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_vice_chairperson'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_vice_chairperson', 'bac_vice_chairperson', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'bac_vice_chairperson', 'selected' => 'bac_vice_chairperson'])
                 </div>
 
                 <div class="bac-post-resolution-signature" data-cb-signatory data-cb-slot="bac_member_1" data-cb-label="BAC Member">
-                    <strong contenteditable="true" data-cb-signatory-name>ROGELIO A. LAYO</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_member'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_member', 'bac_member_1', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'bac_member_1', 'selected' => 'bac_member'])
                 </div>
 
                 <div class="bac-post-resolution-signature" data-cb-signatory data-cb-slot="bac_member_2" data-cb-label="BAC Member">
-                    <strong contenteditable="true" data-cb-signatory-name>PERPETUA D. SALAN</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_member'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_member', 'bac_member_2', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'bac_member_2', 'selected' => 'bac_member'])
                 </div>
 
                 <div class="bac-post-resolution-signature" data-cb-signatory data-cb-slot="bac_member_3" data-cb-label="BAC Member">
-                    <strong contenteditable="true" data-cb-signatory-name>JESSA G. JESUS</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_member'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_member', 'bac_member_3', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'bac_member_3', 'selected' => 'bac_member'])
                 </div>
             </div>
 
             <div class="bac-post-resolution-approved">
                 <p contenteditable="true">Approved by:</p>
                 <div class="bac-post-resolution-signature" style="text-align: left;" data-cb-signatory data-cb-slot="approved_by" data-cb-label="Approved by">
-                    <strong contenteditable="true" data-cb-signatory-name>HON. ROD IVAN CUARES PANO</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'hope'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('hope', 'approved_by', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'approved_by', 'selected' => 'hope'])
                     <div class="bac-post-resolution-date-line" contenteditable="true">Date</div>
                 </div>
             </div>

@@ -174,9 +174,15 @@ class ObserverInvitationController extends Controller
 
     private function editor(ObserverInvitation $invitation): View
     {
+        $defaults = ObserverInvitation::defaults();
+        $data = $invitation->payload ?? $defaults;
+        if (strcasecmp(trim((string) ($data['signatory_position'] ?? '')), 'BAC Chairperson') === 0) {
+            $data['signatory_name'] = $defaults['signatory_name'];
+        }
         return view('bac-secretariat.competitive-bidding.observers.edit', [
             'invitation' => $invitation,
-            'data' => $invitation->exists ? $invitation->payload : ObserverInvitation::defaults(),
+            'data' => $data,
+            'chairName' => $defaults['signatory_name'],
             'records' => CompetitiveBiddingRecord::orderByDesc('created_at')->get(),
         ]);
     }
@@ -211,12 +217,17 @@ class ObserverInvitationController extends Controller
             'letter.sections.*.schedules.*.projects.*.budget_prefix' => ['nullable', 'string', 'max:255'],
             'letter.sections.*.schedules.*.projects.*.budget' => ['nullable', 'numeric', 'min:0', 'max:999999999999.99'],
         ];
-        foreach (array_keys(ObserverInvitation::defaults()) as $key) {
+        $defaults = ObserverInvitation::defaults();
+        foreach (array_keys($defaults) as $key) {
             if ($key !== 'sections') {
                 $rules['letter.'.$key] = ['nullable', 'string', 'max:5000'];
             }
         }
 
-        return $request->validate($rules);
+        $data = $request->validate($rules);
+        if (strcasecmp(trim((string) ($data['letter']['signatory_position'] ?? '')), 'BAC Chairperson') === 0) {
+            $data['letter']['signatory_name'] = $defaults['signatory_name'];
+        }
+        return $data;
     }
 }

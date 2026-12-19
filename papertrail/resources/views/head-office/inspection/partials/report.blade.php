@@ -15,7 +15,9 @@
     <div class="iar-metadata">
         <div class="iar-meta-row">
             <div><span>Supplier:</span><strong>{{ $purchaseOrder->supplier_name }}</strong></div>
-            <div><span>IAR No.:</span><strong>{{ $record->document_reference_number }}</strong></div>
+            @if (filled($record->legacy_iar_number))
+                <div><span>IAR No.:</span><strong>{{ $record->legacy_iar_number }}</strong></div>
+            @endif
         </div>
         <div class="iar-meta-row">
             <div><span>P.O. No.:</span><strong>{{ $purchaseOrder->po_number }}</strong><span>Date</span><strong>{{ $purchaseOrder->po_date?->format('m/d/Y') }}</strong></div>
@@ -47,12 +49,12 @@
                 <div class="iar-inspection-signatures">
                     <div>
                         @include('head-office.inspection.partials.signature', ['signature' => $iarSignatures->get('inspection_officer')])
-                        <strong>@if ($editable) @include('head-office.inspection.partials.field', ['name' => 'inspector_name', 'label' => 'Inspection officer name', 'value' => $record->inspector_name]) @else{{ $record->inspector_name }}@endif</strong>
+                        <strong>{{ $record->inspector_name }}</strong>
                         <span>@if ($editable) @include('head-office.inspection.partials.field', ['name' => 'inspector_designation', 'label' => 'Inspection officer designation', 'value' => $record->inspector_designation ?? 'Inspection Officer - Des.']) @else{{ $record->inspector_designation ?? 'Inspection Officer - Des.' }}@endif</span>
                     </div>
                     <div>
                         @include('head-office.inspection.partials.signature', ['signature' => $iarSignatures->get('inspection_chair')])
-                        <strong>@if ($editable) @include('head-office.inspection.partials.field', ['name' => 'inspection_chair_name', 'label' => 'Municipal assessor name', 'value' => $record->inspection_chair_name]) @else{{ $record->inspection_chair_name }}@endif</strong>
+                        <strong>{{ $record->inspection_chair_name }}</strong>
                         <span>@if ($editable) @include('head-office.inspection.partials.field', ['name' => 'inspection_chair_designation', 'label' => 'Inspection chair designation', 'value' => $record->inspection_chair_designation ?? 'HRMO/Municipal Assessor Designate']) @else{{ $record->inspection_chair_designation ?? 'HRMO/Municipal Assessor Designate' }}@endif</span>
                     </div>
                 </div>
@@ -66,7 +68,7 @@
                 <p class="iar-check-line">@if ($editable)<input class="iar-edit-checkbox" type="radio" name="quantity_condition" value="Partial" aria-label="Partial delivery" @checked(old('quantity_condition', $record->quantity_condition) === 'Partial') required>@else<span class="iar-checkbox">{{ $isAccepted && strcasecmp((string) $record->quantity_condition, 'Partial') === 0 ? '✓' : '' }}</span>@endif<span>Partial</span></p>
                 <div class="iar-acceptance-signature">
                     @include('head-office.inspection.partials.signature', ['signature' => $iarSignatures->get('acceptance_officer')])
-                    <strong>@if ($editable) @include('head-office.inspection.partials.field', ['name' => 'acceptance_officer_name', 'label' => 'Acceptance officer name', 'value' => $record->acceptance_officer_name]) @else{{ $record->acceptance_officer_name }}@endif</strong>
+                    <strong>{{ $record->acceptance_officer_name }}</strong>
                     <span>@if ($editable) @include('head-office.inspection.partials.field', ['name' => 'acceptance_officer_designation', 'label' => 'Acceptance officer designation', 'value' => $record->acceptance_officer_designation ?? 'Admin Aide I']) @else{{ $record->acceptance_officer_designation ?? 'Admin Aide I' }}@endif</span>
                 </div>
             </div>

@@ -36,6 +36,7 @@ class SvpInspectionAcceptanceReportTest extends TestCase
     public function test_acceptance_completion_link_opens_and_keeps_saved_names_through_completion(): void
     {
         [$user, $po] = $this->order();
+        $this->signers($user);
         $record = InspectionAcceptanceRecord::create([
             'purchase_order_id' => $po->id, 'status' => InspectionAcceptanceRecord::STATUS_INSPECTED,
             'inspection_date' => '2026-11-09', 'quantity_condition' => 'Complete', 'quality_condition' => 'Conforming',
@@ -45,8 +46,8 @@ class SvpInspectionAcceptanceReportTest extends TestCase
         $this->actingAs($user)->get(route('head-office.inspection.create', ['purchase_order_id' => $po->id, 'edit' => 1]))
             ->assertOk()->assertSee('Acceptance / Completion')->assertSee(route('head-office.inspection.show', $po), false);
         $this->get(route('head-office.inspection.show', $po))->assertOk()
-            ->assertDontSee('Mark Accepted')->assertSee('Saved Inspector')->assertSee('Saved Assessor')->assertSee('Saved Receiver')
-            ->assertSee('placeholder="Enter Name"', false);
+            ->assertDontSee('Mark Accepted')->assertSee('MO-STAFF Signer')->assertSee('MCR-001 Signer')->assertSee('PC-001 Signer')
+            ->assertSee('placeholder="Name needed in signer profile"', false);
         $this->signReport($user, $po, $record);
         $this->get(route('head-office.inspection.show', $po))->assertOk()->assertSee('Mark Accepted');
         $this->patch(route('head-office.inspection.accept', $po), ['acceptance_date' => '2026-11-09'])
@@ -54,7 +55,7 @@ class SvpInspectionAcceptanceReportTest extends TestCase
         $this->get(route('head-office.inspection.show', $po))->assertOk()->assertSee('Mark Completed');
         $this->patch(route('head-office.inspection.complete', $po))
             ->assertSessionHasNoErrors()->assertRedirect(route('head-office.inspection.show', $po));
-        $this->get(route('head-office.inspection.show', $po))->assertOk()->assertSee('Saved Receiver');
+        $this->get(route('head-office.inspection.show', $po))->assertOk()->assertSee('PC-001 Signer');
         $this->assertSame(InspectionAcceptanceRecord::STATUS_COMPLETED, $record->refresh()->status);
     }
 
@@ -62,7 +63,7 @@ class SvpInspectionAcceptanceReportTest extends TestCase
     {
         [$user, $po] = $this->order();
         $this->actingAs($user)->get(route('head-office.inspection.show', $po))->assertOk()
-            ->assertDontSee('Mark Accepted')->assertSee('placeholder="Enter Name"', false);
+            ->assertDontSee('Mark Accepted')->assertSee('placeholder="Name needed in signer profile"', false);
         $this->assertDatabaseCount('inspection_acceptance_records', 0);
     }
 
@@ -96,12 +97,12 @@ class SvpInspectionAcceptanceReportTest extends TestCase
     public function test_selected_purchase_order_opens_the_editable_official_template_and_saves_a_draft(): void
     {
         [$user, $po] = $this->order();
+        $this->signers($user);
         $this->actingAs($user)->get(route('head-office.inspection.create', ['purchase_order_id' => $po->id]))
             ->assertOk()->assertSee('INSPECTION AND ACCEPTANCE REPORT')->assertSee('Executive Table')
             ->assertSee('name="invoice_number"', false)->assertSee('name="inspection_date"', false)
-            ->assertSee('name="acceptance_officer_name"', false)->assertSee('Save Draft')
-            ->assertSee('name="inspector_designation"', false)->assertSee('name="inspection_chair_designation"', false)
-            ->assertSee('name="acceptance_officer_designation"', false);
+            ->assertSeeText('PC-001 Signer')->assertSeeText('MCR-001 Signer')->assertSeeText('MO-STAFF Signer')
+            ->assertDontSee('name="acceptance_officer_name"', false)->assertSee('Save Draft');
 
         $this->post(route('head-office.inspection.store', $po), [
             'return_to' => 'editor', 'save_action' => 'draft', 'inspection_date' => '2026-11-09',
@@ -110,7 +111,11 @@ class SvpInspectionAcceptanceReportTest extends TestCase
         $record = $po->latestInspectionAcceptanceRecord()->firstOrFail();
         $this->assertSame(InspectionAcceptanceRecord::STATUS_DRAFT, $record->status);
         $this->get(route('head-office.inspection.create', ['purchase_order_id' => $po->id, 'edit' => 1]))
-            ->assertOk()->assertSee('DRAFT-001')->assertSee($record->document_reference_number);
+            ->assertOk()->assertSee('DRAFT-001')->assertSee($record->document_reference_number)->assertDontSeeText('IAR No.:');
+        $this->get(route('head-office.inspection.print', $po))->assertOk()
+            ->assertDontSeeText('IAR No.:')->assertSeeText($po->po_number);
+        $record->forceFill(['legacy_iar_number' => 'IAR-128'])->save();
+        $this->get(route('head-office.inspection.print', $po))->assertOk()->assertSeeText('IAR-128');
     }
 
     public function test_source_picker_rejects_purchase_orders_outside_the_office(): void
@@ -170,6 +175,7 @@ class SvpInspectionAcceptanceReportTest extends TestCase
     public function test_official_fields_are_saved_and_appear_in_the_report(): void
     {
         [$user, $po] = $this->order();
+        $this->signers($user);
         $this->actingAs($user)->post(route('head-office.inspection.store', $po), [
             'inspection_date' => '2026-11-09', 'report_date' => '2026-11-09',
             'invoice_date' => '2026-11-08', 'invoice_number' => 'INV-101',
@@ -181,12 +187,12 @@ class SvpInspectionAcceptanceReportTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect(route('head-office.inspection.show', $po));
         $record = $po->latestInspectionAcceptanceRecord()->firstOrFail();
         $this->assertSame('2026-11-08', $record->invoice_date->toDateString());
-        $this->assertSame('Saved Receiver', $record->acceptance_officer_name);
+        $this->assertSame('PC-001 Signer', $record->acceptance_officer_name);
         $this->assertSame('Supply Officer II', $record->acceptance_officer_designation);
         $this->actingAs($user)->get(route('head-office.inspection.print', $po))
-            ->assertOk()->assertSee('Saved Inspector')->assertSee('Saved Assessor')->assertSee('Saved Receiver')
+            ->assertOk()->assertSee('MO-STAFF Signer')->assertSee('MCR-001 Signer')->assertSee('PC-001 Signer')
             ->assertSee('Inspection Team Member')->assertSee('Inspection Team Chair')->assertSee('Supply Officer II')
-            ->assertDontSee('Admin Aide I');
+            ->assertDontSee('Saved Receiver');
         $this->get(route('head-office.inspection.create', ['purchase_order_id' => $po->id, 'edit' => 1]))
             ->assertOk()->assertSee('value="Supply Officer II"', false);
         $this->get(route('head-office.inspection.show', $po))->assertOk()
@@ -204,11 +210,11 @@ class SvpInspectionAcceptanceReportTest extends TestCase
         $this->assertSame(InspectionAcceptanceRecord::STATUS_ACCEPTED, $record->refresh()->status);
         $this->patch(route('head-office.inspection.complete', $po))->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('2026-11-08', $record->refresh()->acceptance_date->toDateString());
-        $this->assertSame('Saved Receiver', $record->acceptance_officer_name);
+        $this->assertSame('PC-001 Signer', $record->acceptance_officer_name);
         $this->assertSame('Inspection Team Member', $record->inspector_designation);
         $this->assertSame('Inspection Team Chair', $record->inspection_chair_designation);
         $this->assertSame('Supply Officer II', $record->acceptance_officer_designation);
-        $this->assertSame('Saved Inspector', $record->inspector_name);
+        $this->assertSame('MO-STAFF Signer', $record->inspector_name);
     }
 
     public function test_iar_routes_to_exact_accounts_and_requires_all_three_actual_signatures(): void

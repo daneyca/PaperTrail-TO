@@ -96,6 +96,8 @@ class CompetitiveBiddingCertificationController extends Controller
     public function submit(Request $request, SignatureRequestService $signatureRequests): RedirectResponse
     {
         $this->authorizeEditor($request);
+        $signers = $this->resolveSigners();
+        $request->merge(['head_name' => $signers['head']->documentSignerName(), 'chair_name' => $signers['chair']->documentSignerName()]);
         $data = $request->validate([
             'record_id' => ['required', 'integer', 'exists:competitive_bidding_records,id'],
             'project' => ['required', 'string', 'max:255'],
@@ -114,7 +116,6 @@ class CompetitiveBiddingCertificationController extends Controller
         if ($record->approved_budget === null || (float) $record->approved_budget <= 0) {
             throw ValidationException::withMessages(['record_id' => 'The selected bidding file needs an approved budget before certification.']);
         }
-        $signers = $this->resolveSigners();
         $data['budget'] = number_format((float) $data['budget'], 2);
 
         $document = DB::transaction(function () use ($request, $record, $data, $signers) {

@@ -14,6 +14,13 @@
     </div>
 
     <div class="form-field">
+        <label for="document_printed_name">Name printed on documents</label>
+        <input id="document_printed_name" name="document_printed_name" type="text" maxlength="255" value="{{ old('document_printed_name', $user->document_printed_name) }}" aria-describedby="printed-name-help">
+        <small id="printed-name-help">For an office account, enter the full name of the person who signs. Personal accounts can use their signature profile or full name.</small>
+        @error('document_printed_name')<p class="field-error">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="form-field">
         <label for="email">Email</label>
         <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" placeholder="official.email@lgu.gov.ph">
         @error('email')<p class="field-error">{{ $message }}</p>@enderror

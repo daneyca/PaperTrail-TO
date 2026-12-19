@@ -635,6 +635,14 @@ class ProcurementDocument extends Model
         return $this->hasOne(PurchaseOrder::class);
     }
 
+    public function scopeAwaitingBudgetReview(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $pending) => $pending
+            ->where('status', self::STATUS_PENDING_BUDGET_REVIEW)
+            ->orWhere(fn (Builder $returned) => $returned->where('status', self::STATUS_RETURNED_BY_ACCOUNTING)
+                ->where('stage', self::STAGE_RETURNED_TO_BUDGET_OFFICE)));
+    }
+
     public function scopeVisibleToBudgetOfficer(Builder $query, User $user): Builder
     {
         return $query->where(function (Builder $builder) use ($user) {

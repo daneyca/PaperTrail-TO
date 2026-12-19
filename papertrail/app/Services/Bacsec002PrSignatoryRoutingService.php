@@ -27,29 +27,24 @@ class Bacsec002PrSignatoryRoutingService
         'bac secretariat' => [
             'label' => 'BAC Secretariat',
             'user_ids' => ['BACSEC-002'],
-            'names' => ['Meagan C. Matutes', 'Meagan Matutes'],
         ],
         'oic municipal budget officer' => [
             'label' => 'OIC - Municipal Budget Officer',
             'user_ids' => ['MBO-001', 'BUDGET-001'],
-            'names' => ['Mavel D. Vismanos', 'Mavel Vismanos'],
             'office_names' => ['Municipal Budget Office'],
         ],
         'municipal budget officer' => [
             'label' => 'Municipal Budget Officer',
             'user_ids' => ['MBO-001', 'BUDGET-001'],
-            'names' => ['Mavel D. Vismanos', 'Mavel Vismanos'],
             'office_names' => ['Municipal Budget Office'],
         ],
         'private secretary' => [
             'label' => 'Private Secretary',
-            'user_ids' => ['MO-001'],
             'positions' => ['Private Secretary'],
         ],
         'municipal mayor' => [
             'label' => 'Municipal Mayor',
             'user_ids' => ['MO-001'],
-            'names' => ['Hon. Rod Ivan Cuares Pano', 'Rod Ivan Cuares Pano'],
             'positions' => ['Municipal Mayor', 'Mayor'],
         ],
     ];
@@ -124,7 +119,7 @@ class Bacsec002PrSignatoryRoutingService
             $designationWasManuallySelected = filter_var($signatories[$column]['designation_manually_selected'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
             if ($printedName === '') {
-                return "{$label} printed name is required before generating signature requests.";
+                return "Set the full name on the account assigned to {$label} before sending this PR for signature.";
             }
 
             if (! $designationWasManuallySelected || $designation === '') {
@@ -278,17 +273,6 @@ class Bacsec002PrSignatoryRoutingService
             $user = User::query()
                 ->where('status', User::STATUS_ACTIVE)
                 ->where('user_id', $userId)
-                ->first();
-
-            if ($user) {
-                return $user;
-            }
-        }
-
-        foreach ($route['names'] ?? [] as $name) {
-            $user = User::query()
-                ->where('status', User::STATUS_ACTIVE)
-                ->where('name', $name)
                 ->first();
 
             if ($user) {
@@ -533,7 +517,8 @@ class Bacsec002PrSignatoryRoutingService
                     'account_code' => $signer->user_id,
                     'role_name' => $role,
                     'pr_signatory_column' => $column,
-                    'printed_name' => $signatories[$column]['printed_name'] ?? null,
+                    'printed_name' => $recipientChanged ? $signer->documentSignerName()
+                        : ($request->metadata['printed_name'] ?? $signer->documentSignerName()),
                     'designation' => $designation,
                 ],
             ])->save();
@@ -670,7 +655,7 @@ class Bacsec002PrSignatoryRoutingService
                     'account_code' => $signer->user_id,
                     'role_name' => $this->routeForDesignation($designation)['label'] ?? $designation,
                     'designation' => $designation,
-                    'printed_name' => $signatories[$column]['printed_name'] ?? null,
+                    'printed_name' => $signer->documentSignerName(),
                     'required' => true,
                 ];
             })
@@ -694,7 +679,6 @@ class Bacsec002PrSignatoryRoutingService
                 'metadata' => [
                     ...($request->metadata ?: []),
                     'pr_signatory_column' => $column,
-                    'printed_name' => $signatories[$column]['printed_name'] ?? null,
                     'designation' => $signatories[$column]['designation'] ?? null,
                 ],
             ])->save();
@@ -727,6 +711,9 @@ class Bacsec002PrSignatoryRoutingService
                 ? SignatureRequest::STATUS_SIGNED
                 : (in_array($request->status, [SignatureRequest::STATUS_DECLINED, SignatureRequest::STATUS_RETURNED], true) ? 'rejected' : 'pending');
             $signatories[$column]['signature_request_id'] = $request->id;
+            if (filled($request->metadata['printed_name'] ?? null)) {
+                $signatories[$column]['printed_name'] = $request->metadata['printed_name'];
+            }
 
             if ($request->status === SignatureRequest::STATUS_SIGNED && $request->signed_at) {
                 $signatories[$column]['date'] = $request->signed_at->format('m/d/Y');

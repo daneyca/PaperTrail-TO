@@ -36,6 +36,27 @@ class AppFiscalYearSelectionTest extends TestCase
         ]);
     }
 
+    public function test_plan_numbers_continue_existing_registers_and_ignore_typed_values(): void
+    {
+        $numbers = app(\App\Services\OfficialDocumentNumberService::class);
+        $existing = $this->plan(2080, AnnualProcurementPlan::STATUS_APPROVED);
+        $existing->update(['app_no' => 'APP-2080-0040']);
+        $draft = AnnualProcurementPlan::create(['fiscal_year' => 2080, 'status' => AnnualProcurementPlan::STATUS_DRAFT]);
+        $numbers->ensureAppNumber($draft);
+        $this->assertSame('APP-2080-0041', $draft->fresh()->app_number);
+        $numbers->ensureAppNumber($draft);
+        $this->assertSame('APP-2080-0041', $draft->fresh()->app_number);
+
+        $payload = ['fiscal_year' => 2080, 'save_action' => 'draft', 'supplemental_app_number' => 'Typed value',
+            'items' => [['description' => 'Office supplies', 'quantity' => 1]]];
+        $this->post(route('bac-secretariat.supplemental-apps.store'), $payload)->assertSessionHasNoErrors()->assertRedirect();
+        $supplement = \App\Models\SupplementalApp::where('supplemental_app_number', 'SAPP-2080-001')->firstOrFail();
+        $this->patch(route('bac-secretariat.supplemental-apps.update', $supplement), $payload)->assertSessionHasNoErrors();
+        $this->assertSame('SAPP-2080-001', $supplement->fresh()->supplemental_app_number);
+        $this->assertSame('SAPP-2080-002', $numbers->supplementalAppNumber(2080));
+        $this->assertSame('SAPP-2081-001', $numbers->supplementalAppNumber(2081));
+    }
+
     public function test_create_starts_with_year_availability_instead_of_redirecting_to_this_years_app(): void
     {
         $this->plan(2070, AnnualProcurementPlan::STATUS_APPROVED);

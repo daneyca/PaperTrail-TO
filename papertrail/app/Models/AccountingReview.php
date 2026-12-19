@@ -16,6 +16,8 @@ class AccountingReview extends Model
     protected $fillable = [
         'procurement_document_id',
         'reviewed_by_user_id',
+        'approved_by_login_id',
+        'budget_review_id',
         'review_status',
         'accounting_reference_no',
         'account_code',
@@ -39,5 +41,15 @@ class AccountingReview extends Model
     public function reviewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by_user_id');
+    }
+
+    public function budgetApproval(): BelongsTo
+    {
+        return $this->belongsTo(BudgetReview::class, 'budget_review_id');
+    }
+
+    public function approvedByLogin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_login_id');
     }
 }

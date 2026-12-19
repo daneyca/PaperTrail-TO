@@ -53,7 +53,7 @@ class CompetitiveBiddingAbcController extends Controller
         $data = $service->validateDocument($request);
         $signers = $service->resolveSigners();
         foreach ($signers as $slot => $user) {
-            $data[$slot.'_name'] = trim($data[$slot.'_name'] ?? '') ?: $user->name;
+            $data[$slot.'_name'] = $user->documentSignerName() ?? '';
         }
 
         $document = DB::transaction(function () use ($request, $data, $signers) {

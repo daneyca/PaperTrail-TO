@@ -106,6 +106,7 @@
         return substr_replace($html, $extraRows, $lastOffset + strlen($lastRowHtml), 0);
     };
     $savedHtml = $normalizeItemRows($upgradeOfficialHeader(old('document_html', $rfq->document_html)), $rowCount);
+    $savedHtml = \App\Support\DocumentFormNumbers::rfq($savedHtml, $rfq, false);
 
     if (filled($savedHtml) && ! $isEditable) {
         $savedHtml = preg_replace('/\scontenteditable(=("|\').*?\2|=[^\s>]*)?/i', '', $savedHtml);
@@ -127,11 +128,12 @@
 @if ($isEditable)
     <input type="hidden" name="source_pr_document_id" value="{{ old('source_pr_document_id', $rfq->source_pr_document_id ?? $sourceDocument?->id) }}">
     <input type="hidden" name="source_bac_resolution_id" value="{{ old('source_bac_resolution_id', $rfq->source_bac_resolution_id ?? $sourceResolution?->id) }}">
+    @include('rfq-responses.officer-select', ['rfq' => $rfq])
     <input type="hidden" name="document_html" id="rfq_document_html">
     <input type="hidden" name="document_text" id="rfq_document_text">
     <input type="hidden" name="items_json" id="rfq_items_json">
     @foreach ([
-        'rfq_number', 'rfq_date', 'supplier_name', 'supplier_address', 'procurement_officer_name',
+        'rfq_date', 'supplier_name', 'supplier_address', 'procurement_officer_name',
         'procurement_officer_designation', 'abc_amount', 'purpose', 'delivery_period', 'warranty_text',
         'price_validity_text', 'philgeps_requirement_text', 'mayors_permit_requirement_text'
     ] as $hiddenField)
@@ -164,7 +166,7 @@
                     <tr>
                         <td colspan="3" class="rfq-no-border"></td>
                         <td class="rfq-no-border rfq-label">Quotation No.:</td>
-                        <td colspan="2" class="rfq-cell rfq-bottom-line" data-field="rfq_number">{!! $text($field('rfq_number')) !!}</td>
+                        <td colspan="2" class="rfq-cell rfq-bottom-line" data-field="rfq_number" contenteditable="false">{!! $text($rfq->rfq_number, 'Assigned on submission') !!}</td>
                     </tr>
                     <tr>
                         <td colspan="2" class="rfq-cell rfq-no-border rfq-bottom-line" data-field="supplier_name">{!! $text($field('supplier_name')) !!}</td>
@@ -180,7 +182,7 @@
                     <tr><td colspan="6" class="rfq-no-border">&nbsp;</td></tr>
                     <tr>
                         <td colspan="3" class="rfq-no-border"></td>
-                        <td colspan="3" class="rfq-cell rfq-no-border rfq-center rfq-bold rfq-bottom-line" data-field="procurement_officer_name" data-placeholder="Enter Name">{!! $text($field('procurement_officer_name')) !!}</td>
+                        <td colspan="3" class="rfq-cell rfq-no-border rfq-center rfq-bold rfq-bottom-line" data-field="procurement_officer_name" contenteditable="false">{!! $text($field('procurement_officer_name')) !!}</td>
                     </tr>
                     <tr>
                         <td colspan="3" class="rfq-no-border"></td>
@@ -287,8 +289,8 @@
             const minimumOfficialRows = {{ $rowCount }};
 
             function setEditableState() {
-                editor.querySelectorAll('[data-field="procurement_officer_name"], [data-field="printed_name_signature"]').forEach(cell => cell.dataset.placeholder = 'Enter Name');
-                editor.querySelectorAll('.rfq-cell').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
+                editor.querySelectorAll('[data-field="printed_name_signature"]').forEach(cell => cell.dataset.placeholder = 'Enter Name');
+                editor.querySelectorAll('.rfq-cell:not([data-field="procurement_officer_name"]):not([data-field="procurement_officer_designation"]):not([contenteditable="false"]):not([data-field="rfq_number"])').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
                 reindexRows();
             }
 

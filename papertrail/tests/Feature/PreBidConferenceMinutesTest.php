@@ -115,7 +115,7 @@ class PreBidConferenceMinutesTest extends TestCase
             ->post(route('bac-secretariat.competitive-bidding.signature-documents.store'), $payload)
             ->assertSessionHasErrors('signatories');
 
-        $jessa->update(['status' => User::STATUS_ACTIVE]);
+        $jessa->update(['status' => User::STATUS_ACTIVE, 'document_printed_name' => 'Assigned Member']);
 
         $signatories = json_decode($payload['signatories'], true);
         $signatories[2]['name'] = 'JESSA G. RESUS JR.';
@@ -127,7 +127,7 @@ class PreBidConferenceMinutesTest extends TestCase
 
         $document = CompetitiveBiddingSignatureDocument::query()->firstOrFail();
         $this->assertSame('Minutes of the Pre-Bid Conference', $document->document_title);
-        $this->assertSame('JESSA G. RESUS JR.', $document->signatories[2]['name']);
+        $this->assertSame('Assigned Member', $document->signatories[2]['name']);
         $this->assertTrue(SignatureRequest::query()
             ->where('document_id', $document->id)
             ->where('signatory_slot', 'prepared_by')

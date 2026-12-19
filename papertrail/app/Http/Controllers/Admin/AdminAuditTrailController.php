@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Response;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -72,13 +71,13 @@ class AdminAuditTrailController extends Controller
             'filters' => $request->query(),
         ]);
 
-        $filename = 'papertrail-audit-trail-' . now()->format('Y-m-d') . '.csv';
+        $filename = 'papertrail-audit-trail-' . now('Asia/Manila')->format('Y-m-d') . '.csv';
         $query = $this->filteredQuery($request)->latest();
 
         return Response::streamDownload(function () use ($query) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, [
-                'created_at',
+                'created_at (PHT)',
                 'user_identifier',
                 'user_name',
                 'role_name',
@@ -97,7 +96,7 @@ class AdminAuditTrailController extends Controller
             $query->chunk(500, function ($logs) use ($handle) {
                 foreach ($logs as $log) {
                     fputcsv($handle, [
-                        $log->created_at?->format('Y-m-d H:i:s'),
+                        $log->philippine_timestamp?->format('Y-m-d H:i:s'),
                         $log->user_identifier,
                         $log->user_name,
                         $log->role_name ?? $log->user_role,
@@ -173,13 +172,7 @@ class AdminAuditTrailController extends Controller
             $query->where(fn (Builder $builder) => $builder->where('office_name', $office)->orWhere('user_office', $office));
         }
 
-        if ($request->filled('date_from')) {
-            $query->where('created_at', '>=', Carbon::parse($request->date('date_from'))->startOfDay());
-        }
-
-        if ($request->filled('date_to')) {
-            $query->where('created_at', '<=', Carbon::parse($request->date('date_to'))->endOfDay());
-        }
+        $query->occurredInPhilippineDateRange($request->input('date_from'), $request->input('date_to'));
 
         return $query;
     }
@@ -209,7 +202,7 @@ class AdminAuditTrailController extends Controller
     private function summary(): array
     {
         return [
-            'today' => AuditLog::whereDate('created_at', today())->count(),
+            'today' => AuditLog::occurredOnPhilippineDate()->count(),
             'workflow' => AuditLog::where(function (Builder $query) {
                 $query->where('module', 'like', '%Workflow%')
                     ->orWhere('module', 'like', '%Routing%')

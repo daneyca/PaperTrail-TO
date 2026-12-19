@@ -183,7 +183,7 @@
                             <section>
                                 <strong>{{ $label }}</strong>
                                 <div class="aip-signer-account no-print"><span>Recipient account</span><b>{{ $signerAccounts[$key]?->name ?? 'Unavailable' }} ({{ \App\Services\AnnualInvestmentProgramService::RECIPIENT_ACCOUNTS[$key]['user_id'] }})</b></div>
-                                <input class="aip-name" type="text" name="{{ $key }}_name" value="{{ old($key.'_name', data_get($aipDraftData, $key.'_name')) }}" placeholder="Enter Name" aria-label="{{ $label }} name" maxlength="120">
+                                <input class="aip-name" type="text" name="{{ $key }}_name" value="{{ $signerAccounts[$key]?->documentSignerName() }}" readonly placeholder="Name needed in signer profile" aria-label="{{ $label }} name" maxlength="120">
                                 <span class="aip-signature-print aip-name-print" data-aip-print-field="{{ $key }}_name"></span>
                                 <input type="text" name="{{ $key }}_title" value="{{ old($key.'_title', data_get($aipDraftData, $key.'_title')) }}" placeholder="Enter Position" aria-label="{{ $label }} position" maxlength="120">
                                 <span class="aip-signature-print" data-aip-print-field="{{ $key }}_title"></span>

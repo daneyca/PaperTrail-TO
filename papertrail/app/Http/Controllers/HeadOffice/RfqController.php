@@ -98,7 +98,7 @@ class RfqController extends Controller
 
             $this->syncItems($rfq, $validated['items'] ?? []);
 
-            AuditLogger::log('RFQ', $isSubmitting ? 'RFQ Submitted' : 'RFQ Draft Created', $isSubmitting ? 'Head Office submitted an RFQ.' : 'Head Office created an RFQ draft.', $rfq);
+            AuditLogger::log('RFQ', $isSubmitting ? 'RFQ Submitted' : 'RFQ Draft Created', $isSubmitting ? 'Head Office submitted an RFQ.' : 'Head Office created an RFQ draft.', $rfq, null, $rfq->only(['rfq_number', 'rfq_date', 'status']));
 
             app(SvpChainService::class)->linkRfq($rfq->refresh(), $request->user(), $isSubmitting ? 'RFQ sent for official number and date' : 'RFQ draft created');
 
@@ -155,7 +155,7 @@ class RfqController extends Controller
         $sourceDocument = $sourceResolution?->sourcePrDocument ?: ($this->selectedPr($validated['source_pr_document_id'] ?? null) ?: $rfq->sourcePrDocument);
 
         DB::transaction(function () use ($request, $validated, $rfq, $sourceDocument, $sourceResolution, $isSubmitting) {
-            $oldValues = $rfq->only(['rfq_number', 'status', 'abc_amount']);
+            $oldValues = $rfq->only(['rfq_number', 'rfq_date', 'status', 'abc_amount']);
 
             $rfq->update([
                 ...$this->payload($validated, $sourceDocument, $sourceResolution),
@@ -166,7 +166,7 @@ class RfqController extends Controller
 
             $this->syncItems($rfq, $validated['items'] ?? []);
 
-            AuditLogger::log('RFQ', $isSubmitting ? 'RFQ Submitted' : 'RFQ Updated', $isSubmitting ? 'Head Office submitted an RFQ.' : 'Head Office updated an RFQ.', $rfq, $oldValues, $rfq->only(['rfq_number', 'status', 'abc_amount']));
+            AuditLogger::log('RFQ', $isSubmitting ? 'RFQ Submitted' : 'RFQ Updated', $isSubmitting ? 'Head Office submitted an RFQ.' : 'Head Office updated an RFQ.', $rfq, $oldValues, $rfq->only(['rfq_number', 'rfq_date', 'status', 'abc_amount']));
 
             app(SvpChainService::class)->linkRfq($rfq->refresh(), $request->user(), $isSubmitting ? 'RFQ sent for official number and date' : 'RFQ updated');
 
@@ -255,7 +255,7 @@ class RfqController extends Controller
             'source_bac_resolution_id' => ['nullable', 'exists:bac_resolutions,id'],
             'supplier_name' => ['nullable', 'string', 'max:255'],
             'supplier_address' => ['nullable', 'string'],
-            'procurement_officer_name' => ['nullable', 'string', 'max:255'],
+            'procurement_officer_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'procurement_officer_designation' => ['nullable', 'string', 'max:255'],
             'abc_amount' => ['nullable', 'numeric', 'min:0'],
             'purpose' => ['nullable', 'string'],
@@ -279,8 +279,7 @@ class RfqController extends Controller
             'source_bac_resolution_id' => $sourceResolution?->id,
             'supplier_name' => $validated['supplier_name'] ?? null,
             'supplier_address' => $validated['supplier_address'] ?? null,
-            'procurement_officer_name' => $validated['procurement_officer_name'] ?? null,
-            'procurement_officer_designation' => $validated['procurement_officer_designation'] ?? null,
+            ...app(\App\Services\RfqSupplierWorkflowService::class)->officerFields($validated['procurement_officer_user_id'] ?? null),
             'abc_amount' => filled($validated['abc_amount'] ?? null) ? $this->money($validated['abc_amount']) : null,
             'purpose' => $validated['purpose'] ?? null,
             'delivery_period' => $validated['delivery_period'] ?? null,

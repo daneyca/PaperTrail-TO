@@ -1,6 +1,9 @@
 @php
     $mode = $mode ?? 'show';
     $isEditable = in_array($mode, ['create', 'edit'], true);
+    if ($isEditable) {
+        $po->forceFill(\App\Support\AssignedDocumentSigners::fields(\App\Services\PurchaseOrderSignatureWorkflowService::SIGNERS));
+    }
     $sourceDocument = $sourceDocument ?? $po->sourcePrDocument;
     $field = fn (string $name, mixed $default = '') => old($name, filled($po->{$name} ?? null) ? $po->{$name} : $default);
     $money = fn ($value) => filled($value) ? number_format((float) $value, 2, '.', '') : '';
@@ -23,7 +26,7 @@
 
         return $updated ?? $html;
     };
-    $savedHtml = $upgradeOfficialHeader(old('document_html', $po->document_html));
+    $savedHtml = \App\Support\DocumentFormNumbers::purchaseOrder($upgradeOfficialHeader(old('document_html', $po->document_html)), $po, $sourceDocument?->pr_no);
     $items = collect(old('items_json') ? json_decode(old('items_json'), true) : null);
 
     if ($items->isEmpty()) {
@@ -47,11 +50,14 @@
 
 @if ($isEditable)
     <input type="hidden" name="source_pr_document_id" value="{{ $sourceId }}">
+    @if (blank($po->po_number))
+        @include('pr-numbering.pending.po-fund', ['order' => $po, 'requireFund' => false])
+    @endif
     <input type="hidden" name="document_html" id="po_document_html">
     <input type="hidden" name="document_text" id="po_document_text">
     <input type="hidden" name="items_json" id="po_items_json">
     @foreach ([
-        'po_number', 'po_date', 'supplier_name', 'supplier_address', 'mode_of_procurement', 'place_of_delivery',
+        'po_date', 'supplier_name', 'supplier_address', 'mode_of_procurement', 'place_of_delivery',
         'date_of_delivery', 'delivery_term', 'payment_term', 'total_amount', 'total_amount_words', 'penalty_clause',
         'authorized_official_name', 'authorized_official_designation', 'supplier_representative_name',
         'supplier_representative_designation', 'supplier_conforme_date', 'fund_available_text', 'alobs_number',
@@ -95,7 +101,7 @@
                         <td class="po-label">Supplier :</td>
                         <td colspan="3" class="po-cell" data-field="supplier_name">{!! $text($field('supplier_name')) !!}</td>
                         <td class="po-label">P.O. No.:</td>
-                        <td colspan="2" class="po-cell" data-field="po_number">{!! $text($field('po_number')) !!}</td>
+                        <td colspan="2" class="po-cell" data-field="po_number" contenteditable="false">{!! $text($po->po_number, 'Assigned on submission') !!}</td>
                     </tr>
                     <tr>
                         <td class="po-label">Address :</td>
@@ -113,7 +119,7 @@
                         <td class="po-blank-cell"></td>
                         <td colspan="3" class="po-blank-cell"></td>
                         <td class="po-label">PR No./s:</td>
-                        <td colspan="2" class="po-cell" data-field="pr_numbers">{!! $text($sourceDocument?->tracking_number) !!}</td>
+                        <td colspan="2" class="po-cell" data-field="pr_numbers" contenteditable="false">{!! $text($sourceDocument?->pr_no) !!}</td>
                     </tr>
 
                     <tr><td colspan="7" class="po-label po-gentlemen-label">Gentlemen:</td></tr>
@@ -174,8 +180,8 @@
                         <td colspan="3" class="po-signature-block po-authorized-cell">
                             <div>Very truly yours,</div>
                             <div class="po-sign-space"></div>
-                            <div class="po-cell po-sign-name" data-field="authorized_official_name">{!! $text($field('authorized_official_name')) !!}</div>
-                            <div class="po-cell po-sign-caption" data-field="authorized_official_designation">{!! $text($field('authorized_official_designation', 'Authorized Official')) !!}</div>
+                            <div class="po-cell po-sign-name" contenteditable="false" data-field="authorized_official_name">{!! $text($field('authorized_official_name')) !!}</div>
+                            <div class="po-cell po-sign-caption" contenteditable="false" data-field="authorized_official_designation">{!! $text($field('authorized_official_designation', 'Authorized Official')) !!}</div>
                         </td>
                     </tr>
                     <tr>
@@ -184,8 +190,8 @@
                     <tr class="po-fund-row">
                         <td colspan="4" class="po-accountant-cell">
                             <div class="po-sign-space"></div>
-                            <div class="po-cell po-sign-name" data-field="accountant_name">{!! $text($field('accountant_name')) !!}</div>
-                            <div class="po-cell po-sign-caption" data-field="accountant_designation">{!! $text($field('accountant_designation', 'Municipal Accountant')) !!}</div>
+                            <div class="po-cell po-sign-name" contenteditable="false" data-field="accountant_name">{!! $text($field('accountant_name')) !!}</div>
+                            <div class="po-cell po-sign-caption" contenteditable="false" data-field="accountant_designation">{!! $text($field('accountant_designation', 'Municipal Accountant')) !!}</div>
                         </td>
                         <td class="po-label">ALOBS No.:</td>
                         <td colspan="2" class="po-cell" data-field="alobs_number">{!! $text($field('alobs_number')) !!}</td>
@@ -215,7 +221,7 @@
             const columns = ['item_no', 'quantity', 'unit', 'description', 'unit_cost', 'total_cost'];
 
             function setEditableState() {
-                editor.querySelectorAll('.po-cell').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
+                editor.querySelectorAll('.po-cell:not([contenteditable="false"]):not([data-field="po_number"]):not([data-field="pr_numbers"])').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
                 reindexRows();
             }
 

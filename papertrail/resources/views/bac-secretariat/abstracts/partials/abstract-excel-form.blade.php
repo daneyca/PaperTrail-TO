@@ -9,6 +9,9 @@
     $suppliers = collect(old('suppliers_json') ? json_decode(old('suppliers_json'), true) : ($abstract->suppliers_json ?? []));
     $awards = collect(old('awards_json') ? json_decode(old('awards_json'), true) : ($abstract->awards_json ?? []));
     $committee = collect(old('committee_json') ? json_decode(old('committee_json'), true) : $abstract->committeeForDisplay());
+    if ($isEditable) {
+        $committee = collect(app(\App\Services\AbstractCommitteeDirectory::class)->entries($committee->all()));
+    }
     $committeeDefaults = collect([
         'bac_chairperson' => '',
         'bac_vice_chairperson' => '',
@@ -155,6 +158,7 @@
         return $html;
     };
     $savedHtml = $applyCommitteeDefaults($upgradeCommitteeBlock($upgradeOfficialHeader(old('document_html', $abstract->document_html))));
+    $savedHtml = \App\Support\DocumentFormNumbers::abstract($savedHtml, $abstract);
     if (! $isEditable && filled($savedHtml)) {
         $savedHtml = str_replace('is-editing-signatory', '', $savedHtml);
     }
@@ -173,7 +177,7 @@
     <input type="hidden" name="awards_json" id="abstract_awards_json">
     <input type="hidden" name="committee_json" id="abstract_committee_json">
     @foreach ([
-        'abstract_number', 'abstract_date', 'project_name', 'implementing_office', 'abc_amount', 'purpose',
+        'abstract_date', 'project_name', 'implementing_office', 'abc_amount', 'purpose',
         'supplier_1_name', 'supplier_2_name', 'supplier_3_name', 'supplier_4_name', 'supplier_5_name',
         'lowest_supplier_name', 'lowest_total_amount'
     ] as $hiddenField)
@@ -216,11 +220,13 @@
                 <tbody>
                     @include('abstracts.partials.official-header-row', ['colspan' => 10])
                     <tr><td colspan="10" class="abstract-no-border abstract-title">ABSTRACT OF QUOTATIONS/CANVASS</td></tr>
-                    <tr>
-                        <td colspan="7" class="abstract-no-border"></td>
-                        <td colspan="1" class="abstract-no-border abstract-right">No.</td>
-                        <td colspan="2" class="abstract-cell abstract-no-border abstract-bottom-line" data-field="abstract_number">{!! $text($field('abstract_number')) !!}</td>
-                    </tr>
+                    @if (filled($abstract->abstract_number))
+                        <tr>
+                            <td colspan="7" class="abstract-no-border"></td>
+                            <td colspan="1" class="abstract-no-border abstract-right">No.</td>
+                            <td colspan="2" class="abstract-no-border abstract-bottom-line">{{ $abstract->abstract_number }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td colspan="7" class="abstract-no-border"></td>
                         <td colspan="1" class="abstract-no-border abstract-right">Date</td>
@@ -343,7 +349,7 @@
 
             function setEditableState() {
                 editor.querySelectorAll('.abstract-committee-name').forEach(cell => cell.dataset.placeholder = 'Enter Name');
-                editor.querySelectorAll('.abstract-cell').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
+                editor.querySelectorAll('.abstract-cell:not([data-committee-role]):not([data-committee-designation]):not([data-field="abstract_number"])').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
                 reindexRows();
                 recalcAll();
             }

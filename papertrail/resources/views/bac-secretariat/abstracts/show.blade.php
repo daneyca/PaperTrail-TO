@@ -4,7 +4,7 @@
 
 @section('content')
     <section class="abstract-toolbar no-print">
-        <div><strong>{{ $abstract->abstract_number ? 'Abstract '.$abstract->abstract_number : 'Abstract Draft' }}</strong><span>Tracking Number {{ $abstract->document_reference_number ?? 'Pending' }} &middot; {{ str($abstract->status)->replace('_', ' ')->title() }}</span></div>
+        <div><strong>{{ $abstract->abstract_number ? 'Abstract '.$abstract->abstract_number : 'Abstract of Quotation' }}</strong><span>Tracking Number {{ $abstract->document_reference_number ?? 'Pending' }} &middot; {{ str($abstract->status)->replace('_', ' ')->title() }}</span></div>
         <a href="{{ route('bac-secretariat.abstracts.index') }}">Back</a>
         @if ($abstract->isEditable())
             <a href="{{ route('bac-secretariat.abstracts.edit', $abstract) }}">Edit</a>
@@ -13,7 +13,7 @@
         <x-ai.completeness-check-button
             document-type="abstract"
             :document-id="$abstract->id"
-            :tracking-number="$abstract->abstract_number"
+            :tracking-number="$abstract->document_reference_number"
             label="AI Check Abstract"
         />
         @if ($abstract->canSubmit())

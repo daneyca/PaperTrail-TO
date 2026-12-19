@@ -11,6 +11,7 @@ use App\Models\Rfq;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\OfficialDocumentNumberService;
 use App\Services\OfficialPrNumberService;
 use App\Services\SvpChainService;
 use App\Services\SystemNotificationService;
@@ -20,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PrNumberingController extends Controller
@@ -242,6 +244,25 @@ class PrNumberingController extends Controller
             ->with('status', 'Purchase Request returned to the requesting office.');
     }
 
+    public function previewRfq(Request $request, Rfq $rfq, OfficialDocumentNumberService $numbers): JsonResponse
+    {
+        abort_unless($rfq->status === Rfq::STATUS_PENDING_CONTROL, 409);
+        $data = $request->validate(['rfq_date' => ['required', 'date_format:Y-m-d']]);
+
+        return response()->json(['number' => $rfq->rfq_number ?: $numbers->preview($rfq, $data['rfq_date'])])->header('Cache-Control', 'no-store');
+    }
+
+    public function previewPurchaseOrder(Request $request, PurchaseOrder $purchaseOrder, OfficialDocumentNumberService $numbers): JsonResponse
+    {
+        abort_unless($purchaseOrder->status === PurchaseOrder::STATUS_PENDING_CONTROL, 409);
+        $data = $request->validate([
+            'po_date' => ['required', 'date_format:Y-m-d'],
+            'official_fund_code' => ['nullable', Rule::in(array_keys(OfficialDocumentNumberService::FUNDS))],
+        ]);
+
+        return response()->json(['number' => $purchaseOrder->po_number ?: $numbers->preview($purchaseOrder, $data['po_date'], $data['official_fund_code'] ?? null)])->header('Cache-Control', 'no-store');
+    }
+
     public function showRfq(Rfq $rfq): View|RedirectResponse
     {
         if ($rfq->status !== Rfq::STATUS_PENDING_CONTROL) {
@@ -264,19 +285,23 @@ class PrNumberingController extends Controller
         }
 
         $validated = $request->validate([
-            'rfq_number' => ['required', 'string', 'max:100', Rule::unique('rfqs', 'rfq_number')->ignore($rfq->id)],
-            'rfq_date' => ['required', 'date'],
+            'rfq_date' => ['required', 'date_format:Y-m-d'],
             'remarks' => ['nullable', 'string', 'max:2000'],
         ]);
 
         DB::transaction(function () use ($request, $rfq, $validated) {
+            $rfq = Rfq::whereKey($rfq->id)->lockForUpdate()->firstOrFail();
+            if ($rfq->status !== Rfq::STATUS_PENDING_CONTROL) {
+                throw ValidationException::withMessages(['official_number' => 'This RFQ is no longer waiting for a number.']);
+            }
+
             $oldValues = $rfq->only(['rfq_number', 'rfq_date', 'status']);
             $originator = $rfq->preparedBy ?: $rfq->submittedBy;
 
+            app(OfficialDocumentNumberService::class)->issue($rfq, $validated['rfq_date']);
             $rfq->update([
-                'rfq_number' => trim($validated['rfq_number']),
                 'supplier_response_enabled' => true,
-                'rfq_date' => $validated['rfq_date'],
+                'rfq_date' => $rfq->rfq_date ?? $validated['rfq_date'],
                 'status' => Rfq::STATUS_SUBMITTED,
                 'control_assigned_by_user_id' => $request->user()->id,
                 'control_assigned_at' => now(),
@@ -314,6 +339,11 @@ class PrNumberingController extends Controller
         ]);
 
         DB::transaction(function () use ($rfq, $validated) {
+            $rfq = Rfq::whereKey($rfq->id)->lockForUpdate()->firstOrFail();
+            if ($rfq->status !== Rfq::STATUS_PENDING_CONTROL) {
+                throw ValidationException::withMessages(['official_number' => 'This RFQ is no longer waiting for a number.']);
+            }
+
             $originator = $rfq->preparedBy ?: $rfq->submittedBy;
             $oldStatus = $rfq->status;
 
@@ -365,20 +395,25 @@ class PrNumberingController extends Controller
         }
 
         $validated = $request->validate([
-            'po_number' => ['required', 'string', 'max:100', Rule::unique('purchase_orders', 'po_number')->ignore($purchaseOrder->id)],
-            'po_date' => ['required', 'date'],
+            'po_date' => ['required', 'date_format:Y-m-d'],
+            'official_fund_code' => ['nullable', Rule::in(array_keys(OfficialDocumentNumberService::FUNDS))],
             'remarks' => ['nullable', 'string', 'max:2000'],
         ]);
 
         DB::transaction(function () use ($request, $purchaseOrder, $validated) {
+            $purchaseOrder = PurchaseOrder::whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
+            if ($purchaseOrder->status !== PurchaseOrder::STATUS_PENDING_CONTROL) {
+                throw ValidationException::withMessages(['official_number' => 'This PO is no longer waiting for a number.']);
+            }
+
             $purchaseOrder->loadMissing(['sourcePrDocument', 'preparedBy', 'submittedBy', 'procurementDocument']);
             $oldValues = $purchaseOrder->only(['po_number', 'po_date', 'status']);
             $originator = $purchaseOrder->preparedBy ?: $purchaseOrder->submittedBy;
             $officeId = $purchaseOrder->sourcePrDocument?->submitting_office_id ?: $originator?->office_id;
 
+            app(OfficialDocumentNumberService::class)->issue($purchaseOrder, $validated['po_date'], $validated['official_fund_code'] ?? null);
             $purchaseOrder->update([
-                'po_number' => trim($validated['po_number']),
-                'po_date' => $validated['po_date'],
+                'po_date' => $purchaseOrder->po_date ?? $validated['po_date'],
                 'status' => PurchaseOrder::STATUS_SUBMITTED,
                 'control_assigned_by_user_id' => $request->user()->id,
                 'control_assigned_at' => now(),
@@ -386,9 +421,8 @@ class PrNumberingController extends Controller
             ]);
 
             $document = $purchaseOrder->procurementDocument ?: ProcurementDocument::create([
-                'tracking_number' => trim($validated['po_number']),
                 'document_type' => 'PO',
-                'title' => 'Purchase Order '.trim($validated['po_number']),
+                'title' => 'Purchase Order '.$purchaseOrder->po_number,
                 'description' => $purchaseOrder->remarks,
                 'fiscal_year' => $purchaseOrder->fiscal_year,
                 'submitting_office_id' => $officeId,
@@ -402,9 +436,14 @@ class PrNumberingController extends Controller
                 'submitted_at' => now(),
             ]);
 
+            if (blank($document->document_reference_number)) {
+                app(\App\Services\DocumentReferenceNumberService::class)->assign($document, 'PO');
+                $document->save();
+            }
+
             $document->update([
-                'tracking_number' => trim($validated['po_number']),
-                'title' => 'Purchase Order '.trim($validated['po_number']),
+                'tracking_number' => $document->document_reference_number,
+                'title' => 'Purchase Order '.$purchaseOrder->po_number,
                 'status' => ProcurementDocument::STATUS_PO_PREPARED,
                 'stage' => ProcurementDocument::STAGE_PURCHASE_ORDER_PREPARATION,
                 'current_office_id' => $officeId,
@@ -447,6 +486,11 @@ class PrNumberingController extends Controller
         ]);
 
         DB::transaction(function () use ($purchaseOrder, $validated) {
+            $purchaseOrder = PurchaseOrder::whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
+            if ($purchaseOrder->status !== PurchaseOrder::STATUS_PENDING_CONTROL) {
+                throw ValidationException::withMessages(['official_number' => 'This PO is no longer waiting for a number.']);
+            }
+
             $originator = $purchaseOrder->preparedBy ?: $purchaseOrder->submittedBy;
             $oldStatus = $purchaseOrder->status;
 

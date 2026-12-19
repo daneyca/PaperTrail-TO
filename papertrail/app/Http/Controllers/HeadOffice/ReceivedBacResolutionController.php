@@ -132,7 +132,8 @@ class ReceivedBacResolutionController extends Controller
         $query->when($request->filled('search'), function (Builder $builder) use ($request) {
             $search = $request->string('search')->toString();
             $builder->where(function (Builder $nested) use ($search) {
-                $nested->where('resolution_number', 'like', "%{$search}%")
+                $nested->where('document_reference_number', 'like', "%{$search}%")
+                    ->orWhere('resolution_number', 'like', "%{$search}%")
                     ->orWhere('title', 'like', "%{$search}%")
                     ->orWhere('project_title', 'like', "%{$search}%")
                     ->orWhere('pr_number', 'like', "%{$search}%")

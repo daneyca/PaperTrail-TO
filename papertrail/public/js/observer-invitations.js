@@ -48,6 +48,14 @@ document.addEventListener('DOMContentLoaded', () => {
         form.querySelectorAll('[data-letter-path]').forEach(node=>{const key=node.dataset.letterPath;if(!key.includes('.')&&Object.hasOwn(saved.letter,key)) node.value=saved.letter[key]??'';});
         form.elements.namedItem('record_id').value=saved.record_id||'';
     };
+    const position = form.querySelector('[data-letter-path="signatory_position"]');
+    const printedName = form.querySelector('[data-chair-name]');
+    const syncChair = () => {
+        if (!position || !printedName) return;
+        printedName.readOnly = position.value.trim().toLowerCase() === 'bac chairperson';
+        if (printedName.readOnly) printedName.value = printedName.dataset.chairName;
+    };
+    position?.addEventListener('input', syncChair);
     let timer;
     let modified=false;
     const backup=()=>{
@@ -56,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
         catch(error) {const notice=form.querySelector('[data-observer-storage-error]');notice.textContent='This browser could not back up your entries. Use Save Letter to keep your work.';notice.hidden=false;}
     };
     try {if(form.dataset.hasOldInput!=='true') {const saved=sessionStorage.getItem(form.dataset.draftKey);if(saved) {restore(JSON.parse(saved));modified=true;}}}catch(error){}
+    syncChair();
     const changed=()=>{modified=true;mirror();resize();clearTimeout(timer);timer=setTimeout(backup,250);};
     form.addEventListener('input',changed);
     form.addEventListener('change',changed);

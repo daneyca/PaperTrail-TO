@@ -39,6 +39,9 @@
                 <div><span>Submitted By</span><strong>{{ $document->submittedBy?->name ?? 'N/A' }}</strong></div>
                 <div><span>Submitted Date</span><strong>{{ $document->submitted_at?->format('M d, Y h:i A') ?? 'N/A' }}</strong></div>
                 <div><span>Total Amount</span><strong>PHP {{ number_format((float) $document->total_amount, 2) }}</strong></div>
+                @if ($fund = $document->fund_cluster ?: $document->fund_source)
+                    <div><span>Requested fund</span><strong>{{ $fund }}</strong></div>
+                @endif
                 <div><span>Current Stage</span><strong>{{ $document->stage ?? 'N/A' }}</strong></div>
                 <div><span>Current Office</span><strong>{{ $document->currentOffice?->name ?? 'N/A' }}</strong></div>
                 <div><span>Priority</span><strong>{{ ucfirst($document->priority) }}</strong></div>
@@ -54,7 +57,7 @@
                 </div>
             </div>
 
-            @if ($document->status === 'pending_budget_review')
+            @if ($canStartReview)
                 <form method="POST" action="{{ route('budget.pending-review.start', $document) }}" onsubmit="return confirm('Start budget review for this document?');" class="budget-action-form">
                     @csrf
                     @method('PATCH')
@@ -76,9 +79,10 @@
             @endif
 
             @if ($document->status === 'under_budget_review')
-                <form method="POST" action="{{ route('budget.pending-review.mark-available', $document) }}" onsubmit="return confirm('Mark budget as available and forward this document to Accounting?');" class="budget-action-form">
+                <form method="POST" action="{{ route('budget.pending-review.mark-available', $document) }}" onsubmit="return confirm('Approve funding and send this obligation to Accounting for the second approval?');" class="budget-action-form">
                     @csrf
                     @method('PATCH')
+                    <input type="hidden" name="review_version" value="{{ $reviewVersion }}">
 
                     <label for="fund_source">Fund Source</label>
                     <input id="fund_source" name="fund_source" type="text" value="{{ old('fund_source') }}" required>
@@ -101,11 +105,11 @@
                     <label for="remarks">Remarks</label>
                     <textarea id="remarks" name="remarks" rows="3">{{ old('remarks') }}</textarea>
 
-                    <button type="submit">Mark Budget Available / Endorse</button>
+                    <button type="submit">Approve funding and send to Accounting</button>
                 </form>
             @endif
 
-            @if (!in_array($document->status, ['pending_budget_review', 'under_budget_review'], true))
+            @if (! $canStartReview && $document->status !== 'under_budget_review')
                 <div class="empty-state">
                     <strong>No budget action available</strong>
                     <p>This document has already moved out of the pending budget review queue.</p>

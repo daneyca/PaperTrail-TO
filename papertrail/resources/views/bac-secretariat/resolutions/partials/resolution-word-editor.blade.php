@@ -13,7 +13,7 @@
     $signatureSlots = collect($signatureSlots ?? []);
     $bacChairSignature = $bacChairSignature ?? $signatureSlots->get('chairperson');
     $projectTitle = old('project_title', $resolution->project_title ?: ($sourceDocument?->title ?? '____________________________'));
-    $resolutionNumber = old('resolution_number', $resolution->resolution_number);
+    $resolutionNumber = $resolution->resolution_number;
     $resolutionDate = old('resolution_date', $resolution->resolution_date?->format('Y-m-d'));
     $contractorName = old('contractor_name', $resolution->contractor_name ?: $resolution->supplier_name);
     $abcAmount = old('abc_amount', $resolution->abc_amount ?? $resolution->total_amount);
@@ -150,19 +150,9 @@
                     hope: ['[data-signatory-display="hope"]', '.resolution-signatory-hope', '.resolution-approved'],
                 };
 
-                if (shouldAutofill && selectedOption && (selectedOption.value || '').trim() !== '') {
-                    const optionName = selectedOption.dataset.userName || '';
-                    const optionAccountCode = selectedOption.dataset.accountCode || (accountField ? selectedOption.value : '');
-                    const previousName = row.dataset.autoName || '';
-
-                    if (accountCodeField && optionAccountCode) {
-                        accountCodeField.value = optionAccountCode;
-                    }
-
-                    if (nameField && (!nameField.value.trim() || nameField.value.trim() === previousName)) {
-                        nameField.value = optionName;
-                        row.dataset.autoName = optionName;
-                    }
+                if (shouldAutofill && selectedOption) {
+                    if (accountCodeField) accountCodeField.value = selectedOption.dataset.accountCode || '';
+                    if (nameField) nameField.value = selectedOption.dataset.userName || '';
                 }
 
                 if (!slot) {

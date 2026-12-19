@@ -13,6 +13,7 @@ use App\Models\SignatureRequest;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\DocumentDraftService;
+use App\Services\OfficialDocumentNumberService;
 use App\Services\NotificationDispatchService;
 use App\Services\SignatureRequestService;
 use Illuminate\Database\Eloquent\Builder;
@@ -316,7 +317,7 @@ class AnnualProcurementPlanController extends Controller
                 ]));
 
                 if ($isSubmitting) {
-                    $this->ensureAppNumber($app);
+                    app(OfficialDocumentNumberService::class)->ensureAppNumber($app);
 
                     if (! $finalizeWithExistingSignatures) {
                         $this->createAppSignatureRequests($app->refresh(), $request->user());
@@ -362,7 +363,7 @@ class AnnualProcurementPlanController extends Controller
             ]));
 
             if ($isSubmitting) {
-                $this->ensureAppNumber($app);
+                app(OfficialDocumentNumberService::class)->ensureAppNumber($app);
                 $this->createAppSignatureRequests($app->refresh(), $request->user());
             }
 
@@ -618,7 +619,7 @@ class AnnualProcurementPlanController extends Controller
             ]));
 
             if ($isSubmitting) {
-                $this->ensureAppNumber($app);
+                app(OfficialDocumentNumberService::class)->ensureAppNumber($app);
 
                 if (! $finalizeWithExistingSignatures) {
                     $this->createAppSignatureRequests($app->refresh(), $request->user());
@@ -704,7 +705,7 @@ class AnnualProcurementPlanController extends Controller
             'returned_at' => null,
             'return_reason' => null,
         ]);
-        $this->ensureAppNumber($app);
+        app(OfficialDocumentNumberService::class)->ensureAppNumber($app);
 
         if (! $finalizeWithExistingSignatures) {
             $this->createAppSignatureRequests($app->refresh(), $request->user());
@@ -744,7 +745,7 @@ class AnnualProcurementPlanController extends Controller
         }
 
         $oldValues = $this->auditSummary($app);
-        $this->ensureAppNumber($app);
+        app(OfficialDocumentNumberService::class)->ensureAppNumber($app);
         $app->update([
             'status' => AnnualProcurementPlan::STATUS_APPROVED,
             'approved_by_user_id' => $request->user()->id,
@@ -2356,8 +2357,6 @@ class AnnualProcurementPlanController extends Controller
         ]);
 
         $validator = Validator::make($request->all(), [
-            'app_number' => ['nullable', 'string', 'max:255', Rule::unique('annual_procurement_plans', 'app_number')->ignore($app?->id)],
-            'app_no' => ['nullable', 'string', 'max:255', Rule::unique('annual_procurement_plans', 'app_no')->ignore($app?->id)],
             'fiscal_year' => [$submitting ? 'required' : 'nullable', 'integer', 'min:2020', 'max:2100'],
             'province' => ['nullable', 'string', 'max:255'],
             'municipality' => ['nullable', 'string', 'max:255'],
@@ -2391,8 +2390,6 @@ class AnnualProcurementPlanController extends Controller
         $signatories = $this->signatories($validated['signatories'] ?? []);
 
         return [
-            'app_number' => $validated['app_number'] ?? null,
-            'app_no' => $validated['app_no'] ?? null,
             'fiscal_year' => $validated['fiscal_year'] ?? now()->year,
             'province' => $validated['province'] ?? 'Province of Southern Leyte',
             'municipality' => $validated['municipality'] ?? 'MUNICIPALITY OF TOMAS OPPUS',
@@ -2524,25 +2521,6 @@ class AnnualProcurementPlanController extends Controller
         ];
     }
 
-    private function ensureAppNumber(AnnualProcurementPlan $app): void
-    {
-        if (filled($app->app_number)) {
-            return;
-        }
-
-        $year = $app->fiscal_year ?: now()->year;
-        $sequence = AnnualProcurementPlan::query()
-            ->where('fiscal_year', $year)
-            ->whereNotNull('app_number')
-            ->count() + 1;
-
-        do {
-            $number = sprintf('APP-%s-%04d', $year, $sequence++);
-        } while (AnnualProcurementPlan::where('app_number', $number)->where('id', '!=', $app->id)->exists());
-
-        $app->forceFill(['app_number' => $number])->save();
-    }
-
     private function summary(): array
     {
         $active = AnnualProcurementPlan::query()
@@ -2598,101 +2576,19 @@ class AnnualProcurementPlanController extends Controller
         ];
     }
 
-    private function appDesignationMetadata(?string $designation): array
-    {
-        $normalized = strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', ' ', (string) $designation)));
-
-        return match ($normalized) {
-            'bac secretariat' => [
-                'title' => 'BAC Secretariat',
-                'office' => 'Bids and Awards Committee Secretariat',
-                'role_code' => 'bac_secretariat',
-                'role_name' => User::ROLE_BAC_SECRETARIAT,
-                'account_code' => 'BACSEC-003',
-                'office_code' => 'BACSEC',
-            ],
-            'bac chair' => [
-                'title' => 'BAC Chair',
-                'office' => 'Bids and Awards Committee',
-                'role_code' => 'bac_chair',
-                'role_name' => User::ROLE_BAC_CHAIR,
-                'account_code' => 'BACCHAIR-001',
-                'office_code' => 'BAC',
-            ],
-            'bac vice chairperson' => [
-                'title' => 'BAC Vice Chairperson',
-                'office' => 'Bids and Awards Committee',
-                'role_code' => 'bac_vice_chairperson',
-                'role_name' => User::ROLE_BAC_VICE_CHAIRPERSON,
-                'account_code' => 'BACVICE-001',
-                'office_code' => 'BAC',
-            ],
-            'bac member' => [
-                'title' => 'BAC Member',
-                'office' => 'Bids and Awards Committee',
-                'role_code' => 'bac_member',
-                'role_name' => User::ROLE_BAC_MEMBER,
-                'account_code' => 'BACMEM-001',
-                'office_code' => 'BAC',
-            ],
-            'budget officer', 'municipal budget officer' => [
-                'title' => 'Budget Officer',
-                'office' => 'Municipal Budget Office',
-                'role_code' => 'budget_officer',
-                'role_name' => User::ROLE_BUDGET,
-                'account_code' => 'MBO-001',
-            ],
-            'accounting officer', 'municipal accountant' => [
-                'title' => 'Accounting Officer',
-                'office' => 'Municipal Accounting Office',
-                'role_code' => 'accounting_officer',
-                'role_name' => User::ROLE_ACCOUNTING,
-                'account_code' => 'ACC-001',
-            ],
-            'municipal mayor' => [
-                'title' => 'Municipal Mayor',
-                'office' => 'Office of the Municipal Mayor',
-                'role_code' => 'head_office',
-                'role_name' => User::ROLE_HEAD_OFFICE,
-                'account_code' => 'MO-001',
-                'office_code' => 'MO',
-            ],
-            'head of office end user' => [
-                'title' => 'Head of Office',
-                'role_code' => 'head_office',
-                'role_name' => User::ROLE_HEAD_OFFICE,
-            ],
-            'head of the procuring entity' => [
-                'title' => 'Head of the Procuring Entity',
-                'office' => 'Office of the Municipal Mayor',
-                'role_code' => 'approving_authority',
-                'role_name' => User::ROLE_APPROVING_AUTHORITY,
-                'account_code' => 'MO-001',
-                'office_code' => 'MO',
-            ],
-            'pr numbering staff' => [
-                'title' => 'Procurement Controller',
-                'role_code' => 'pr_numbering_staff',
-                'role_name' => User::ROLE_PR_NUMBERING,
-                'account_code' => User::PROCUREMENT_CONTROLLER_USER_ID,
-            ],
-            default => [],
-        };
-    }
-
     private function signatories(array $input): array
     {
         $defaults = $this->defaultSignatories();
+        $directory = app(\App\Services\AppSignatoryDirectory::class);
 
         foreach ($defaults as $key => $default) {
-            $titleWasManuallySelected = filter_var($input[$key]['title_manually_selected'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $selectedTitle = $titleWasManuallySelected ? $this->cleanText($input[$key]['title'] ?? '') : '';
-            $designationMetadata = $this->appDesignationMetadata($selectedTitle);
+            $selectedTitle = $this->cleanText($input[$key]['title'] ?? '') ?: ['prepared_by' => 'BAC Secretariat', 'recommended_by' => 'BAC Chair', 'approved_by' => 'Municipal Mayor'][$key];
+            $designationMetadata = $directory->designation($selectedTitle);
             $hasDesignationMetadata = $designationMetadata !== [];
 
-            $defaults[$key]['name'] = $this->cleanText($input[$key]['name'] ?? $default['name']);
+            $defaults[$key]['name'] = $directory->signer($designationMetadata)?->documentSignerName() ?? '';
             $defaults[$key]['title'] = $selectedTitle === '' ? '' : ($designationMetadata['title'] ?? $selectedTitle);
-            $defaults[$key]['title_manually_selected'] = $selectedTitle !== '' && $titleWasManuallySelected;
+            $defaults[$key]['title_manually_selected'] = $selectedTitle !== '';
             $defaults[$key]['office'] = $selectedTitle === ''
                 ? ''
                 : $this->cleanText($designationMetadata['office'] ?? ($input[$key]['office'] ?? ($default['office'] ?? null)));
@@ -2746,7 +2642,7 @@ class AnnualProcurementPlanController extends Controller
                         'label' => str($slot)->replace('_', ' ')->title()->toString(),
                         'role_code' => $signatory['role_code'] ?? null,
                         'role_name' => $signatory['role_name'] ?? ($signatory['title'] ?? null),
-                        'account_code' => $this->accountCodeForSignatory($signatory),
+                        'account_code' => $signatory['account_code'] ?? null,
                         'office_code' => $signatory['office_code'] ?? null,
                         'order' => $signatory['order'] ?? 1,
                         'required' => true,
@@ -2759,31 +2655,6 @@ class AnnualProcurementPlanController extends Controller
             ],
             $requestedBy,
         );
-    }
-
-    private function accountCodeForSignatory(array $signatory): ?string
-    {
-        if (
-            in_array($signatory['role_code'] ?? null, ['budget_officer', 'accounting_officer'], true)
-            && filled($signatory['account_code'] ?? null)
-        ) {
-            return $signatory['account_code'];
-        }
-
-        $name = $this->cleanText($signatory['name'] ?? null);
-
-        if ($name) {
-            $matchedUserId = User::query()
-                ->where('status', User::STATUS_ACTIVE)
-                ->whereRaw('LOWER(name) = ?', [strtolower($name)])
-                ->value('user_id');
-
-            if ($matchedUserId) {
-                return $matchedUserId;
-            }
-        }
-
-        return $signatory['account_code'] ?? null;
     }
 
     private function canConsolidate(?User $user): bool

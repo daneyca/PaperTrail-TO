@@ -16,7 +16,7 @@
         @foreach ([
             'Event ID' => $auditLog->id,
             'Event UUID' => $auditLog->event_uuid,
-            'Date and time' => $auditLog->created_at?->format('M d, Y h:i:s A'),
+            'Date and time (PHT)' => $auditLog->philippine_timestamp?->format('M d, Y h:i:s A'),
             'User ID' => $auditLog->user_identifier,
             'User name' => $auditLog->user_name,
             'User role' => $auditLog->role_name ?? $auditLog->user_role,

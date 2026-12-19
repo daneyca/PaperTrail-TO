@@ -104,7 +104,7 @@ class EndUserPrSignatoryRoutingService
             $designationWasManuallySelected = filter_var($signatories[$column]['designation_manually_selected'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
             if ($printedName === '') {
-                return "{$label} printed name is required before generating signature requests.";
+                return "Set the full name on the account assigned to {$label} before sending this PR for signature.";
             }
 
             if (! $designationWasManuallySelected || $designation === '') {
@@ -466,7 +466,8 @@ class EndUserPrSignatoryRoutingService
                     'role_name' => $role,
                     'pr_signature_workflow' => 'end_user_designation',
                     'pr_signatory_column' => $column,
-                    'printed_name' => $signatories[$column]['printed_name'] ?? null,
+                    'printed_name' => $recipientChanged ? $signer->documentSignerName()
+                        : ($request->metadata['printed_name'] ?? $signer->documentSignerName()),
                     'designation' => $designation,
                 ],
             ])->save();
@@ -653,7 +654,7 @@ class EndUserPrSignatoryRoutingService
                     'account_code' => $signer->user_id,
                     'role_name' => $this->canonicalDesignationLabel($designation) ?: $designation,
                     'designation' => $designation,
-                    'printed_name' => $signatories[$column]['printed_name'] ?? null,
+                    'printed_name' => $signer->documentSignerName(),
                     'required' => true,
                 ];
             })
@@ -678,7 +679,6 @@ class EndUserPrSignatoryRoutingService
                     ...($request->metadata ?: []),
                     'pr_signature_workflow' => 'end_user_designation',
                     'pr_signatory_column' => $column,
-                    'printed_name' => $signatories[$column]['printed_name'] ?? null,
                     'designation' => $signatories[$column]['designation'] ?? null,
                 ],
             ])->save();
@@ -707,6 +707,9 @@ class EndUserPrSignatoryRoutingService
                 ? SignatureRequest::STATUS_SIGNED
                 : (in_array($request->status, [SignatureRequest::STATUS_DECLINED, SignatureRequest::STATUS_RETURNED], true) ? 'rejected' : 'pending');
             $signatories[$column]['signature_request_id'] = $request->id;
+            if (filled($request->metadata['printed_name'] ?? null)) {
+                $signatories[$column]['printed_name'] = $request->metadata['printed_name'];
+            }
 
             if ($request->status === SignatureRequest::STATUS_SIGNED && $request->signed_at) {
                 $signatories[$column]['date'] = $request->signed_at->format('m/d/Y');

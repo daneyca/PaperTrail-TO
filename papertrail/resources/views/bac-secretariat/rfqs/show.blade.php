@@ -25,6 +25,8 @@
         @endif
     </section>
 
+    <x-documents.requirements-panel :sections="app(\App\Services\ProcurementReadinessService::class)->rfqSections($rfq)" />
+
     @include('bac-secretariat.rfqs.partials.rfq-excel-form', [
         'rfq' => $rfq,
         'sourceDocument' => $rfq->sourcePrDocument,

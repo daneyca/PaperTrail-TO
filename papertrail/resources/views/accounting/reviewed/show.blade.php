@@ -56,7 +56,10 @@
 
             @if ($latestAccountingReview)
                 <div class="budget-review-record reviewed-record-list">
-                    <p><strong>Reviewed By:</strong> {{ $latestAccountingReview->reviewedBy?->name ?? $document->accountingReviewedBy?->name ?? 'N/A' }}</p>
+                    @if ($latestAccountingReview->budget_review_id)
+                        <p><strong>Budget obligation finalized</strong> &middot; PHP {{ number_format((float) $latestBudgetReview->requested_amount, 2) }}</p>
+                    @endif
+                    <p><strong>Reviewed By:</strong> {{ $latestAccountingReview->approvedByLogin?->name ?? $latestAccountingReview->reviewedBy?->name ?? $document->accountingReviewedBy?->name ?? 'N/A' }}</p>
                     <p><strong>Review Started:</strong> {{ $latestAccountingReview->started_at?->format('M d, Y h:i A') ?? $document->accounting_review_started_at?->format('M d, Y h:i A') ?? 'N/A' }}</p>
                     <p><strong>Reviewed At:</strong> {{ $latestAccountingReview->completed_at?->format('M d, Y h:i A') ?? $document->accounting_reviewed_at?->format('M d, Y h:i A') ?? 'N/A' }}</p>
                     <p><strong>Accounting Status:</strong> {{ str($document->accounting_status ?? $latestAccountingReview->review_status)->replace('_', ' ')->title() }}</p>
@@ -83,7 +86,7 @@
             @if ($latestBudgetReview)
                 <div class="budget-review-record">
                     <p><strong>Budget Status:</strong> {{ str($document->budget_status ?? $latestBudgetReview->review_status)->replace('_', ' ')->title() }}</p>
-                    <p><strong>Reviewed By:</strong> {{ $latestBudgetReview->reviewedBy?->name ?? $document->budgetReviewedBy?->name ?? 'N/A' }}</p>
+                    <p><strong>Reviewed By:</strong> {{ $latestBudgetReview->approvedByLogin?->name ?? $latestBudgetReview->reviewedBy?->name ?? $document->budgetReviewedBy?->name ?? 'N/A' }}</p>
                     <p><strong>Fund Source:</strong> {{ $latestBudgetReview->fund_source ?? 'N/A' }}</p>
                     <p><strong>Appropriation Code:</strong> {{ $latestBudgetReview->appropriation_code ?? 'N/A' }}</p>
                     <p><strong>Responsibility Center:</strong> {{ $latestBudgetReview->responsibility_center ?? 'N/A' }}</p>

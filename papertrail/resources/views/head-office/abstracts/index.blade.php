@@ -69,7 +69,7 @@
         <x-document-filter-card :action="route('head-office.abstracts.index')">
             <div class="user-search">
                 <label for="abstract-search">Search Abstracts</label>
-                <input id="abstract-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Abstract no., project, office, supplier">
+                <input id="abstract-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Tracking number, project, office, or supplier">
             </div>
             <div class="user-filter">
                 <label for="fiscal-year">Fiscal Year</label>
@@ -98,7 +98,6 @@
             <table class="user-management-table">
                 <thead>
                     <tr>
-                        <th>Abstract No.</th>
                         <th>Tracking Number</th>
                         <th>Project Name</th>
                         <th>Implementing Office</th>
@@ -114,8 +113,7 @@
                 <tbody>
                     @forelse ($abstracts as $abstract)
                         <tr>
-                            <td class="nowrap">{{ $abstract->abstract_number ?? 'Draft' }}</td>
-                            <td class="nowrap">{{ $abstract->document_reference_number ?? 'Pending' }}</td>
+                            <td class="nowrap">{{ $abstract->document_reference_number ?? 'Pending' }}@if (filled($abstract->abstract_number))<small class="d-block">Abstract No. {{ $abstract->abstract_number }}</small>@endif</td>
                             <td>{{ str($abstract->project_name ?? 'Untitled Abstract')->limit(72) }}</td>
                             <td>{{ $abstract->implementing_office ?? 'N/A' }}</td>
                             <td class="nowrap">PHP {{ number_format((float) $abstract->abc_amount, 2) }}</td>
@@ -142,7 +140,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="11"><div class="empty-state"><strong>No Abstracts yet</strong><p>Abstracts prepared by Head Office will appear here.</p></div></td></tr>
+                        <tr><td colspan="10"><div class="empty-state"><strong>No Abstracts yet</strong><p>Abstracts prepared by Head Office will appear here.</p></div></td></tr>
                     @endforelse
                 </tbody>
             </table>

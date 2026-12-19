@@ -559,7 +559,7 @@
             && ! collect($quickActions)->contains('href', route('ai-document-verification.index'))) {
             $quickActions[] = [
                 'label' => 'Upload Document',
-                'description' => 'Open OCR-ready uploads.',
+                'description' => 'Review uploaded files and validation status.',
                 'href' => route('ai-document-verification.index'),
                 'icon' => 'upload',
                 'tone' => 'blue',

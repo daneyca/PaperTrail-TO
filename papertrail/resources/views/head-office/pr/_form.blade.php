@@ -370,6 +370,8 @@
             select.addEventListener('change', () => {
                 const manualFlag = select.closest('.pr-signatory-cell')?.querySelector('[data-pr-signatory-designation-manual]');
 
+                const name = ownerForm.querySelector(`[data-pr-name="${select.dataset.prColumn}"]`);
+                if (name) name.value = select.selectedOptions[0]?.dataset.printedName || '';
                 if (manualFlag) {
                     manualFlag.value = select.value ? '1' : '0';
                 }

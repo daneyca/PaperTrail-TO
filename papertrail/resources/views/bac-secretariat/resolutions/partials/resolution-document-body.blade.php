@@ -40,18 +40,9 @@
         return $officialHeaderHtml.($html !== '' ? "\n".$html : '');
     };
     $canEditSignatureFields = (bool) ($canEditDocument ?? false);
-    $signatureRoleOptions = [
-        'BAC Secretariat',
-        'BAC Vice Chairperson',
-        'BAC Member',
-        'BAC Chair',
-        'BAC Chairperson',
-        'Head of the Procuring Entity',
-        'Local Chief Executive / Mayor',
-        'Municipal Mayor',
-        'HOPE / Municipal Mayor',
-    ];
-    $inlineSignatureField = function (string $key, ?object $signature = null, array $overrides = []) use (&$signatories, &$approvalDetails, &$signatureDefaults, &$signatureRoleOptions, &$canEditSignatureFields, &$plain) {
+    $signatureRoleOptions = \App\Http\Controllers\BacSecretariat\BacResolutionController::SIGNER_ROLES;
+    $signerChoices = $signerChoices ?? [];
+    $inlineSignatureField = function (string $key, ?object $signature = null, array $overrides = []) use ($signerChoices, &$signatories, &$approvalDetails, &$signatureDefaults, &$signatureRoleOptions, &$canEditSignatureFields, &$plain) {
         $isApproval = $key === 'hope';
         $fieldPrefix = $isApproval ? 'approval_signatory' : "signatories[{$key}]";
         $oldPrefix = $isApproval ? 'approval_signatory' : "signatories.{$key}";
@@ -66,6 +57,7 @@
             'signature' => $signature,
             'defaultDesignation' => $defaultDesignation,
             'roleOptions' => $signatureRoleOptions,
+            'choices' => $signerChoices[$key] ?? [],
             'canEditSignatureFields' => $canEditSignatureFields,
             'plain' => $plain,
             ...$overrides,
@@ -76,6 +68,12 @@
 @if (filled($documentHtml))
     @php
         $renderedDocumentHtml = $normalizeOfficialHeader($documentHtml);
+        $resolutionHeading = 'BAC RESOLUTION'.(filled($resolutionNumber) ? ' NO. '.e($resolutionNumber) : '');
+        $renderedDocumentHtml = preg_replace_callback(
+            '/(<div\b[^>]*class=(["\'])(?=[^"\']*\bresolution-number\b)[^"\']*\2[^>]*>).*?<\/div>/is',
+            static fn () => '<div class="resolution-number" contenteditable="false">'.$resolutionHeading.'</div>',
+            $renderedDocumentHtml
+        );
         $signatureSectionHtml = view('bac-secretariat.resolutions.partials.resolution-signature-section', [
             'signatureSlots' => $signatureSlots,
             'bacChairSignature' => $bacChairSignature ?? null,
@@ -138,9 +136,7 @@
 
     <div class="resolution-committee">BIDS AND AWARDS COMMITTEE</div>
 
-    <div class="resolution-number">
-        BAC RESOLUTION NO. {{ $resolutionNumber ?: '________' }}
-    </div>
+    <div class="resolution-number" contenteditable="false">{{ filled($resolutionNumber) ? 'BAC RESOLUTION NO. '.$resolutionNumber : 'BAC RESOLUTION' }}</div>
 
     <div class="resolution-title">{{ $title }}</div>
 

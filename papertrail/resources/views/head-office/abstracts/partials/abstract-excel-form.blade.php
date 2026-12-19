@@ -9,6 +9,9 @@
     $suppliers = collect(old('suppliers_json') ? json_decode(old('suppliers_json'), true) : ($abstract->suppliers_json ?? []));
     $awards = collect(old('awards_json') ? json_decode(old('awards_json'), true) : ($abstract->awards_json ?? []));
     $committee = collect(old('committee_json') ? json_decode(old('committee_json'), true) : $abstract->committeeForDisplay());
+    if ($isEditable) {
+        $committee = collect(app(\App\Services\AbstractCommitteeDirectory::class)->entries($committee->all()));
+    }
     $signatoryUsers = collect($signatoryUsers ?? []);
     $committeeDefaults = collect([
         'bac_chairperson' => '',
@@ -149,7 +152,7 @@
             return [
                 'value' => $accountCode,
                 'label' => $roleLabel,
-                'name' => $user->typed_signature_name ?: $user->name,
+                'name' => $user->documentSignerName() ?? '',
                 'designation' => $roleLabel,
                 'sort' => $signatoryOptionOrder($roleLabel, $accountCode),
             ];
@@ -308,6 +311,7 @@
         return $html;
     };
     $renderedHtml = $applyCommitteeDefaults($upgradeCommitteeBlock($upgradeOfficialHeader($savedHtml)));
+    $renderedHtml = \App\Support\DocumentFormNumbers::abstract($renderedHtml, $abstract);
     $renderedHtml = $isEditable
         ? $stripCommitteeDesignationLabels($renderedHtml)
         : $ensureCommitteeDesignationLabels($renderedHtml);
@@ -330,7 +334,7 @@
     <input type="hidden" name="awards_json" id="abstract_awards_json">
     <input type="hidden" name="committee_json" id="abstract_committee_json">
     @foreach ([
-        'abstract_number', 'abstract_date', 'project_name', 'implementing_office', 'abc_amount', 'purpose',
+        'abstract_date', 'project_name', 'implementing_office', 'abc_amount', 'purpose',
         'supplier_1_name', 'supplier_2_name', 'supplier_3_name', 'supplier_4_name', 'supplier_5_name',
         'lowest_supplier_name', 'lowest_total_amount'
     ] as $hiddenField)
@@ -360,11 +364,13 @@
                 <tbody>
                     @include('abstracts.partials.official-header-row', ['colspan' => 10])
                     <tr><td colspan="10" class="abstract-no-border abstract-title abstract-main-title">ABSTRACT OF QUOTATIONS/CANVASS</td></tr>
-                    <tr>
-                        <td colspan="7" class="abstract-no-border"></td>
-                        <td colspan="1" class="abstract-no-border abstract-right">No.</td>
-                        <td colspan="2" class="abstract-cell abstract-no-border abstract-bottom-line" data-field="abstract_number">{!! $text($field('abstract_number')) !!}</td>
-                    </tr>
+                    @if (filled($abstract->abstract_number))
+                        <tr>
+                            <td colspan="7" class="abstract-no-border"></td>
+                            <td colspan="1" class="abstract-no-border abstract-right">No.</td>
+                            <td colspan="2" class="abstract-no-border abstract-bottom-line">{{ $abstract->abstract_number }}</td>
+                        </tr>
+                    @endif
                     <tr>
                         <td colspan="7" class="abstract-no-border"></td>
                         <td colspan="1" class="abstract-no-border abstract-right">Date</td>
@@ -573,7 +579,7 @@
 
             function setEditableState() {
                 editor.querySelectorAll('.abstract-committee-name').forEach(cell => cell.dataset.placeholder = 'Enter Name');
-                editor.querySelectorAll('.abstract-cell').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
+                editor.querySelectorAll('.abstract-cell:not([data-committee-role]):not([data-field="abstract_number"])').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
                 reindexRows();
                 recalcAll();
             }
@@ -682,7 +688,7 @@
                             const selected = selectedValue === option.value ? ' selected' : '';
                             const optionLabel = option.label || `${option.designation || config.label} - ${option.value}`;
 
-                            return `<option value="${escapeHtml(option.value)}" data-designation="${escapeHtml(option.designation)}"${selected}>${escapeHtml(optionLabel)}</option>`;
+                            return `<option value="${escapeHtml(option.value)}" data-designation="${escapeHtml(option.designation)}" data-name="${escapeHtml(option.name)}"${selected}>${escapeHtml(optionLabel)}</option>`;
                         }),
                     ].join('');
 
@@ -694,7 +700,7 @@
                     nameCell.insertAdjacentHTML(
                         'beforebegin',
                         `<div class="abstract-committee-field-stack no-print" data-abstract-signatory-control="${escapeHtml(role)}">
-                            <textarea class="abstract-committee-name-input" data-abstract-signatory-name-input data-committee-role="${escapeHtml(role)}" rows="2" aria-label="${escapeHtml(config.label)} printed name" placeholder="Enter Name">${escapeHtml(nameCell.innerText.trim() || config.fallbackName)}</textarea>
+                            <textarea class="abstract-committee-name-input" readonly data-abstract-signatory-name-input data-committee-role="${escapeHtml(role)}" rows="2" aria-label="${escapeHtml(config.label)} printed name" placeholder="Name needed in signer profile">${escapeHtml(nameCell.innerText.trim() || config.fallbackName)}</textarea>
                             <select class="abstract-committee-account-select" data-abstract-signatory-select data-committee-role="${escapeHtml(role)}" aria-label="${escapeHtml(config.label)} account">${optionHtml}</select>
                         </div>`
                     );
@@ -708,16 +714,6 @@
 
                 removeCommitteeDesignationCaptions();
                 signatorySelects = Array.from(editor.querySelectorAll('[data-abstract-signatory-select]'));
-                editor.querySelectorAll('[data-abstract-signatory-name-input]').forEach((input) => {
-                    input.addEventListener('input', () => {
-                        const role = input.dataset.committeeRole;
-                        const nameCell = editor.querySelector(`.abstract-committee-name[data-committee-role="${role}"]`);
-
-                        if (nameCell) {
-                            nameCell.innerText = input.value.trim();
-                        }
-                    });
-                });
             }
 
             function cells() {
@@ -915,6 +911,13 @@
                 const selectedOption = select.selectedOptions?.[0];
                 const designationCell = editor.querySelector(`[data-committee-designation="${role}"]`);
                 const selectedDesignation = select.value ? (selectedOption?.dataset.designation || '') : '';
+
+                const printedName = selectedOption?.dataset.name || '';
+                const person = select.closest('.abstract-committee-person');
+                const input = person?.querySelector('[data-abstract-signatory-name-input]');
+                const cell = person?.querySelector('.abstract-committee-name');
+                if (input) input.value = printedName;
+                if (cell) cell.textContent = printedName;
 
                 if (designationCell && selectedDesignation !== '') {
                     designationCell.innerText = selectedDesignation;

@@ -298,6 +298,7 @@ Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page'])->gr
         Route::get('/competitive-bidding/supporting-documents/{record}/transmittal/{document}', [\App\Http\Controllers\BacSecretariat\CompetitiveBiddingTransmittalController::class, 'show'])->name('competitive-bidding.transmittal.show');
         Route::post('/competitive-bidding/supporting-documents/{record}/suppliers', [CompetitiveBiddingSupportingDocumentController::class, 'storeSupplier'])->name('competitive-bidding.supporting-documents.suppliers.store');
         Route::patch('/competitive-bidding/supporting-documents/{record}/suppliers/{supplier}', [CompetitiveBiddingSupportingDocumentController::class, 'updateSupplier'])->name('competitive-bidding.supporting-documents.suppliers.update');
+        Route::post('/competitive-bidding/supporting-documents/{record}/suppliers/{supplier}/decision-notice', [CompetitiveBiddingSupportingDocumentController::class, 'retrySupplierNotice'])->name('competitive-bidding.supporting-documents.suppliers.notify');
         Route::patch('/competitive-bidding/supporting-documents/{record}/items/{item}', [CompetitiveBiddingSupportingDocumentController::class, 'updateItem'])->name('competitive-bidding.supporting-documents.items.update');
         Route::get('/competitive-bidding/supporting-documents/{record}/items/{item}/system-document', [CompetitiveBiddingSupportingDocumentController::class, 'viewSystemDocument'])->name('competitive-bidding.supporting-documents.system-document');
         Route::post('/competitive-bidding/supporting-documents/{record}/items/{item}/attachments', [CompetitiveBiddingSupportingDocumentController::class, 'storeAttachment'])->name('competitive-bidding.supporting-documents.attachments.store');
@@ -641,6 +642,8 @@ Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page'])->gr
         ->name('pr-numbering.dashboard');
     Route::middleware(['role:pr-numbering', 'permission:pr-number.view', 'permission:documents.track'])->prefix('pr-numbering')->name('pr-numbering.')->group(function () {
         Route::get('/pending', [PrNumberingController::class, 'index'])->name('pending.index');
+        Route::get('/pending/rfqs/{rfq}/number-preview', [PrNumberingController::class, 'previewRfq'])->name('rfqs.number-preview');
+        Route::get('/pending/purchase-orders/{purchaseOrder}/number-preview', [PrNumberingController::class, 'previewPurchaseOrder'])->name('purchase-orders.number-preview');
         Route::get('/pending/rfqs/{rfq}', [PrNumberingController::class, 'showRfq'])->name('rfqs.show');
         Route::patch('/pending/rfqs/{rfq}/assign', [PrNumberingController::class, 'assignRfq'])->middleware('permission:pr-number.assign')->name('rfqs.assign');
         Route::patch('/pending/rfqs/{rfq}/return', [PrNumberingController::class, 'returnRfq'])->middleware('permission:pr-number.return')->name('rfqs.return');

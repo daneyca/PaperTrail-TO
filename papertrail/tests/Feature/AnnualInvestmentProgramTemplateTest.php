@@ -44,7 +44,7 @@ class AnnualInvestmentProgramTemplateTest extends TestCase
             ->assertSee('MBO-001')
             ->assertSee('MO-001')
             ->assertDontSee('name="signers[prepared]"', false)
-            ->assertSee('name="prepared_name" value="" placeholder="Enter Name"', false)
+            ->assertSee('readonly placeholder="Name needed in signer profile"', false)
             ->assertSee('name="prepared_title" value="" placeholder="Enter Position"', false)
             ->assertSee('Prepared by:')
             ->assertSee('Save Excel');

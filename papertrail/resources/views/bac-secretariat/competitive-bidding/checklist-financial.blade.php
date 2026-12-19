@@ -4,12 +4,17 @@
 
 @php
     $slots = [
-        ['key' => 'member_3', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-003', 'name' => 'Jessa G. Resus', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
-        ['key' => 'member_1', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-001', 'name' => 'Perpetua D. Salan', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
-        ['key' => 'member_2', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-002', 'name' => 'Rogelio A. Layo', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
-        ['key' => 'vice_chairperson', 'label' => 'BAC Vice-Chairperson', 'role' => 'bac_vice_chairperson', 'user_id' => 'BACVICE-001', 'name' => 'Roel J. Bano', 'account_role' => \App\Models\User::ROLE_BAC_VICE_CHAIRPERSON],
-        ['key' => 'chairperson', 'label' => 'BAC Chairperson', 'role' => 'bac_chairperson', 'user_id' => 'BACCHAIR-001', 'name' => 'Edmar T. Tambis', 'account_role' => \App\Models\User::ROLE_BAC_CHAIR],
+        ['key' => 'member_3', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-003', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
+        ['key' => 'member_1', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-001', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
+        ['key' => 'member_2', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-002', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
+        ['key' => 'vice_chairperson', 'label' => 'BAC Vice-Chairperson', 'role' => 'bac_vice_chairperson', 'user_id' => 'BACVICE-001', 'account_role' => \App\Models\User::ROLE_BAC_VICE_CHAIRPERSON],
+        ['key' => 'chairperson', 'label' => 'BAC Chairperson', 'role' => 'bac_chairperson', 'user_id' => 'BACCHAIR-001', 'account_role' => \App\Models\User::ROLE_BAC_CHAIR],
     ];
+    $signerNames = $bacSigners->mapWithKeys(fn ($person) => [$person->user_id => $person->documentSignerName()]);
+    $initials = static function (?string $name): string {
+        $parts = preg_split('/\s+/', trim((string) $name));
+        return filled($name) ? mb_strtoupper(mb_substr($parts[0], 0, 1).'. '.end($parts)) : '';
+    };
     $requirements = [
         'Duly signed Bid Form as prescribe.',
         'Audited Financial Statement, showing, among others, the prospective total and current assets and liabilities, "stamped" received by the BIR',
@@ -91,13 +96,13 @@
                         <select aria-label="{{ $slot['label'] }} account" data-financial-account>
                             <option value="">Select account</option>
                             @foreach ($accounts as $account)
-                                <option value="{{ $account->id }}" data-name="{{ $account->name }}" @selected($defaultAccount?->id === $account->id)>{{ $account->user_id }} - {{ $account->name }}</option>
+                                <option value="{{ $account->id }}" data-name="{{ $account->documentSignerName() }}" @selected($defaultAccount?->id === $account->id)>{{ $account->user_id }} - {{ $account->documentSignerName() ?: 'Name needed in profile' }}</option>
                             @endforeach
                         </select>
-                        <input type="text" aria-label="{{ $slot['label'] }} printed name" data-financial-name value="{{ $defaultAccount?->name ?: $slot['name'] }}">
+                        <input type="text" aria-label="{{ $slot['label'] }} printed name" data-financial-name readonly value="{{ $defaultAccount?->documentSignerName() }}">
                         <input type="hidden" data-cb-recipient-user-id value="{{ $defaultAccount?->id }}">
                         <span hidden data-cb-signatory data-cb-slot="{{ $slot['key'] }}" data-cb-label="{{ $slot['label'] }}">
-                            <span data-cb-signatory-name>{{ $defaultAccount?->name ?: $slot['name'] }}</span>
+                            <span data-cb-signatory-name>{{ $defaultAccount?->documentSignerName() }}</span>
                             <select data-cb-signatory-role aria-label="Role"><option value="{{ $slot['role'] }}" selected>{{ $slot['label'] }}</option></select>
                         </span>
                     </div>
@@ -117,7 +122,7 @@
             <div class="financial-bidder"><strong>BIDDER:</strong><div class="financial-bidder-lines" data-checklist-bidder><div class="financial-line" contenteditable="true"></div><div class="financial-line" contenteditable="true"></div><div class="financial-line" contenteditable="true"></div></div></div>
             <h3 class="financial-form-title">Checklist of Bid Requirements</h3>
             <div class="financial-envelope"><strong>FINANCIAL ENVELOPE:</strong><div>Shall contain the following information / documents and shall be opened only if the bidder has complied with the requirements in the Technical Envelope.</div></div>
-            <div class="financial-heading"><span></span>@foreach ($slots as $slot)<span><span class="financial-rotated" data-financial-printed-name="{{ $slot['key'] }}">{{ strtoupper(substr($slot['name'], 0, 1).'. '.collect(explode(' ', $slot['name']))->last()) }}</span></span>@endforeach<span></span></div>
+            <div class="financial-heading"><span></span>@foreach ($slots as $slot)<span><span class="financial-rotated" data-financial-printed-name="{{ $slot['key'] }}">{{ $initials($signerNames->get($slot['user_id'])) }}</span></span>@endforeach<span></span></div>
             <div class="financial-initial-caption">Initial of BAC Member If<br>document is included</div>
             @foreach ($requirements as $index => $requirement)
                 <div class="financial-requirement" data-requirement-row>
@@ -160,11 +165,10 @@
                     row.querySelector('[data-cb-recipient-user-id]').value = select.value;
                     row.querySelector('[data-cb-signatory-name]').textContent = name.value.trim();
                     const parts = name.value.trim().split(/\s+/);
-                    document.querySelector(`[data-financial-printed-name="${row.dataset.financialReviewer}"]`).textContent = present.checked && parts.length ? `${parts[0].charAt(0)}. ${parts.at(-1)}`.toUpperCase() : '';
+                    document.querySelector(`[data-financial-printed-name="${row.dataset.financialReviewer}"]`).textContent = present.checked && name.value.trim() ? `${parts[0].charAt(0)}. ${parts.at(-1)}`.toUpperCase() : '';
                     if (!present.checked) document.querySelectorAll(`[data-initial-slot="${row.dataset.financialReviewer}"]`).forEach((cell) => cell.textContent = '');
                 };
-                select.addEventListener('change', () => { name.value = select.selectedOptions[0]?.dataset.name || name.value; sync(); });
-                name.addEventListener('input', sync);
+                select.addEventListener('change', () => { name.value = select.selectedOptions[0]?.dataset.name || ''; sync(); });
                 present.addEventListener('change', sync);
                 sync();
             });

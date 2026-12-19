@@ -126,7 +126,7 @@ class SignatureRequestService
                 'office_names' => $signerData['office_names'] ?? null,
                 'role_code' => $signerData['role_code'] ?? null,
                 'role_name' => $signerData['role_name'] ?? null,
-                'printed_name' => $signerData['printed_name'] ?? null,
+                'printed_name' => $recipient?->documentSignerName(),
                 'designation' => $signerData['designation'] ?? null,
                 'signer_position' => $signerData['signer_position'] ?? null,
                 'ppmp_signature_workflow' => $signerData['ppmp_signature_workflow'] ?? null,

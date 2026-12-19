@@ -86,7 +86,7 @@ class CompetitiveBiddingTransmittalController extends Controller
         $data = [
             ...$validated,
             'reference_number' => $record->reference_number,
-            'mayor_name' => $mayor->name,
+            'mayor_name' => $mayor->documentSignerName(),
             'attachments' => $ready->map(fn (array $entry) => [
                 'name' => $entry['name'],
                 'supplier_name' => $entry['supplier_name'],
@@ -102,7 +102,7 @@ class CompetitiveBiddingTransmittalController extends Controller
                 'signatories' => [[
                     'slot' => 'mayor',
                     'label' => 'Municipal Mayor / HOPE',
-                    'name' => $mayor->name,
+                    'name' => $mayor->documentSignerName(),
                     'recipient_user_id' => $mayor->id,
                     'recipient_account' => $mayor->user_id,
                 ]],
@@ -127,7 +127,7 @@ class CompetitiveBiddingTransmittalController extends Controller
                 'requested_to_office_id' => $mayor->office_id,
                 'status' => SignatureRequest::STATUS_PENDING,
                 'metadata' => [
-                    'printed_name' => $mayor->name,
+                    'printed_name' => $mayor->documentSignerName(),
                     'display_role_label' => 'Municipal Mayor / Head of the Procuring Entity',
                     'template_key' => CompetitiveBiddingTransmittalService::TEMPLATE_KEY,
                 ],

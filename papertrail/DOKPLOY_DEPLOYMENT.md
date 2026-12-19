@@ -239,6 +239,16 @@ For local development, set `QUEUE_CONNECTION=database`, run `php artisan migrate
 php artisan queue:work database --queue=mail --sleep=2 --tries=3 --timeout=60
 ```
 
+## Bidder post-qualification notices
+
+To show the Competitive Bidding menu to its assigned staff, set `PAPERTRAIL_COMPETITIVE_BIDDING_NAVIGATION=true` in the app environment.
+
+Apply the `2026_12_19_000001_add_bidder_decision_notices` migration and run the existing `mail` queue worker. In Competitive Bidding → Supporting Documents, the authorized Secretariat user records the BAC decision in the bidder's file. Changing the decision to **Qualified** or **Disqualified** queues a separate notice for each available contact. Each message contains only that bidder's outcome and the procurement reference. Internal remarks stay in PaperTrail.
+
+Email uses the configured outgoing mail service and `PAPERTRAIL_EMAIL_NOTIFICATIONS`. For Philippine SMS, set `SEMAPHORE_API_KEY` and optionally `SEMAPHORE_SENDER_NAME` to an active registered sender. The account needs SMS credits. Apply the environment settings to both the app and the mail worker and restart them after changing cached configuration. [Semaphore messaging setup](https://semaphore.co/docs)
+
+The bidder's file shows the email and SMS results separately. **Accepted by service** records the provider handoff. Read receipt and handset delivery are separate events. After correcting a contact or restoring a service, staff can retry an outstanding notice. For **Delivery unconfirmed**, check the provider's history first because the message may already have been accepted. Decisions recorded before this feature can be sent once through **Send recorded decision**.
+
 ## Adminer Login
 
 Use these values in Adminer:

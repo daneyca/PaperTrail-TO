@@ -5,7 +5,7 @@
 @section('content')
     <section class="resolution-page-toolbar no-print">
         <div>
-            <strong>{{ $resolution->resolution_number ? 'BAC Resolution No. '.$resolution->resolution_number : 'BAC Resolution Draft' }}</strong>
+            <strong>{{ $resolution->resolution_number ? 'BAC Resolution No. '.$resolution->resolution_number : 'BAC Resolution' }}</strong>
             <span>Tracking Number {{ $resolution->document_reference_number ?? 'Pending' }} &middot; {{ str($resolution->status)->replace('_', ' ')->title() }}</span>
         </div>
         <a href="{{ route('bac-secretariat.resolutions.index') }}">Back</a>
@@ -15,7 +15,7 @@
         <x-ai.completeness-check-button
             document-type="bac_resolution"
             :document-id="$resolution->id"
-            :tracking-number="$resolution->resolution_number"
+            :tracking-number="$resolution->document_reference_number"
         />
         <a href="{{ route('bac-secretariat.resolutions.print', $resolution) }}" target="_blank">Print</a>
         @if ($resolution->canSubmit())

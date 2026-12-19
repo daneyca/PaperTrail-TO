@@ -667,11 +667,11 @@ SUMMARY;
         return match ($documentTypeHint) {
             'pr', 'purchase_request' => "I can help track your Purchase Request. Please provide its tracking number or official PR number.\n\nTracking example:\nPT-PR-{$year}-0005",
             'po', 'purchase_order' => "I can help track your Purchase Order. Please provide its tracking number or official PO number.\n\nTracking example:\nPT-PO-{$year}-0005",
-            'bac_resolution', 'resolution' => "I can help track your BAC Resolution. Please provide its tracking number or official resolution number.\n\nTracking example:\nPT-BAC-{$year}-0005",
+            'bac_resolution', 'resolution' => "I can help track your BAC Resolution. Please provide its tracking number.\n\nTracking example:\nPT-BAC-{$year}-0005",
             'ppmp' => "I can help track your PPMP. Please provide its tracking number.\n\nExample:\nPT-PPMP-{$year}-0005",
             'app', 'annual_procurement_plan' => "I can help track your APP. Please provide its tracking number or official APP number.\n\nTracking example:\nPT-APP-{$year}-0005",
             'rfq' => "I can help track your RFQ. Please provide its tracking number or official RFQ number.\n\nTracking example:\nPT-RFQ-{$year}-0005",
-            'abstract', 'abstract_quotation' => "I can help track your Abstract. Please provide its tracking number or official Abstract number.\n\nTracking example:\nPT-AOQ-{$year}-0005",
+            'abstract', 'abstract_quotation' => "I can help track your Abstract. Please provide its tracking number.\n\nTracking example:\nPT-AOQ-{$year}-0005",
             'inspection', 'inspection_acceptance' => "I can help track your Inspection and Acceptance report. Please provide its tracking number.\n\nExample:\nPT-IA-{$year}-0005",
             default => "I can help track your procurement document. Please provide its tracking number or official document number.\n\nTracking examples:\nPT-PR-{$year}-0005\nPT-PO-{$year}-0005\nPT-BAC-{$year}-0005",
         };

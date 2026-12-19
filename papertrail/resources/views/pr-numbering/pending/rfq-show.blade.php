@@ -30,8 +30,7 @@
                     @method('PATCH')
                     <div class="pr-numbering-card-heading"><p class="eyebrow">Assign Details</p><h3>Official RFQ Information</h3></div>
                     <div class="pr-numbering-field-grid">
-                        <div class="pr-numbering-field"><label for="rfq_number">Quotation Number</label><input id="rfq_number" name="rfq_number" type="text" value="{{ old('rfq_number', $rfq->rfq_number) }}" placeholder="Enter quotation number" required>@error('rfq_number')<span class="field-error">{{ $message }}</span>@enderror</div>
-                        <div class="pr-numbering-field"><label for="rfq_date">RFQ Date</label><input id="rfq_date" name="rfq_date" type="date" value="{{ old('rfq_date', $rfq->rfq_date?->format('Y-m-d')) }}" required>@error('rfq_date')<span class="field-error">{{ $message }}</span>@enderror</div>
+                        @include('pr-numbering.pending.official-fields', ['record' => $rfq])
                         <div class="pr-numbering-field is-wide"><label for="assign-remarks">Remarks</label><textarea id="assign-remarks" name="remarks" rows="3">{{ old('remarks') }}</textarea></div>
                     </div>
                     <button type="submit" class="dashboard-action">Assign and Return to Office</button>
@@ -50,3 +49,7 @@
 
     @include('head-office.rfqs.partials.rfq-excel-form', ['rfq' => $rfq, 'sourceDocument' => $rfq->sourcePrDocument, 'sourceResolution' => $rfq->sourceBacResolution, 'mode' => 'show'])
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/official-pr-number.js') }}?v={{ filemtime(public_path('js/official-pr-number.js')) }}" defer></script>
+@endpush

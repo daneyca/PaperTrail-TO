@@ -8,6 +8,7 @@ use App\Models\ProcurementDocument;
 use App\Models\Rfq;
 use App\Models\RfqItem;
 use App\Services\AuditLogger;
+use App\Services\OfficialDocumentNumberService;
 use App\Services\DocumentDraftService;
 use App\Services\SvpChainService;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class RfqController extends Controller
@@ -77,9 +77,12 @@ class RfqController extends Controller
                 'submitted_at' => $isSubmitting ? now() : null,
             ]);
 
+            if ($isSubmitting) {
+                app(OfficialDocumentNumberService::class)->issue($rfq, $rfq->rfq_date);
+            }
             $this->syncItems($rfq, $validated['items'] ?? []);
 
-            AuditLogger::log('RFQ', $isSubmitting ? 'RFQ Submitted' : 'RFQ Draft Created', $isSubmitting ? 'BAC Secretariat submitted an RFQ.' : 'BAC Secretariat created an RFQ draft.', $rfq);
+            AuditLogger::log('RFQ', $isSubmitting ? 'RFQ Submitted' : 'RFQ Draft Created', $isSubmitting ? 'BAC Secretariat submitted an RFQ.' : 'BAC Secretariat created an RFQ draft.', $rfq, null, $rfq->only(['rfq_number', 'rfq_date', 'status']));
 
             app(SvpChainService::class)->linkRfq($rfq->refresh(), $request->user(), $isSubmitting ? 'RFQ submitted' : 'RFQ draft created');
         });
@@ -122,11 +125,14 @@ class RfqController extends Controller
 
         $isSubmitting = $request->input('save_action') === 'submit';
         $validated = $this->validatedRfq($request, $isSubmitting, $rfq);
+        if (filled($rfq->rfq_number) && $rfq->rfq_date) {
+            $validated['rfq_date'] = $rfq->rfq_date->toDateString();
+        }
         $sourceResolution = $this->selectedResolution($validated['source_bac_resolution_id'] ?? null) ?: $rfq->sourceBacResolution;
         $sourceDocument = $sourceResolution?->sourcePrDocument ?: ($this->selectedPr($validated['source_pr_document_id'] ?? null) ?: $rfq->sourcePrDocument);
 
         DB::transaction(function () use ($request, $validated, $rfq, $sourceDocument, $sourceResolution, $isSubmitting) {
-            $oldValues = $rfq->only(['rfq_number', 'status', 'abc_amount']);
+            $oldValues = $rfq->only(['rfq_number', 'rfq_date', 'status', 'abc_amount']);
 
             $rfq->update([
                 ...$this->payload($validated, $sourceDocument, $sourceResolution),
@@ -135,9 +141,12 @@ class RfqController extends Controller
                 'submitted_at' => $isSubmitting ? now() : $rfq->submitted_at,
             ]);
 
+            if ($isSubmitting) {
+                app(OfficialDocumentNumberService::class)->issue($rfq, $rfq->rfq_date);
+            }
             $this->syncItems($rfq, $validated['items'] ?? []);
 
-            AuditLogger::log('RFQ', $isSubmitting ? 'RFQ Submitted' : 'RFQ Updated', $isSubmitting ? 'BAC Secretariat submitted an RFQ.' : 'BAC Secretariat updated an RFQ.', $rfq, $oldValues, $rfq->only(['rfq_number', 'status', 'abc_amount']));
+            AuditLogger::log('RFQ', $isSubmitting ? 'RFQ Submitted' : 'RFQ Updated', $isSubmitting ? 'BAC Secretariat submitted an RFQ.' : 'BAC Secretariat updated an RFQ.', $rfq, $oldValues, $rfq->only(['rfq_number', 'rfq_date', 'status', 'abc_amount']));
 
             app(SvpChainService::class)->linkRfq($rfq->refresh(), $request->user(), $isSubmitting ? 'RFQ submitted' : 'RFQ updated');
         });
@@ -157,16 +166,23 @@ class RfqController extends Controller
             return back()->with('error', 'RFQ content is empty. Please complete the document before submitting.');
         }
 
-        $oldStatus = $rfq->status;
-        $rfq->update([
-            'status' => Rfq::STATUS_SUBMITTED,
-            'submitted_by_user_id' => $request->user()->id,
-            'submitted_at' => now(),
-        ]);
+        DB::transaction(function () use ($rfq, $request) {
+            $rfq = Rfq::whereKey($rfq->id)->lockForUpdate()->firstOrFail();
+            if (! $rfq->canSubmit()) {
+                return;
+            }
+            app(OfficialDocumentNumberService::class)->issue($rfq, $rfq->rfq_date);
+            $oldStatus = $rfq->status;
+            $rfq->update([
+                'status' => Rfq::STATUS_SUBMITTED,
+                'submitted_by_user_id' => $request->user()->id,
+                'submitted_at' => now(),
+            ]);
 
-        AuditLogger::log('RFQ', 'RFQ Submitted', 'BAC Secretariat submitted an RFQ.', $rfq, ['status' => $oldStatus], ['status' => Rfq::STATUS_SUBMITTED]);
+            AuditLogger::log('RFQ', 'RFQ Submitted', 'BAC Secretariat submitted an RFQ.', $rfq, ['status' => $oldStatus], ['status' => Rfq::STATUS_SUBMITTED]);
 
-        app(SvpChainService::class)->linkRfq($rfq->refresh(), $request->user(), 'RFQ submitted');
+            app(SvpChainService::class)->linkRfq($rfq->refresh(), $request->user(), 'RFQ submitted');
+        });
 
         return back()->with('status', 'RFQ submitted.');
     }
@@ -215,11 +231,10 @@ class RfqController extends Controller
         return Validator::make($request->all(), [
             'source_pr_document_id' => ['nullable', 'exists:procurement_documents,id'],
             'source_bac_resolution_id' => ['nullable', 'exists:bac_resolutions,id'],
-            'rfq_number' => [$submitting ? 'required' : 'nullable', 'string', 'max:255', Rule::unique('rfqs', 'rfq_number')->ignore($rfq?->id)],
-            'rfq_date' => [$submitting ? 'required' : 'nullable', 'date'],
+            'rfq_date' => [$submitting ? 'required' : 'nullable', 'date_format:Y-m-d'],
             'supplier_name' => ['nullable', 'string', 'max:255'],
             'supplier_address' => ['nullable', 'string'],
-            'procurement_officer_name' => ['nullable', 'string', 'max:255'],
+            'procurement_officer_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'procurement_officer_designation' => ['nullable', 'string', 'max:255'],
             'abc_amount' => ['nullable', 'numeric', 'min:0'],
             'purpose' => ['nullable', 'string'],
@@ -241,12 +256,10 @@ class RfqController extends Controller
         return [
             'source_pr_document_id' => $sourceDocument?->id,
             'source_bac_resolution_id' => $sourceResolution?->id,
-            'rfq_number' => $validated['rfq_number'] ?? null,
             'rfq_date' => $validated['rfq_date'] ?? null,
             'supplier_name' => $validated['supplier_name'] ?? null,
             'supplier_address' => $validated['supplier_address'] ?? null,
-            'procurement_officer_name' => $validated['procurement_officer_name'] ?? null,
-            'procurement_officer_designation' => $validated['procurement_officer_designation'] ?? null,
+            ...app(\App\Services\RfqSupplierWorkflowService::class)->officerFields($validated['procurement_officer_user_id'] ?? null),
             'abc_amount' => filled($validated['abc_amount'] ?? null) ? $this->money($validated['abc_amount']) : null,
             'purpose' => $validated['purpose'] ?? null,
             'delivery_period' => $validated['delivery_period'] ?? null,

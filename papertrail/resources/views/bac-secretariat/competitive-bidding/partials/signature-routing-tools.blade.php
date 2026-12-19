@@ -253,7 +253,7 @@
 </dialog>
 
 <script>
-    (() => {
+    document.addEventListener('DOMContentLoaded', () => {
         const form = document.querySelector('[data-cb-routing-form="{{ $templateKey }}"]');
 
         if (!form) {
@@ -275,17 +275,43 @@
                 const wrapper = select.closest('[data-cb-signatory]') || select.parentElement;
                 const printRole = wrapper?.querySelector('[data-cb-signatory-role-print]');
 
+                const picker = wrapper?.querySelector('[data-cb-person-picker]');
+                if (picker) {
+                    const person = picker.querySelector('select');
+                    const options = Array.from(person.querySelectorAll('option[data-role]'));
+                    const eligible = options.filter((option) => option.dataset.role === select.value);
+                    options.forEach((option) => {
+                        option.hidden = option.disabled = option.dataset.role !== select.value;
+                    });
+                    if (person.dataset.role !== select.value) {
+                        const usual = eligible.find((option) => option.hasAttribute('data-usual'));
+                        person.selectedIndex = usual ? usual.index : 0;
+                        person.dataset.role = select.value;
+                    }
+                    picker.hidden = eligible.length === 1 && !!person.value;
+                    const name = wrapper.querySelector('[data-cb-signatory-name]');
+                    if (name) name.textContent = person.selectedOptions[0]?.dataset.name || '';
+                }
                 if (printRole) {
                     printRole.textContent = select.selectedOptions[0]?.textContent?.trim() || '';
                 }
             };
 
             select.addEventListener('change', sync);
+            select.closest('[data-cb-signatory]')?.querySelector('[data-cb-person-picker] select')?.addEventListener('change', sync);
             sync();
         });
 
         form.addEventListener('submit', (event) => {
             const documentNode = document.querySelector('[data-competitive-document]');
+            const missingPerson = Array.from(document.querySelectorAll('[data-cb-person-picker] select')).find((person) => !person.value);
+            if (missingPerson) {
+                event.preventDefault();
+                dialog?.close();
+                missingPerson.focus();
+                window.alert('Choose a signer account for each internal role.');
+                return;
+            }
             const signatories = Array.from(document.querySelectorAll('[data-cb-signatory]'))
                 .filter((node) => node.closest('[data-cb-signatory-entry]')?.querySelector('[data-cb-participating]')?.checked !== false)
                 .map((node, index) => {
@@ -305,7 +331,7 @@
                         supplier_name: textOf(supplierNode),
                     };
                 })
-                .filter((signatory) => signatory.role_key && (signatory.name || signatory.supplier_name));
+                .filter((signatory) => signatory.role_key && (signatory.name || signatory.recipient_user_id || signatory.supplier_name || signatory.slot === 'prepared_by'));
 
             if (!documentNode || signatories.length === 0) {
                 event.preventDefault();
@@ -336,6 +362,10 @@
                 node.style.display = 'block';
             });
 
+            clone.querySelectorAll('[data-cb-signatory]').forEach((slot) => {
+                const name = slot.querySelector('[data-cb-signatory-name]');
+                if (name) name.dataset.printedSignerSlot = slot.dataset.cbSlot;
+            });
             clone.querySelectorAll('[data-cb-signatory], [data-cb-signatory-name], [data-cb-supplier-name]').forEach((node) => {
                 Array.from(node.attributes).forEach((attribute) => {
                     if (attribute.name.startsWith('data-cb-')) {
@@ -351,5 +381,5 @@
             form.querySelector('[data-cb-signatories]').value = JSON.stringify(signatories);
             form.querySelector('[data-cb-document-html]').value = `${styles}\n${clone.outerHTML}`;
         });
-    })();
+    });
 </script>

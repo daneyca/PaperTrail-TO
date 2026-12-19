@@ -24,7 +24,7 @@ class AnnualInvestmentProgramSubmissionController extends Controller
         $signers = $aip->resolveSigners();
 
         foreach ($signers as $slot => $user) {
-            $data[$slot.'_name'] = trim($data[$slot.'_name'] ?? '') ?: $user->name;
+            $data[$slot.'_name'] = $user->documentSignerName() ?? '';
             $data[$slot.'_title'] = trim($data[$slot.'_title'] ?? '');
         }
 

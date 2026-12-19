@@ -39,7 +39,7 @@ class CompetitiveBiddingCertificationTest extends TestCase
             ->assertSee('name="chair_title"', false)
             ->assertSee('name="project"', false)
             ->assertSee('name="published_on"', false)
-            ->assertSee('placeholder="Enter name"', false);
+            ->assertSee('readonly placeholder="Name needed in signer profile"', false);
     }
 
     public function test_draft_survives_reload_and_rejects_stale_updates(): void

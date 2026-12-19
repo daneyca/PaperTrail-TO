@@ -35,6 +35,7 @@ class PurchaseOrder extends Model
         'source_abstract_id',
         'source_rfq_supplier_quotation_id',
         'po_number',
+        'official_fund_code',
         'document_reference_number',
         'document_type',
         'sequence_number',

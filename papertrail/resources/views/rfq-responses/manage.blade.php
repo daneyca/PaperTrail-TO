@@ -26,8 +26,8 @@
                     <form method="POST" action="{{ route('head-office.rfqs.request-officer', $rfq) }}" class="rfq-response-fields">
                         @csrf
                         <label>Procurement Officer<select name="procurement_officer_user_id" required><option value="">Select authorized signatory</option>
-                            @foreach (\App\Models\User::where('status', \App\Models\User::STATUS_ACTIVE)->whereNull('principal_user_id')->orderBy('name')->get()->reject(fn ($signer) => $signer->isOfficeDocumentPreparer()) as $signer)
-                                <option value="{{ $signer->id }}">{{ $signer->name }} · {{ $signer->user_id }}</option>
+                            @foreach ($responseWorkflow->officerChoices() as $signer)
+                                <option value="{{ $signer->id }}" @selected($signer->id === $rfq->procurement_officer_user_id)>{{ $signer->documentSignerName() ?: $signer->name }} · {{ $signer->user_id }}</option>
                             @endforeach
                         </select></label><div class="rfq-response-form-action"><button type="submit" class="dashboard-action">Request Electronic Signature</button></div>
                     </form>

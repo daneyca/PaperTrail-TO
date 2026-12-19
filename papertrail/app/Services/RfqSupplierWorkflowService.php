@@ -21,6 +21,22 @@ class RfqSupplierWorkflowService
             && ($user->canManageSvpDocuments() || $user->hasRole(User::ROLE_BAC_SECRETARIAT));
     }
 
+    public function officerChoices(): Collection
+    {
+        return User::where('status', User::STATUS_ACTIVE)->whereNull('principal_user_id')
+            ->orderBy('name')->get()->reject(fn (User $signer) => $signer->isOfficeDocumentPreparer());
+    }
+
+    public function officerFields(?int $id): array
+    {
+        $officer = $id ? $this->officerChoices()->firstWhere('id', $id) : null;
+        if ($id && ! $officer) {
+            throw ValidationException::withMessages(['procurement_officer_user_id' => 'Select an active signing account.']);
+        }
+        return ['procurement_officer_user_id' => $officer?->id, 'procurement_officer_name' => $officer?->documentSignerName(),
+            'procurement_officer_designation' => 'Procurement Officer'];
+    }
+
     public function officerSignature(Rfq $rfq): ?ElectronicSignature
     {
         return ElectronicSignature::forDocument('rfq', $rfq->id)->where('signatory_slot', 'procurement_officer')
@@ -73,7 +89,7 @@ class RfqSupplierWorkflowService
         }
         SignatureRequest::forDocument('rfq', $rfq->id)->whereIn('status', SignatureRequest::OPEN_STATUSES)->update(['status' => SignatureRequest::STATUS_CANCELLED]);
         $rfq->update(['supplier_response_enabled' => true, 'procurement_officer_user_id' => $signer->id,
-            'procurement_officer_name' => $signer->name]);
+            'procurement_officer_name' => $signer->documentSignerName(), 'procurement_officer_designation' => 'Procurement Officer']);
         return app(SignatureRequestService::class)->createOrUpdateRequest($rfq, 'rfq', [
             'slot' => 'procurement_officer', 'label' => 'Procurement Officer', 'user_id' => $signer->id,
             'account_code' => $signer->user_id, 'role_name' => 'Procurement Officer', 'required' => true,

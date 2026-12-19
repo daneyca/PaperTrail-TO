@@ -29,7 +29,7 @@ class CompetitiveBiddingAnnualProcurementPlanTest extends TestCase
             ->assertSee('size:A4 landscape', false)
             ->assertSee('class="cb-app-row-controls no-print"', false)
             ->assertSee('id="cb-app-add">Add Row</button>', false)
-            ->assertSee('name="prepared_name" value="" placeholder="Enter name"', false)
+            ->assertSee('readonly placeholder="Name needed in signer profile"', false)
             ->assertSee('BACSEC-002')->assertSee('BACCHAIR-001')->assertSee('MBO-001')->assertSee('MO-001');
     }
 

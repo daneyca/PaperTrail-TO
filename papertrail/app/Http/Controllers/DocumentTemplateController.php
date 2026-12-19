@@ -40,7 +40,7 @@ class DocumentTemplateController extends Controller
         $type = $this->normalizeDocumentType($documentType);
         abort_unless($type && $this->canDownload($request->user(), $type), 403);
 
-        if ($type === 'inspection_acceptance') {
+        if ($type === 'inspection_acceptance' || (in_array($type, ['abstract', 'bac_resolution', 'received_bac_resolution'], true) && $templates->exists($type))) {
             $templates->ensure($type, $request->user());
         }
 

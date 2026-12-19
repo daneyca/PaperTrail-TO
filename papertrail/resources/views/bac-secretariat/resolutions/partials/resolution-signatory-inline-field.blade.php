@@ -12,6 +12,11 @@
         ? old("{$oldPrefix}.designation", $details['designation'] ?? '')
         : '';
     $selectedAccount = old("{$oldPrefix}.account_code", $details['account_code'] ?? '');
+    if ($canEditSignatureFields ?? false) {
+        $currentDesignation = $currentDesignation ?: $defaultDesignation;
+        $currentName = $choices[$currentDesignation]['name'] ?? '';
+        $selectedAccount = $choices[$currentDesignation]['code'] ?? '';
+    }
     $lineClass = $lineClass ?? 'resolution-sign-line';
     $nameClass = $nameClass ?? 'resolution-sign-name';
     $designationClass = $designationClass ?? 'resolution-sign-title';
@@ -44,7 +49,7 @@
             class="{{ $nameClass }} resolution-sign-name-field"
             name="{{ $fieldPrefix }}[name]"
             value="{{ $currentName }}"
-            placeholder="Enter Name"
+            readonly placeholder="Name needed in signer profile"
             data-signer-name
             data-signatory-name
         >
@@ -57,7 +62,7 @@
         >
             <option value="" @selected($currentDesignation === '')>-- Select role --</option>
             @foreach ($roleOptions as $roleOption)
-                <option value="{{ $roleOption }}" @selected($normalizeDesignation($roleOption) === $normalizeDesignation($currentDesignation))>
+                <option value="{{ $roleOption }}" data-user-name="{{ $choices[$roleOption]['name'] ?? '' }}" data-account-code="{{ $choices[$roleOption]['code'] ?? '' }}" @selected($normalizeDesignation($roleOption) === $normalizeDesignation($currentDesignation))>
                     {{ $roleOption }}
                 </option>
             @endforeach

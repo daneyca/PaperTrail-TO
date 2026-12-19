@@ -94,7 +94,7 @@
             <select name="mayor_user_id" id="coa-mayor" required>
                 <option value="">Select account</option>
                 @foreach ($mayors as $mayor)
-                    <option value="{{ $mayor->id }}" data-name="{{ $mayor->name }}" @selected(old('mayor_user_id') == $mayor->id)>{{ $mayor->name }} ({{ $mayor->user_id }})</option>
+                    <option value="{{ $mayor->id }}" data-name="{{ $mayor->documentSignerName() }}" @selected(old('mayor_user_id', $mayors->count() === 1 ? $mayors->first()->id : null) == $mayor->id)>{{ $mayor->name }} ({{ $mayor->user_id }})</option>
                 @endforeach
             </select>
         </label>

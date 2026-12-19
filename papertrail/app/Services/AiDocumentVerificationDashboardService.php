@@ -45,8 +45,8 @@ class AiDocumentVerificationDashboardService
 
         return [
             'variant' => $variant,
-            'title' => 'AI Document Verification',
-            'description' => 'Upload and review scanned procurement files for OCR, metadata extraction, and completeness checking.',
+            'title' => 'Automated Document Validation',
+            'description' => 'Upload procurement files and review available text extraction and completeness results. OCR for scanned images is not available yet. Staff must confirm all findings; this tool does not approve or reject documents.',
             'stats' => $stats,
             'recentUploads' => $recentUploads,
             'documentRows' => $documentRows,
@@ -55,15 +55,15 @@ class AiDocumentVerificationDashboardService
                 ? $indexUrl . '#upload-document'
                 : null,
             'primaryActionLabel' => $this->primaryActionLabelFor($variant),
-            'secondaryActionLabel' => $variant === 'admin' ? 'View All Uploads' : 'View Pending Verification',
+            'secondaryActionLabel' => $variant === 'admin' ? 'View All Uploads' : 'View Pending Validation',
             'canUpload' => $this->canUpload($user),
             'canManageRules' => $user->isAdmin() && Route::has('admin.settings.ai-rules.index'),
             'rulesUrl' => $user->isAdmin() && Route::has('admin.settings.ai-rules.index')
                 ? route('admin.settings.ai-rules.index')
                 : null,
             'listTitle' => $variant === 'admin' || $variant === 'end_user'
-                ? 'Recent AI Document Uploads'
-                : ($variant === 'bac_secretariat' ? 'Documents Needing Verification' : 'Documents for Approval Review'),
+                ? 'Recent Validation Uploads'
+                : ($variant === 'bac_secretariat' ? 'Files Needing Validation Review' : 'Documents for Staff Review'),
         ];
     }
 
@@ -99,7 +99,7 @@ class AiDocumentVerificationDashboardService
             'canUpload' => $this->canUpload($user),
             'categories' => $this->categoryOptions(),
             'statusOptions' => [
-                'pending' => 'Pending AI Review',
+                'pending' => 'Pending Validation',
                 'processing' => 'Processing',
                 'completed' => 'Completed',
                 'failed' => 'Failed',
@@ -232,28 +232,28 @@ class AiDocumentVerificationDashboardService
     {
         $stats = match ($variant) {
             'admin' => [
-                ['label' => 'Total AI Uploads', 'value' => (string) (clone $base)->count(), 'accent' => 'navy', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all'])],
-                ['label' => 'Pending AI Review', 'value' => (string) $this->pendingCount($base), 'accent' => 'gold', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all', 'ai_status' => 'pending'])],
+                ['label' => 'Total Uploaded Documents', 'value' => (string) (clone $base)->count(), 'accent' => 'navy', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all'])],
+                ['label' => 'Pending Validation', 'value' => (string) $this->pendingCount($base), 'accent' => 'gold', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all', 'ai_status' => 'pending'])],
                 ['label' => 'Processing', 'value' => (string) $this->processingCount($base), 'accent' => 'blue', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all', 'ai_status' => 'processing'])],
                 ['label' => 'Completed', 'value' => (string) (clone $base)->where('ai_analysis_status', DocumentAttachment::AI_COMPLETED)->count(), 'accent' => 'green', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all', 'ai_status' => 'completed'])],
-                ['label' => 'Failed', 'value' => (string) $this->failedCount($base), 'accent' => 'red', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all', 'ai_status' => 'failed'])],
+                ['label' => 'Failed Processing', 'value' => (string) $this->failedCount($base), 'accent' => 'red', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all', 'ai_status' => 'failed'])],
                 ['label' => 'Confidential Uploads', 'value' => (string) (clone $base)->where('is_confidential', true)->count(), 'accent' => 'gray', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'all'])],
             ],
             'bac_secretariat' => [
-                ['label' => 'Incoming Files for AI Review', 'value' => (string) $this->pendingCount($base), 'accent' => 'gold', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned', 'ai_status' => 'pending'])],
-                ['label' => 'Pending AI Review', 'value' => (string) $this->pendingCount($base), 'accent' => 'navy', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned', 'ai_status' => 'pending'])],
-                ['label' => 'Recent BAC Verification Uploads', 'value' => (string) (clone $base)->whereDate('created_at', '>=', now()->subDays(7)->toDateString())->count(), 'accent' => 'blue', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned'])],
+                ['label' => 'Incoming Files for Validation', 'value' => (string) $this->pendingCount($base), 'accent' => 'gold', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned', 'ai_status' => 'pending'])],
+                ['label' => 'Pending Validation', 'value' => (string) $this->pendingCount($base), 'accent' => 'navy', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned', 'ai_status' => 'pending'])],
+                ['label' => 'Recent BAC Validation Uploads', 'value' => (string) (clone $base)->whereDate('created_at', '>=', now()->subDays(7)->toDateString())->count(), 'accent' => 'blue', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned'])],
             ],
             'approver' => [
-                ['label' => 'Pending Approvals with AI Review', 'value' => (string) $this->approverPendingDocumentCount($user), 'accent' => 'gold', 'href' => $this->routeUrl('approving-authority.pending.index')],
-                ['label' => 'Pending AI Verification', 'value' => (string) $this->pendingCount($base), 'accent' => 'navy', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned', 'ai_status' => 'pending'])],
-                ['label' => 'Completed AI Verification', 'value' => (string) (clone $base)->where('ai_analysis_status', DocumentAttachment::AI_COMPLETED)->count(), 'accent' => 'green', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned', 'ai_status' => 'completed'])],
+                ['label' => 'Pending Approvals for Staff Review', 'value' => (string) $this->approverPendingDocumentCount($user), 'accent' => 'gold', 'href' => $this->routeUrl('approving-authority.pending.index')],
+                ['label' => 'Pending Validation', 'value' => (string) $this->pendingCount($base), 'accent' => 'navy', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned', 'ai_status' => 'pending'])],
+                ['label' => 'Completed Validation Checks', 'value' => (string) (clone $base)->where('ai_analysis_status', DocumentAttachment::AI_COMPLETED)->count(), 'accent' => 'green', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'assigned', 'ai_status' => 'completed'])],
                 ['label' => 'Returned / Needs Correction', 'value' => (string) $this->approverReturnedDocumentCount($user), 'accent' => 'blue', 'href' => $this->routeUrl('approving-authority.returned.index')],
             ],
             default => [
-                ['label' => 'My Pending AI Review', 'value' => (string) $this->pendingCount($base), 'accent' => 'gold', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'mine', 'ai_status' => 'pending'])],
-                ['label' => 'My Completed Verifications', 'value' => (string) (clone $base)->where('ai_analysis_status', DocumentAttachment::AI_COMPLETED)->count(), 'accent' => 'green', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'mine', 'ai_status' => 'completed'])],
-                ['label' => 'My Failed Verifications', 'value' => (string) $this->failedCount($base), 'accent' => 'red', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'mine', 'ai_status' => 'failed'])],
+                ['label' => 'My Pending Validation', 'value' => (string) $this->pendingCount($base), 'accent' => 'gold', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'mine', 'ai_status' => 'pending'])],
+                ['label' => 'My Completed Validation Checks', 'value' => (string) (clone $base)->where('ai_analysis_status', DocumentAttachment::AI_COMPLETED)->count(), 'accent' => 'green', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'mine', 'ai_status' => 'completed'])],
+                ['label' => 'My Failed Validation Checks', 'value' => (string) $this->failedCount($base), 'accent' => 'red', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'mine', 'ai_status' => 'failed'])],
                 ['label' => 'Recent Uploads', 'value' => (string) (clone $base)->whereDate('created_at', '>=', now()->subDays(7)->toDateString())->count(), 'accent' => 'blue', 'href' => $this->routeUrl('ai-document-verification.index', ['scope' => 'mine'])],
             ],
         };
@@ -330,7 +330,7 @@ class AiDocumentVerificationDashboardService
                     'documentType' => 'APP',
                     'requestingOffice' => $app->office_name ?? $app->office?->name ?? 'BAC Secretariat',
                     'amount' => $this->money($app->total_estimated_budget),
-                    'aiStatus' => 'Pending AI Review',
+                    'aiStatus' => 'Pending Validation',
                     'aiStatusKey' => 'pending',
                     'currentStage' => 'Head of the Procuring Entity Review',
                     'submittedDate' => $app->submitted_at?->format('M d, Y') ?? $app->created_at?->format('M d, Y') ?? 'N/A',
@@ -590,7 +590,7 @@ class AiDocumentVerificationDashboardService
             DocumentAttachment::AI_FAILED, 'failed' => 'Failed',
             DocumentAttachment::AI_QUEUED, 'queued', 'processing' => 'Processing',
             DocumentAttachment::AI_SKIPPED, 'skipped' => 'Not yet processed',
-            default => 'Pending AI Review',
+            default => 'Pending Validation',
         };
     }
 

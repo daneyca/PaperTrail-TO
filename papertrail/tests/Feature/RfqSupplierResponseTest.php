@@ -8,7 +8,9 @@ use App\Models\PurchaseOrder;
 use App\Models\SupplierSignatureRequest;
 use App\Services\PurchaseOrderSupplierService;
 use App\Services\PurchaseOrderSignatureWorkflowService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -253,13 +255,123 @@ class RfqSupplierResponseTest extends TestCase
         $this->post(route('rfq-response.submit', $next->link_token), $this->payload())->assertGone();
     }
 
+    public function test_sql_injection_like_supplier_name_is_treated_as_literal_data(): void
+    {
+        $this->signOfficer();
+        $this->invite('Existing Supplier');
+
+        $injectionLikeName = "Unknown Supplier' OR '1'='1";
+        $this->actingAs($this->staff)
+            ->post(route('head-office.rfqs.quotations.invite', $this->rfq), [
+                'supplier_name' => $injectionLikeName,
+                'expires_on' => now('Asia/Manila')->addDays(7)->toDateString(),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('rfq_supplier_quotations', [
+            'rfq_id' => $this->rfq->id,
+            'supplier_name' => $injectionLikeName,
+        ]);
+        $this->assertSame(2, $this->rfq->supplierQuotations()->count());
+    }
+
+    public function test_quotation_id_from_another_rfq_cannot_be_used_to_read_or_change_a_quote(): void
+    {
+        $this->signOfficer();
+
+        $otherRfq = Rfq::create([
+            'rfq_number' => 'RFQ-DIGITAL-FOREIGN',
+            'rfq_date' => now()->toDateString(),
+            'status' => Rfq::STATUS_ISSUED,
+            'prepared_by_user_id' => $this->staff->id,
+            'submitted_by_user_id' => $this->staff->id,
+            'control_assigned_by_user_id' => $this->officer->id,
+            'control_assigned_at' => now(),
+            'supplier_response_enabled' => true,
+        ]);
+        $token = \Illuminate\Support\Str::random(64);
+        $foreignQuotation = $otherRfq->supplierQuotations()->create([
+            'quotation_uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'requested_by_user_id' => $this->staff->id,
+            'token_hash' => hash('sha256', $token),
+            'link_token' => $token,
+            'supplier_name' => 'Foreign Supplier',
+            'issued_snapshot' => ['items' => []],
+            'expires_at' => now()->addDays(7),
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($this->staff)
+            ->get(route('head-office.rfqs.quotations.show', [$this->rfq, $foreignQuotation]))
+            ->assertNotFound();
+        $this->patch(route('head-office.rfqs.quotations.review', [$this->rfq, $foreignQuotation]), ['decision' => 'verified'])
+            ->assertNotFound();
+        $this->patch(route('head-office.rfqs.quotations.cancel', [$this->rfq, $foreignQuotation]))
+            ->assertNotFound();
+
+        $this->assertSame('pending', $foreignQuotation->fresh()->status);
+    }
+
+    public function test_supplier_name_and_private_link_lookups_use_bound_values(): void
+    {
+        $this->signOfficer();
+        $reads = collect();
+        DB::listen(static function (QueryExecuted $query) use ($reads): void {
+            if (str_starts_with(strtolower($query->sql), 'select') && str_contains($query->sql, 'rfq_supplier_quotations')) {
+                $reads->push($query);
+            }
+        });
+
+        $supplier = "O'Neill Test Supplies";
+        $quote = $this->invite($supplier);
+        auth()->logout();
+        $this->get(route('rfq-response.show', $quote->link_token))->assertOk()->assertSee($supplier);
+
+        foreach (['supplier_name' => mb_strtolower($supplier), 'token_hash' => $quote->token_hash] as $column => $value) {
+            $this->assertTrue($reads->contains(static fn (QueryExecuted $query) =>
+                str_contains($query->sql, $column) && str_contains($query->sql, '?')
+                && in_array($value, $query->bindings, true) && ! str_contains(strtolower($query->sql), $value)
+            ), "Expected the {$column} lookup to pass its value separately from the SQL.");
+        }
+    }
+
+    public function test_each_supplier_receipt_shows_only_its_own_submitted_prices_and_remarks(): void
+    {
+        $this->signOfficer();
+        $first = $this->invite('Test Supplier A');
+        $second = $this->invite('Test Supplier B');
+        auth()->logout();
+
+        $firstReceipt = route('rfq-response.show', $first->link_token);
+        $secondReceipt = route('rfq-response.show', $second->link_token);
+        $firstNote = 'Sample receipt A private note';
+        $secondNote = 'Sample receipt B private note';
+        $this->post(route('rfq-response.submit', $first->link_token), $this->payload('314.26') + ['supplier_remarks' => $firstNote])
+            ->assertSessionHasNoErrors()->assertRedirect($firstReceipt);
+        $this->post(route('rfq-response.submit', $second->link_token), $this->payload('846.72') + ['supplier_remarks' => $secondNote])
+            ->assertSessionHasNoErrors()->assertRedirect($secondReceipt);
+
+        $this->get($firstReceipt)->assertOk()
+            ->assertSee([$firstNote, '314.26'])->assertDontSee([$secondNote, '846.72']);
+        $this->get($secondReceipt)->assertOk()
+            ->assertSee([$secondNote, '846.72'])->assertDontSee([$firstNote, '314.26']);
+    }
+
     public function test_other_staff_cannot_manage_supplier_links_or_read_private_quotations(): void
     {
         $this->signOfficer(); $quote = $this->invite();
+        auth()->logout();
+        $privateNote = 'Submitted sample quotation for the assigned preparer';
+        $this->post(route('rfq-response.submit', $quote->link_token), $this->payload('731.40') + ['supplier_remarks' => $privateNote])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $detail = route('head-office.rfqs.quotations.show', [$this->rfq, $quote]);
+        $this->actingAs($this->staff)->get($detail)->assertOk()->assertSee([$privateNote, '731.40', '1,828.50']);
         $other = User::factory()->create(['user_id' => 'RFQ-UNASSIGNED', 'role' => User::ROLE_OFFICE_PREPARER,
             'role_id' => $this->staff->role_id, 'office_id' => $this->staff->office_id, 'status' => User::STATUS_ACTIVE, 'must_change_password' => false]);
-        $this->actingAs($other)->get(route('head-office.rfqs.show', $this->rfq))->assertOk()->assertDontSee($quote->link_token);
-        $this->get(route('head-office.rfqs.quotations.show', [$this->rfq, $quote]))->assertForbidden();
+        $this->actingAs($other)->get(route('head-office.rfqs.show', $this->rfq))->assertOk()
+            ->assertDontSee([$quote->link_token, $privateNote, '731.40', '1,828.50']);
+        $this->get($detail)->assertForbidden()->assertDontSee([$privateNote, '731.40', '1,828.50']);
         $this->post(route('head-office.rfqs.quotations.invite', $this->rfq), ['supplier_name' => 'Intruder'])->assertForbidden();
         $this->patch(route('head-office.rfqs.quotations.review', [$this->rfq, $quote]), ['decision' => 'verified'])->assertForbidden();
         $this->patch(route('head-office.rfqs.quotations.cancel', [$this->rfq, $quote]))->assertForbidden();

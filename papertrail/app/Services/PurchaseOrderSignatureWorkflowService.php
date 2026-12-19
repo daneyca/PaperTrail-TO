@@ -13,47 +13,38 @@ use RuntimeException;
 
 class PurchaseOrderSignatureWorkflowService
 {
+    public const SIGNERS = [
+        'authorized_official' => ['MO-001', 'authorized_official', 'Municipal Mayor'],
+        'municipal_accountant' => ['ACC-001', 'accountant', 'Municipal Accountant'],
+    ];
+
     public function __construct(private readonly SignatureRequestService $signatureRequests)
     {
     }
 
     public function submit(PurchaseOrder $purchaseOrder, User $requester): PurchaseOrder
     {
-        if ($purchaseOrder->status !== PurchaseOrder::STATUS_SUBMITTED
-            || blank($purchaseOrder->po_number)
-            || blank($purchaseOrder->po_date)) {
-            throw new RuntimeException('The Procurement Controller must assign the PO number and date first.');
-        }
-
         return DB::transaction(function () use ($purchaseOrder, $requester): PurchaseOrder {
-            $suppliers = app(PurchaseOrderSupplierService::class);
-            $quote = $suppliers->quotation($purchaseOrder->sourceAbstract, $purchaseOrder->supplier_name);
-            if ($purchaseOrder->source_rfq_supplier_quotation_id && $quote?->id !== $purchaseOrder->source_rfq_supplier_quotation_id) {
-                throw new RuntimeException('The linked supplier quotation is no longer verified. Review the PO supplier before requesting signatures.');
+            $purchaseOrder = PurchaseOrder::whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
+            $readiness = app(ProcurementReadinessService::class);
+            if ($messages = $readiness->missingMessages($readiness->purchaseOrderRouting($purchaseOrder))) {
+                throw new RuntimeException(implode(' ', $messages));
             }
+            $suppliers = app(PurchaseOrderSupplierService::class);
             $suppliers->fillMissing($purchaseOrder);
-            $purchaseOrder->save();
+            $purchaseOrder->forceFill(\App\Support\AssignedDocumentSigners::fields(self::SIGNERS))->save();
             $requests = $this->signatureRequests->createRequestsForDocument(
                 $purchaseOrder,
                 'purchase_order',
-                [
-                    [
-                        'signatory_slot' => 'authorized_official',
-                        'signatory_label' => 'Authorized Official',
-                        'account_code' => 'MO-001',
-                        'designation' => 'Municipal Mayor',
-                        'is_required' => true,
-                        'signing_order' => 1,
-                    ],
-                    [
-                        'signatory_slot' => 'municipal_accountant',
-                        'signatory_label' => 'Municipal Accountant',
-                        'account_code' => 'ACC-001',
-                        'designation' => 'Municipal Accountant',
-                        'is_required' => true,
-                        'signing_order' => 1,
-                    ],
-                ],
+                collect(self::SIGNERS)->map(fn (array $signer, string $slot) => [
+                    'signatory_slot' => $slot,
+                    'signatory_label' => $slot === 'authorized_official' ? 'Authorized Official' : $signer[2],
+                    'account_code' => $signer[0],
+                    'designation' => $signer[2],
+                    'printed_name' => $purchaseOrder->{$signer[1].'_name'},
+                    'is_required' => true,
+                    'signing_order' => 1,
+                ])->values()->all(),
                 $requester
             );
 
@@ -118,11 +109,11 @@ class PurchaseOrderSignatureWorkflowService
     ): void {
         $attributes = match ($request->signatory_slot) {
             'authorized_official' => [
-                'authorized_official_name' => $signature->signer_name,
+                'authorized_official_name' => $signature->metadata['printed_name'] ?? ($signature->typed_signature_name ?: $signature->signer_name),
                 'authorized_official_designation' => $signature->signer_position ?: 'Municipal Mayor',
             ],
             'municipal_accountant' => [
-                'accountant_name' => $signature->signer_name,
+                'accountant_name' => $signature->metadata['printed_name'] ?? ($signature->typed_signature_name ?: $signature->signer_name),
                 'accountant_designation' => $signature->signer_position ?: 'Municipal Accountant',
             ],
             default => [],

@@ -28,7 +28,7 @@
         <x-navbar-filter-form :action="route('bac-chair.resolutions.index')" class="budget-filter-toolbar app-filter-toolbar">
             <div class="user-search">
                 <label for="resolution-search">Search</label>
-                <input id="resolution-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Resolution no., title, PR, office">
+                <input id="resolution-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Tracking number, title, PR, or office">
             </div>
 
             <div class="user-filter">
@@ -71,7 +71,7 @@
             <table class="user-management-table">
                 <thead>
                     <tr>
-                        <th>Resolution No.</th>
+                        <th>Tracking Number</th>
                         <th>Title</th>
                         <th>Source PR</th>
                         <th>Requesting Office</th>
@@ -85,7 +85,7 @@
                 <tbody>
                     @forelse ($resolutions as $resolution)
                         <tr>
-                            <td class="nowrap">{{ $resolution->resolution_number ?: 'Pending No.' }}</td>
+                            <td class="nowrap">{{ $resolution->document_reference_number ?? 'Pending' }}@if (filled($resolution->resolution_number))<small class="d-block">Resolution No. {{ $resolution->resolution_number }}</small>@endif</td>
                             <td>{{ str($resolution->title ?? 'Untitled BAC Resolution')->limit(85) }}</td>
                             <td class="nowrap">{{ $resolution->sourcePrDocument?->tracking_number ?? $resolution->pr_number ?? 'N/A' }}</td>
                             <td>{{ $resolution->requesting_office_name ?? $resolution->sourcePrDocument?->submittingOffice?->name ?? 'N/A' }}</td>

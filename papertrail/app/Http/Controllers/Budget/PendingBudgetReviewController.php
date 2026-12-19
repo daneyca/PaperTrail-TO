@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Budget;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountingReview;
 use App\Models\BudgetReview;
 use App\Models\DocumentRoutingHistory;
 use App\Models\Office;
@@ -10,6 +11,7 @@ use App\Models\ProcurementDocument;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\BudgetObligationService;
 use App\Services\SystemNotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -24,10 +26,7 @@ class PendingBudgetReviewController extends Controller
         AuditLogger::log('Budget Review', 'Pending Budget Review Page Viewed', 'Budget Officer viewed pending budget review queue.');
 
         $query = $this->baseBudgetQuery($request->user())
-            ->whereIn('status', [
-                ProcurementDocument::STATUS_PENDING_BUDGET_REVIEW,
-                ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW,
-            ])
+            ->where(fn (Builder $queue) => $queue->awaitingBudgetReview()->orWhere('status', ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW))
             ->with(['submittingOffice', 'submittedBy']);
 
         $this->applyFilters($query, $request);
@@ -41,7 +40,7 @@ class PendingBudgetReviewController extends Controller
         ]);
     }
 
-    public function show(Request $request, ProcurementDocument $document): View|RedirectResponse
+    public function show(Request $request, ProcurementDocument $document, BudgetObligationService $obligations): View|RedirectResponse
     {
         if (!$this->canAccess($request->user(), $document)) {
             AuditLogger::log('Budget Review', 'Unauthorized Access Attempt', 'Budget Officer attempted to access an unassigned document.', $document, null, null, 'warning');
@@ -52,6 +51,8 @@ class PendingBudgetReviewController extends Controller
         }
 
         AuditLogger::log('Budget Review', 'Budget Review Detail Viewed', 'Budget Officer viewed budget review details.', $document);
+
+        $latestBudgetReview = $document->budgetReviews()->latest('id')->first();
 
         return view('budget.pending-review.show', [
             'document' => $document->load([
@@ -65,19 +66,22 @@ class PendingBudgetReviewController extends Controller
                 'routingHistories.fromOffice',
                 'routingHistories.toOffice',
             ]),
-            'latestBudgetReview' => $document->budgetReviews()->latest()->first(),
+            'latestBudgetReview' => $latestBudgetReview,
+            'reviewVersion' => $obligations->reviewVersion($document, $latestBudgetReview),
+            'canStartReview' => ProcurementDocument::whereKey($document->id)->awaitingBudgetReview()->exists(),
         ]);
     }
 
     public function start(Request $request, ProcurementDocument $document): RedirectResponse
     {
-        if (!$this->canAccess($request->user(), $document) || $document->status !== ProcurementDocument::STATUS_PENDING_BUDGET_REVIEW) {
-            AuditLogger::log('Budget Review', 'Unauthorized Access Attempt', 'Invalid budget review start attempt.', $document, null, null, 'warning');
+        return DB::transaction(function () use ($request, $document): RedirectResponse {
+            $document = ProcurementDocument::lockForUpdate()->findOrFail($document->getKey());
+            if (!$this->baseBudgetQuery($request->user())->awaitingBudgetReview()->whereKey($document->id)->exists()) {
+                AuditLogger::log('Budget Review', 'Unauthorized Access Attempt', 'Invalid budget review start attempt.', $document, null, null, 'warning');
 
-            return back()->with('error', 'You are not authorized to review this document.');
-        }
+                return back()->with('error', 'You are not authorized to review this document.');
+            }
 
-        DB::transaction(function () use ($request, $document) {
             $oldStatus = $document->status;
 
             $document->update([
@@ -88,14 +92,12 @@ class PendingBudgetReviewController extends Controller
                 'budget_review_started_at' => now(),
             ]);
 
-            $document->budgetReviews()->updateOrCreate(
-                ['review_status' => BudgetReview::STATUS_UNDER_REVIEW],
-                [
-                    'reviewed_by_user_id' => $request->user()->id,
-                    'requested_amount' => $document->total_amount,
-                    'started_at' => now(),
-                ],
-            );
+            $document->budgetReviews()->create([
+                'review_status' => BudgetReview::STATUS_UNDER_REVIEW,
+                'reviewed_by_user_id' => $request->user()->id,
+                'requested_amount' => $document->total_amount,
+                'started_at' => now(),
+            ]);
 
             $this->recordRouting($document, $request->user(), 'Budget Review Started', $oldStatus, $document->status, 'Budget review started.');
             SystemNotificationService::notify(
@@ -107,25 +109,26 @@ class PendingBudgetReviewController extends Controller
                 $document,
             );
             AuditLogger::log('Budget Review', 'Budget Review Started', 'Budget review started.', $document, ['status' => $oldStatus], ['status' => $document->status]);
-        });
 
-        return back()->with('status', 'Review started successfully.');
+            return back()->with('status', 'Review started successfully.');
+        });
     }
 
     public function return(Request $request, ProcurementDocument $document): RedirectResponse
     {
-        if (!$this->canAccess($request->user(), $document)
-            || !in_array($document->status, [ProcurementDocument::STATUS_PENDING_BUDGET_REVIEW, ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW], true)) {
-            AuditLogger::log('Budget Review', 'Unauthorized Access Attempt', 'Invalid budget return attempt.', $document, null, null, 'warning');
+        return DB::transaction(function () use ($request, $document): RedirectResponse {
+            $document = ProcurementDocument::lockForUpdate()->findOrFail($document->getKey());
+            if (!$this->canAccess($request->user(), $document)
+                || !in_array($document->status, [ProcurementDocument::STATUS_PENDING_BUDGET_REVIEW, ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW], true)) {
+                AuditLogger::log('Budget Review', 'Unauthorized Access Attempt', 'Invalid budget return attempt.', $document, null, null, 'warning');
 
-            return back()->with('error', 'You are not authorized to review this document.');
-        }
+                return back()->with('error', 'You are not authorized to review this document.');
+            }
 
-        $validated = $request->validate([
-            'comments' => ['required', 'string', 'min:5'],
-        ]);
+            $validated = $request->validate([
+                'comments' => ['required', 'string', 'min:5'],
+            ]);
 
-        DB::transaction(function () use ($request, $document, $validated) {
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
 
@@ -160,54 +163,51 @@ class PendingBudgetReviewController extends Controller
                 $document,
             );
             AuditLogger::log('Budget Review', 'Document Returned by Budget Officer', 'Document returned to requesting office.', $document, ['status' => $oldStatus], ['status' => $document->status, 'comments' => $validated['comments']], 'warning');
-        });
 
-        return redirect()
-            ->route('budget.pending-review.index')
-            ->with('status', 'Document returned to requesting office.');
+            return redirect()
+                ->route('budget.pending-review.index')
+                ->with('status', 'Document returned to requesting office.');
+        });
     }
 
-    public function markAvailable(Request $request, ProcurementDocument $document): RedirectResponse
+    public function markAvailable(Request $request, ProcurementDocument $document, BudgetObligationService $obligations): RedirectResponse
     {
-        if (!$this->canAccess($request->user(), $document) || $document->status !== ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW) {
-            AuditLogger::log('Budget Review', 'Unauthorized Access Attempt', 'Invalid budget availability attempt.', $document, null, null, 'warning');
+        return DB::transaction(function () use ($request, $document, $obligations): RedirectResponse {
+            $document = ProcurementDocument::lockForUpdate()->findOrFail($document->getKey());
+            if (!$this->canAccess($request->user(), $document) || $document->status !== ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW) {
+                AuditLogger::log('Budget Review', 'Unauthorized Access Attempt', 'Invalid budget availability attempt.', $document, null, null, 'warning');
 
-            return back()->with('error', 'You are not authorized to review this document.');
-        }
+                return back()->with('error', 'You are not authorized to review this document.');
+            }
 
-        $validated = $request->validate([
-            'fund_source' => ['required', 'string', 'max:255'],
-            'available_amount' => ['required', 'numeric', 'gte:' . $document->total_amount],
-            'appropriation_code' => ['nullable', 'string', 'max:255'],
-            'responsibility_center' => ['nullable', 'string', 'max:255'],
-            'remarks' => ['nullable', 'string'],
-        ]);
+            $version = $obligations->reviewVersion($document, $document->budgetReviews()->latest('id')->first());
+            if ($request->input('review_version') !== $version) {
+                return back()->with('error', 'This budget review has changed. Reload the page and review the amount and funding details again.');
+            }
 
-        $accountingOffice = $this->accountingOffice();
-        $accountingUser = $this->accountingOfficer();
+            $validated = $request->validate([
+                'fund_source' => ['required', 'string', 'max:255'],
+                'available_amount' => ['required', 'numeric', 'gte:' . $document->total_amount],
+                'appropriation_code' => ['nullable', 'string', 'max:255'],
+                'responsibility_center' => ['nullable', 'string', 'max:255'],
+                'remarks' => ['nullable', 'string'],
+            ]);
 
-        if (!$accountingOffice && !$accountingUser) {
-            return back()->with('error', 'Accounting Office routing target is not configured.');
-        }
+            $accountingOffice = $this->accountingOffice();
+            $accountingUser = $this->accountingOfficer();
 
-        DB::transaction(function () use ($request, $document, $validated, $accountingOffice, $accountingUser) {
+            if (!$accountingOffice && !$accountingUser) {
+                return back()->with('error', 'Accounting Office routing target is not configured.');
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
-
-            $document->update([
-                'status' => ProcurementDocument::STATUS_PENDING_ACCOUNTING_REVIEW,
-                'budget_status' => BudgetReview::STATUS_BUDGET_AVAILABLE,
-                'stage' => ProcurementDocument::STAGE_ACCOUNTING_REVIEW,
-                'current_office_id' => $accountingOffice?->id ?? $accountingUser?->office_id,
-                'assigned_to_user_id' => $accountingUser?->id,
-                'budget_reviewed_by_user_id' => $request->user()->id,
-                'budget_reviewed_at' => now(),
-                'budget_remarks' => $validated['remarks'] ?? null,
-            ]);
 
             $document->budgetReviews()->create([
                 'reviewed_by_user_id' => $request->user()->id,
                 'review_status' => BudgetReview::STATUS_BUDGET_AVAILABLE,
+                'approved_by_login_id' => $request->user()->loginAccount()->id,
+                'approved_funding_details' => $obligations->fundingDetails($document),
                 'requested_amount' => $document->total_amount,
                 'available_amount' => $validated['available_amount'],
                 'fund_source' => $validated['fund_source'],
@@ -216,6 +216,18 @@ class PendingBudgetReviewController extends Controller
                 'remarks' => $validated['remarks'] ?? null,
                 'started_at' => $document->budget_review_started_at,
                 'completed_at' => now(),
+            ]);
+
+            $document->update([
+                'status' => ProcurementDocument::STATUS_PENDING_ACCOUNTING_REVIEW,
+                'budget_status' => BudgetReview::STATUS_BUDGET_AVAILABLE,
+                'accounting_status' => AccountingReview::STATUS_PENDING,
+                'stage' => ProcurementDocument::STAGE_ACCOUNTING_REVIEW,
+                'current_office_id' => $accountingOffice?->id ?? $accountingUser?->office_id,
+                'assigned_to_user_id' => $accountingUser?->id,
+                'budget_reviewed_by_user_id' => $request->user()->id,
+                'budget_reviewed_at' => now(),
+                'budget_remarks' => $validated['remarks'] ?? null,
             ]);
 
             $this->recordRouting($document, $request->user(), 'Budget Available / Forwarded to Accounting', $oldStatus, $document->status, $validated['remarks'] ?? 'Budget available.', $fromOffice, $document->current_office_id);
@@ -229,11 +241,11 @@ class PendingBudgetReviewController extends Controller
                 route('accounting.pending-review.show', $document),
             );
             AuditLogger::log('Budget Review', 'Budget Availability Marked', 'Budget availability marked and document forwarded to Accounting Office.', $document, ['status' => $oldStatus], ['status' => $document->status, 'fund_source' => $validated['fund_source']]);
-        });
 
-        return redirect()
-            ->route('budget.pending-review.index')
-            ->with('status', 'Budget availability marked and document forwarded to Accounting Office.');
+            return redirect()
+                ->route('budget.pending-review.index')
+                ->with('status', 'Budget approved. A different officer in Accounting must now approve the obligation.');
+        });
     }
 
     private function baseBudgetQuery(User $user): Builder
@@ -270,7 +282,7 @@ class PendingBudgetReviewController extends Controller
         $base = $this->baseBudgetQuery($user);
 
         return [
-            'pending' => (clone $base)->where('status', ProcurementDocument::STATUS_PENDING_BUDGET_REVIEW)->count(),
+            'pending' => (clone $base)->awaitingBudgetReview()->count(),
             'underReview' => (clone $base)->where('status', ProcurementDocument::STATUS_UNDER_BUDGET_REVIEW)->count(),
             'returned' => ProcurementDocument::query()->returnedByBudgetOfficer($user)->count(),
             'reviewed' => ProcurementDocument::query()->reviewedByBudgetOfficer($user)->count(),

@@ -65,7 +65,7 @@
     <table>
         <thead>
             <tr>
-                <th>Date / Time</th>
+                <th>Date / Time (PHT)</th>
                 <th>User</th>
                 <th>Role</th>
                 <th>Office</th>
@@ -80,7 +80,7 @@
         <tbody>
             @forelse ($logs as $log)
                 <tr>
-                    <td>{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
+                    <td>{{ $log->philippine_timestamp?->format('Y-m-d H:i:s') }}</td>
                     <td>{{ $log->user_identifier ?? 'Guest' }} {{ $log->user_name ? '- ' . $log->user_name : '' }}</td>
                     <td>{{ $log->role_name ?? $log->user_role ?? 'N/A' }}</td>
                     <td>{{ $log->office_name ?? $log->user_office ?? 'N/A' }}</td>

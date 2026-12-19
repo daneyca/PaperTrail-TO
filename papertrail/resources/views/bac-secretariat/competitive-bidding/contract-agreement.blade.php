@@ -365,7 +365,7 @@
             <div class="contract-agreement-body">
                 <p contenteditable="true">This Contract Agreement is entered into by and between:</p>
 
-                <p contenteditable="true">The LOCAL GOVERNMENT UNIT OF TOMAS OPPUS, Province of Southern Leyte, represented herein by the Local Chief Executive, HON. ROD IVAN CUARES PANO, Municipal Mayor, with office address at Municipal Hall, Tomas Oppus, Southern Leyte, hereinafter referred to as the "PROCURING ENTITY";</p>
+                <p contenteditable="true">The LOCAL GOVERNMENT UNIT OF TOMAS OPPUS, Province of Southern Leyte, represented herein by the Local Chief Executive, {{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('hope', 'approved_by', auth()->user())?->documentSignerName() }}, Municipal Mayor, with office address at Municipal Hall, Tomas Oppus, Southern Leyte, hereinafter referred to as the "PROCURING ENTITY";</p>
 
                 <p class="no-indent" contenteditable="true" style="text-align: center; font-weight: 700;">- and -</p>
 
@@ -420,8 +420,8 @@
                 <div class="contract-agreement-party">
                     <div class="contract-agreement-party-label" contenteditable="true">For the Procuring Entity:</div>
                     <div data-cb-signatory data-cb-slot="procuring_entity" data-cb-label="For the Procuring Entity">
-                        <strong contenteditable="true" data-cb-signatory-name>Hon. Rod Ivan Cuares Pano</strong>
-                        @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'hope'])
+                        <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('hope', 'procuring_entity', auth()->user())?->documentSignerName() }}</strong>
+                        @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'procuring_entity', 'selected' => 'hope'])
                     </div>
                     <span contenteditable="true">LGU Tomas Oppus, Southern Leyte</span>
                 </div>
@@ -442,12 +442,12 @@
                 <p contenteditable="true">Signed in the presence of:</p>
                 <div class="contract-agreement-witness-grid">
                     <div class="contract-agreement-witness" data-cb-signatory data-cb-slot="witness_1" data-cb-label="Witness">
-                        <strong contenteditable="true" data-cb-signatory-name>Edmar T. Tambis</strong>
-                        @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_chairperson'])
+                        <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_chairperson', 'witness_1', auth()->user())?->documentSignerName() }}</strong>
+                        @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'witness_1', 'selected' => 'bac_chairperson'])
                     </div>
                     <div class="contract-agreement-witness" data-cb-signatory data-cb-slot="witness_2" data-cb-label="Witness">
-                        <strong contenteditable="true" data-cb-signatory-name>Richie D. Salan</strong>
-                        @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'twg'])
+                        <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('twg', 'witness_2', auth()->user())?->documentSignerName() }}</strong>
+                        @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'witness_2', 'selected' => 'twg'])
                     </div>
                 </div>
             </div>
@@ -463,7 +463,7 @@
             <div class="contract-agreement-ack-lines">
                 <div class="contract-agreement-line">
                     <span contenteditable="true">Name</span>
-                    <span contenteditable="true">HON. ROD IVAN CUARES PANO</span>
+                    <span contenteditable="true">{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('hope', 'approved_by', auth()->user())?->documentSignerName() }}</span>
                     <span contenteditable="true">Valid ID/CTC No.</span>
                     <span contenteditable="true">14284284</span>
                 </div>

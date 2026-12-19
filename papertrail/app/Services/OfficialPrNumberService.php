@@ -23,7 +23,12 @@ class OfficialPrNumberService
 
     public function fundCode(ProcurementDocument $document): ?string
     {
-        $source = preg_replace('/[_-]+/', ' ', $this->fundSource($document));
+        return $this->fundCodeForSource($this->fundSource($document));
+    }
+
+    public function fundCodeForSource(string $source): ?string
+    {
+        $source = preg_replace('/[_-]+/', ' ', $source);
         $matches = [];
         foreach (self::FUND_PATTERNS as $code => $pattern) {
             if (preg_match($pattern, $source)) {

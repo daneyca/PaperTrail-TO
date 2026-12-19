@@ -23,7 +23,7 @@ class AiDocumentVerificationController extends Controller
     {
         $data = $this->dashboardService->indexData($request->user(), $request->query());
 
-        $this->audit('ai_verification_index_viewed', 'User opened the AI Document Verification repository.');
+        $this->audit('ai_verification_index_viewed', 'User opened the Automated Document Validation repository.');
 
         return view('ai-document-verification.index', $data);
     }
@@ -33,7 +33,7 @@ class AiDocumentVerificationController extends Controller
         $user = $request->user();
 
         if (! $this->dashboardService->canUpload($user)) {
-            $this->audit('unauthorized_ai_verification_upload_attempt', 'User attempted to upload an AI verification file without permission.', 'warning');
+            $this->audit('unauthorized_ai_verification_upload_attempt', 'User attempted to upload a validation file without permission.', 'warning');
             abort(403);
         }
 
@@ -80,7 +80,7 @@ class AiDocumentVerificationController extends Controller
             'status' => DocumentAttachment::STATUS_ACTIVE,
         ]);
 
-        $this->audit('ai_verification_upload_created', 'User uploaded a scanned file for future AI verification.', 'info', [
+        $this->audit('ai_verification_upload_created', 'User uploaded a procurement file for validation review.', 'info', [
             'attachment_id' => $attachment->id,
             'file_name' => $attachment->displayName(),
             'attachment_category' => $attachment->attachment_category,
@@ -91,7 +91,7 @@ class AiDocumentVerificationController extends Controller
 
         return redirect()
             ->route('ai-document-verification.index', ['scope' => $request->input('scope', 'mine')])
-            ->with('status', 'Document uploaded for AI verification. Status is Pending AI Review.');
+            ->with('status', 'File uploaded and saved for validation review.');
     }
 
     private function ocrStatusFor(?string $mimeType, string $extension): string
@@ -124,9 +124,9 @@ class AiDocumentVerificationController extends Controller
         ?DocumentAttachment $attachment = null,
     ): void {
         try {
-            AuditLogger::log('AI Document Verification', $action, $description, $attachment, null, null, $severity, $metadata);
+            AuditLogger::log('Automated Document Validation', $action, $description, $attachment, null, null, $severity, $metadata);
         } catch (Throwable $exception) {
-            Log::error('PaperTrail AI verification audit failed.', [
+            Log::error('PaperTrail document validation audit failed.', [
                 'action' => $action,
                 'message' => $exception->getMessage(),
             ]);

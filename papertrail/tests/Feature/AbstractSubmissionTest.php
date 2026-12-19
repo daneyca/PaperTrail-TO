@@ -21,13 +21,13 @@ class AbstractSubmissionTest extends TestCase
         [$staff, $rfq, $committee] = $this->source();
         $url = route('head-office.abstracts.create', ['source_rfq_id' => $rfq->id]);
         $payload = $this->payload($rfq, $committee);
-        $payload['abstract_number'] = '';
+        $payload['project_name'] = '';
 
         $this->actingAs($staff)->from($url)->post(route('head-office.abstracts.store'), $payload)
-            ->assertRedirect($url)->assertSessionHasErrors('abstract_number')
+            ->assertRedirect($url)->assertSessionHasErrors('project_name')
             ->assertSessionHasInput('committee_json', $payload['committee_json']);
         $this->get($url)->assertOk()->assertSee('Abstract was not submitted.')
-            ->assertSee('Enter the Abstract No. in the official form before submitting.')
+            ->assertSee('Enter the project name before submitting.')
             ->assertSee('Your entries have been kept.')
             ->assertSee('data-document-create-autoshow="true"', false)
             ->assertSee('Member Two Printed Name');
@@ -44,6 +44,8 @@ class AbstractSubmissionTest extends TestCase
         $abstract = AbstractQuotation::firstOrFail();
         $this->assertSame(AbstractQuotation::STATUS_SUBMITTED, $abstract->status);
         $this->assertNotNull($abstract->submitted_at);
+        $this->assertNull($abstract->abstract_number);
+        $this->assertStringStartsWith('PT-AOQ-', $abstract->document_reference_number);
         $this->assertEquals($committee, $abstract->committee_json);
         $this->assertDatabaseCount('signature_requests', 5);
         $this->get(route('head-office.abstracts.show', $abstract))->assertOk()
@@ -93,7 +95,7 @@ class AbstractSubmissionTest extends TestCase
             $people .= '<div class="abstract-committee-person"><span class="abstract-cell abstract-committee-name" data-committee-role="'.e($role).'">'.e($entry['name']).'</span></div>';
         }
         return [
-            'save_action' => 'submit', 'source_rfq_id' => $rfq->id, 'abstract_number' => 'AOQ-REGRESSION-001',
+            'save_action' => 'submit', 'source_rfq_id' => $rfq->id,
             'abstract_date' => '2026-11-09', 'project_name' => 'Office supplies',
             'document_html' => '<table id="abstractEditor"><tr><td>Office supplies</td></tr><tr><td><div class="abstract-committee-grid">'.$people.'</div></td></tr></table>',
             'document_text' => 'Office supplies', 'committee_json' => json_encode($committee),

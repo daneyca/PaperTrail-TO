@@ -42,13 +42,9 @@ class RfqSupplierResponseController extends Controller
         ]);
         DB::transaction(function () use ($request, $rfq, $data) {
             $locked = Rfq::whereKey($rfq->id)->lockForUpdate()->firstOrFail();
-            if (! $locked->isControlled() || ! $this->workflow->officerSignatureIsCurrent($locked)) {
-                throw ValidationException::withMessages(['supplier_name' => 'The controlled RFQ must have its current Procurement Officer signature before inviting suppliers.']);
-            }
+            $readiness = app(\App\Services\ProcurementReadinessService::class);
+            $readiness->assertReady($readiness->rfqInvitation($locked), 'supplier_name');
             $snapshot = $this->workflow->issuedSnapshot($locked);
-            if (empty($snapshot['items']) || collect($snapshot['items'])->contains(fn ($item) => ! filled($item['description']) || (float) $item['quantity'] <= 0 || (float) $item['quantity'] > 1000000)) {
-                throw ValidationException::withMessages(['supplier_name' => 'The issued RFQ must have complete descriptions and positive quantities before inviting suppliers.']);
-            }
             $name = trim($data['supplier_name']);
             if ($locked->supplierQuotations()->whereRaw('LOWER(supplier_name) = ?', [mb_strtolower($name)])
                 ->whereNotIn('status', ['rejected', 'cancelled'])->where(fn ($active) => $active->whereIn('status', ['submitted', 'verified'])->orWhere('expires_at', '>', now()))->exists()) {

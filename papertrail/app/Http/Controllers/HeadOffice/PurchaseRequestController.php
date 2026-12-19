@@ -36,60 +36,6 @@ class PurchaseRequestController extends Controller
 {
     private const CERTIFICATION_TEXT = 'Certified that the following items are in accordance with approved Procurement Plan.';
 
-    private const DEFAULT_PR_SIGNATORIES = [
-        'certification' => [
-            'signature' => '',
-            'printed_name' => 'MEAGAN C. MATUTES',
-            'designation' => '',
-            'date' => '',
-        ],
-        'budget' => [
-            'signature' => '',
-            'printed_name' => 'ENGR. AURELIO H. SUNGA, JR.',
-            'designation' => '',
-            'date' => '',
-        ],
-        'requested' => [
-            'signature' => '',
-            'printed_name' => '',
-            'designation' => '',
-            'date' => '',
-        ],
-        'approved' => [
-            'signature' => '',
-            'printed_name' => 'JESSICA MARIE G. ESCAÑO',
-            'designation' => '',
-            'date' => '',
-        ],
-    ];
-
-    private const BACSEC002_PR_SIGNATORIES = [
-        'certification' => [
-            'signature' => '',
-            'printed_name' => 'MEAGAN C. MATUTES',
-            'designation' => '',
-            'date' => '',
-        ],
-        'budget' => [
-            'signature' => '',
-            'printed_name' => 'MAVEL D. VISMANOS',
-            'designation' => '',
-            'date' => '',
-        ],
-        'requested' => [
-            'signature' => '',
-            'printed_name' => 'JOSEFINA M. ESCAÑO',
-            'designation' => '',
-            'date' => '',
-        ],
-        'approved' => [
-            'signature' => '',
-            'printed_name' => 'HON. ROD IVAN CUARES PANO',
-            'designation' => '',
-            'date' => '',
-        ],
-    ];
-
     private const MODIFIABLE_STATUSES = [
         ProcurementDocument::STATUS_PR_DRAFT,
         ProcurementDocument::STATUS_RETURNED_BY_PR_NUMBERING_STAFF,
@@ -146,7 +92,7 @@ class PurchaseRequestController extends Controller
 
         AuditLogger::log('Purchase Request Submission', 'PR Create Page Viewed', 'Head of Office opened the Submit Purchase Request form.');
 
-        $signatories = $this->defaultPrSignatories(null, $request->user(), $office);
+        $signatories = $this->normalizePrSignatories([], null, $user, $office);
         $appReferenceItems = $this->approvedAppReferenceItems($office, now()->year, $this->canSelectRequestingOffice($user));
         $selectedAppItemId = $this->createSelectedAppReferenceId($request);
         $selectedAppItem = $this->selectedApprovedAppItem($selectedAppItemId, $office);
@@ -162,6 +108,8 @@ class PurchaseRequestController extends Controller
         return view('head-office.pr.create', [
             'document' => new ProcurementDocument([
                 'document_type' => 'PR',
+                'submitting_office_id' => $office->id,
+                'submitted_by_user_id' => $user->id,
                 'fiscal_year' => now()->year,
                 'department_name' => $office->name,
                 'fund_cluster' => 'General Fund',
@@ -355,6 +303,8 @@ class PurchaseRequestController extends Controller
         $selectedAppItem = $this->selectedApprovedAppItem($request->old('app_item_id', $document->app_item_id), $office)
             ?: $document->appItem;
 
+        $document->pr_signatories = $this->normalizePrSignatories([], $document, $request->user(), $office);
+
         return view('head-office.pr.edit', [
             'document' => $document,
             'office' => $office,
@@ -517,11 +467,14 @@ class PurchaseRequestController extends Controller
             return back()->with('error', $error);
         }
 
-        if ($useBacsec002SignatoryRouting && ($error = $signatoryRouting->submissionError($document->pr_signatories ?: []))) {
+        $resolvedSignatories = $useSignatoryRouting
+            ? $this->normalizePrSignatories([], $document, $request->user(), $document->submittingOffice)
+            : [];
+        if ($useBacsec002SignatoryRouting && ($error = $signatoryRouting->submissionError($resolvedSignatories))) {
             return back()->with('error', $error);
         }
 
-        if ($useEndUserSignatoryRouting && ($error = $endUserSignatoryRouting->submissionError($document->pr_signatories ?: [], $document))) {
+        if ($useEndUserSignatoryRouting && ($error = $endUserSignatoryRouting->submissionError($resolvedSignatories, $document))) {
             return back()->with('error', $error);
         }
 
@@ -543,7 +496,10 @@ class PurchaseRequestController extends Controller
                 : 'Procurement Controller routing target is not configured.');
         }
 
-        DB::transaction(function () use ($request, $document, $target, $submitToBac, $useBacsec002SignatoryRouting, $useEndUserSignatoryRouting) {
+        DB::transaction(function () use ($request, $document, $target, $submitToBac, $useBacsec002SignatoryRouting, $useEndUserSignatoryRouting, $resolvedSignatories) {
+            if ($resolvedSignatories) {
+                $document->update(['pr_signatories' => $resolvedSignatories, 'requested_by_name' => $resolvedSignatories['requested']['printed_name'], 'approved_by_name' => $resolvedSignatories['approved']['printed_name']]);
+            }
             if ($submitToBac) {
                 $this->forwardPrReferenceToBacsec002($document->refresh(), $request->user(), $target['user']);
 
@@ -935,24 +891,16 @@ class PurchaseRequestController extends Controller
 
     private function defaultPrSignatories(?ProcurementDocument $document = null, ?User $user = null, ?Office $office = null): array
     {
-        $defaults = $this->canSelectRequestingOffice($user)
-            ? self::BACSEC002_PR_SIGNATORIES
-            : self::DEFAULT_PR_SIGNATORIES;
-        foreach ($defaults as &$signatory) {
-            $signatory['printed_name'] = '';
-        }
-        unset($signatory);
-        $officeName = $office?->name
-            ?: $user?->assignedOffice?->name
-            ?: $document?->submittingOffice?->name
-            ?: $document?->department_name
-            ?: $user?->office
-            ?: '';
-        $requestingName = trim((string) ($user?->name ?: $document?->submittedBy?->name ?: $officeName));
-
-        if (! $this->canSelectRequestingOffice($user)) {
-            $defaults['requested']['printed_name'] = '';
-            $defaults['requested']['designation'] = '';
+        $pilot = $this->canSelectRequestingOffice($user);
+        $roles = [
+            'certification' => 'BAC Secretariat',
+            'budget' => $pilot ? 'OIC - Municipal Budget Officer' : 'Municipal Budget Officer',
+            'requested' => $pilot ? 'Private Secretary' : 'Head of Office',
+            'approved' => 'Municipal Mayor',
+        ];
+        $defaults = [];
+        foreach ($roles as $key => $role) {
+            $defaults[$key] = ['signature' => '', 'printed_name' => '', 'designation' => $role, 'date' => ''];
         }
 
         if ($document?->requested_by_name) {
@@ -1003,26 +951,23 @@ class PurchaseRequestController extends Controller
     private function normalizePrSignatories(array $input = [], ?ProcurementDocument $document = null, ?User $user = null, ?Office $office = null): array
     {
         $defaults = $this->defaultPrSignatories($document, $user, $office);
+        $preview = $this->routingPreviewDocument($document, $user, $office);
+        $pilot = app(Bacsec002PrSignatoryRoutingService::class)->shouldUseForUser($user);
+        $routing = $pilot ? app(Bacsec002PrSignatoryRoutingService::class) : app(EndUserPrSignatoryRoutingService::class);
+        $usual = $this->defaultPrSignatories(null, $user, $office);
         $normalized = [];
 
         foreach ($defaults as $key => $default) {
-            $normalized[$key] = [];
-            $signatoryInput = $input[$key] ?? [];
-            $manualDesignationFlagPresent = array_key_exists('designation_manually_selected', $signatoryInput);
-            $designationWasManuallySelected = filter_var($signatoryInput['designation_manually_selected'] ?? false, FILTER_VALIDATE_BOOLEAN);
-
-            foreach (['signature', 'printed_name', 'designation', 'date'] as $field) {
-                $value = $input[$key][$field] ?? $default[$field] ?? '';
-                $normalized[$key][$field] = trim((string) $value);
-            }
-
-            if ($manualDesignationFlagPresent) {
-                $normalized[$key]['designation'] = $designationWasManuallySelected
-                    ? $normalized[$key]['designation']
-                    : '';
-                $normalized[$key]['designation_manually_selected'] = $designationWasManuallySelected
-                    && $normalized[$key]['designation'] !== '';
-            }
+            $entry = array_replace($default, $input[$key] ?? []);
+            $role = trim((string) ($entry['designation'] ?: $usual[$key]['designation']));
+            $signer = $pilot ? $routing->signerForDesignation($role) : $routing->signerForDesignation($role, $preview);
+            $normalized[$key] = [
+                'signature' => trim((string) ($entry['signature'] ?? '')),
+                'printed_name' => $signer?->documentSignerName() ?? '',
+                'designation' => $role,
+                'designation_manually_selected' => $role !== '',
+                'date' => trim((string) ($entry['date'] ?? '')),
+            ];
         }
 
         return $normalized;

@@ -34,6 +34,8 @@
         @endif
     </section>
 
+    <x-documents.requirements-panel :sections="app(\App\Services\ProcurementReadinessService::class)->purchaseOrderSections($po)" />
+
     @if ($supplierSignatureRequest)
         <section class="dashboard-widget widget-wide no-print">
             <div class="widget-heading">

@@ -11,6 +11,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\DocumentDraftService;
+use App\Services\OfficialDocumentNumberService;
 use App\Services\SystemNotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -49,7 +50,7 @@ class SupplementalAppController extends Controller
         $fiscalYear = $request->integer('fiscal_year') ?: now('Asia/Manila')->year;
         return view('bac-secretariat.supplemental-apps.create', [
             'supplementalApp' => new SupplementalApp([
-                'supplemental_app_number' => $this->nextSupplementalAppNumber($fiscalYear),
+                'supplemental_app_number' => app(OfficialDocumentNumberService::class)->supplementalAppNumber($fiscalYear),
                 'fiscal_year' => $fiscalYear,
                 'justification' => self::DEFAULT_JUSTIFICATION,
             ]),
@@ -74,7 +75,7 @@ class SupplementalAppController extends Controller
 
         return view('bac-secretariat.supplemental-apps.create', [
             'supplementalApp' => new SupplementalApp([
-                'supplemental_app_number' => $this->nextSupplementalAppNumber((int) $document->fiscal_year),
+                'supplemental_app_number' => app(OfficialDocumentNumberService::class)->supplementalAppNumber((int) $document->fiscal_year),
                 'fiscal_year' => $document->fiscal_year,
                 'source_pr_document_id' => $document->id,
                 'requesting_office_id' => $document->submitting_office_id,
@@ -105,7 +106,7 @@ class SupplementalAppController extends Controller
 
             $supplementalApp = SupplementalApp::create([
                 ...$validated,
-                'supplemental_app_number' => $validated['supplemental_app_number'] ?: $this->nextSupplementalAppNumber((int) ($validated['fiscal_year'] ?: now()->year)),
+                'supplemental_app_number' => app(OfficialDocumentNumberService::class)->supplementalAppNumber((int) ($validated['fiscal_year'] ?? now()->year), true),
                 'source_pr_document_id' => $sourceDocument?->id,
                 'requesting_office_id' => $validated['requesting_office_id'] ?? $sourceDocument?->submitting_office_id,
                 'requesting_office_name' => ($validated['requesting_office_name'] ?? null) ?: $sourceDocument?->submittingOffice?->name,
@@ -176,7 +177,7 @@ class SupplementalAppController extends Controller
                 ->with('error', 'Only draft or created Supplemental APP records can be edited.');
         }
 
-        $validated = $this->validatedPayload($request, $supplementalApp);
+        $validated = $this->validatedPayload($request);
         $items = $this->validatedItems($request);
         $sourceDocument = $this->sourcePrFromPayload($request, $validated);
 
@@ -295,15 +296,9 @@ class SupplementalAppController extends Controller
         $query->when($request->filled('date_to'), fn (Builder $builder) => $builder->whereDate('updated_at', '<=', $request->date('date_to')));
     }
 
-    private function validatedPayload(Request $request, ?SupplementalApp $supplementalApp = null): array
+    private function validatedPayload(Request $request): array
     {
         return $request->validate([
-            'supplemental_app_number' => [
-                'nullable',
-                'string',
-                'max:120',
-                Rule::unique('supplemental_apps', 'supplemental_app_number')->ignore($supplementalApp?->id),
-            ],
             'fiscal_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'source_pr_document_id' => ['nullable', 'integer', 'exists:procurement_documents,id'],
             'requesting_office_id' => [
@@ -549,19 +544,6 @@ class SupplementalAppController extends Controller
             $supplementalApp,
             route('head-office.supplemental-apps.show', $supplementalApp),
         );
-    }
-
-    private function nextSupplementalAppNumber(int $year): string
-    {
-        $prefix = "SAPP-{$year}-";
-        $last = SupplementalApp::query()
-            ->where('supplemental_app_number', 'like', "{$prefix}%")
-            ->orderByDesc('supplemental_app_number')
-            ->value('supplemental_app_number');
-
-        $sequence = $last ? ((int) substr($last, -3)) + 1 : 1;
-
-        return $prefix.str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
     }
 
     private function statuses(): array

@@ -25,6 +25,8 @@
         @endif
     </section>
 
+    <x-documents.requirements-panel :sections="app(\App\Services\ProcurementReadinessService::class)->rfqSections($rfq)" />
+
     @include('rfq-responses.manage', ['rfq' => $rfq])
 
     @if ($rfq->supplier_response_enabled && $rfq->procurement_officer_user_id)

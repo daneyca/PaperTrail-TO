@@ -94,13 +94,14 @@
                 <h2 id="supplier-files-heading">Supplier Attachments</h2>
             </div>
 
-            <details class="cb-support-add-supplier" @if ($errors->has('supplier_name')) open @endif>
+            <details class="cb-support-add-supplier" @if ($errors->any() && old('_supplier_form') === 'new') open @endif>
                 <summary>
                     <x-papertrail.icon name="users" />
                     Add Supplier
                 </summary>
                 <form method="POST" action="{{ route('bac-secretariat.competitive-bidding.supporting-documents.suppliers.store', $record) }}">
                     @csrf
+                    <input type="hidden" name="_supplier_form" value="new">
                     <label>
                         <span>Supplier Name</span>
                         <input name="supplier_name" value="{{ old('supplier_name') }}" required maxlength="255">
@@ -111,7 +112,11 @@
                     </label>
                     <label>
                         <span>Email</span>
-                        <input name="email" value="{{ old('email') }}" type="email" maxlength="255">
+                        <input name="email" value="{{ old('_supplier_form') === 'new' ? old('email') : '' }}" type="email" maxlength="255">
+                    </label>
+                    <label>
+                        <span>Mobile number for SMS</span>
+                        <input name="mobile_number" value="{{ old('_supplier_form') === 'new' ? old('mobile_number') : '' }}" type="tel" placeholder="09XXXXXXXXX">
                     </label>
                     <button class="cb-support-primary" type="submit">
                         <x-papertrail.icon name="check" />
@@ -124,7 +129,9 @@
         <div class="cb-support-suppliers">
             @forelse ($record->suppliers as $supplier)
                 @php($supplierSummary = $summary['suppliers'][$supplier->id])
-                <details class="cb-support-supplier" @if ($loop->first) open @endif>
+                @php($editing = (string) old('_supplier_form') === (string) $supplier->id)
+                @php($notices = $supplier->currentDecisionNotices)
+                <details class="cb-support-supplier" @if ($editing || (session()->has('active_bidder_id') ? session('active_bidder_id') === $supplier->id : $loop->first)) open @endif>
                     <summary>
                         <span class="cb-support-supplier-identity">
                             <span class="cb-support-supplier-icon"><x-papertrail.icon name="users" /></span>
@@ -143,23 +150,57 @@
                     <form method="POST" action="{{ route('bac-secretariat.competitive-bidding.supporting-documents.suppliers.update', [$record, $supplier]) }}" class="cb-support-decision-form">
                         @csrf
                         @method('PATCH')
+                        <input type="hidden" name="_supplier_form" value="{{ $supplier->id }}">
+                        <input type="hidden" name="expected_revision" value="{{ $supplier->decision_revision }}">
+                        <label>
+                            <span>Bidder email</span>
+                            <input name="email" type="email" maxlength="255" value="{{ $editing ? old('email') : $supplier->email }}">
+                        </label>
+                        <label>
+                            <span>Mobile number for SMS</span>
+                            <input name="mobile_number" type="tel" placeholder="09XXXXXXXXX" value="{{ $editing ? old('mobile_number') : $supplier->mobile_number }}">
+                        </label>
                         <label>
                             <span>Supplier Review Status</span>
                             <select name="review_status">
                                 @foreach ($supplierStatuses as $value => $label)
-                                    <option value="{{ $value }}" @selected($supplier->review_status === $value)>{{ $label }}</option>
+                                    <option value="{{ $value }}" @selected(($editing ? old('review_status') : $supplier->review_status) === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </label>
                         <label class="cb-support-field-grow">
-                            <span>Decision Remarks</span>
-                            <input name="decision_remarks" value="{{ $supplier->decision_remarks }}" maxlength="2000" placeholder="Reference the BAC decision when applicable">
+                            <span>Internal decision remarks</span>
+                            <input name="decision_remarks" value="{{ $editing ? old('decision_remarks') : $supplier->decision_remarks }}" maxlength="2000" placeholder="Reference the BAC decision when applicable">
                         </label>
+                        <small class="cb-support-notice-help">Saving a new Qualified or Disqualified decision notifies this bidder by email and SMS using the contacts provided.</small>
                         <button class="cb-support-secondary" type="submit">
                             <x-papertrail.icon name="check" />
                             Save Decision
                         </button>
                     </form>
+
+                    @if ($notices->isNotEmpty() || $supplier->hasPostQualificationDecision())
+                        <div class="cb-support-notice-summary">
+                            <strong>{{ ucfirst($notices->first()?->decision ?? $supplier->review_status) }} notice</strong>
+                            @forelse ($notices as $notice)
+                                <span>{{ $notice->channel === 'sms' ? 'SMS' : 'Email' }} · {{ $notice->statusLabel() }}
+                                    @if ($notice->accepted_at) ({{ $notice->accepted_at->timezone('Asia/Manila')->format('M d, Y g:i A') }}) @endif
+                                </span>
+                            @empty
+                                <span>No notice recorded for this decision.</span>
+                            @endforelse
+                            @if ($notices->isEmpty() || $notices->contains(fn ($notice) => $notice->canRetry()))
+                                <form method="POST" action="{{ route('bac-secretariat.competitive-bidding.supporting-documents.suppliers.notify', [$record, $supplier]) }}">
+                                    @csrf
+                                    <input type="hidden" name="expected_revision" value="{{ $supplier->decision_revision }}">
+                                    @if ($notices->contains(fn ($notice) => in_array($notice->status, ['sending', 'unconfirmed'], true)))
+                                        <small>Check with the service before retrying a notice with unconfirmed delivery.</small>
+                                    @endif
+                                    <button type="submit" class="cb-support-secondary">{{ $notices->isEmpty() ? 'Send recorded decision' : 'Retry unsent notices' }}</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
 
                     @include('bac-secretariat.competitive-bidding.supporting-documents._requirements', [
                         'sections' => $supplier->supportingItems->groupBy('section'),

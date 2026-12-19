@@ -8,6 +8,7 @@ use App\Models\SignatureRequest;
 use App\Models\SupplierSignatureRequest;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\BiddingSignatoryDirectory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,12 +91,32 @@ class CompetitiveBiddingSignatureDocumentController extends Controller
             ? $this->checklistRecipients($signatories)
             : [];
 
-        [$document, $internalCount, $supplierCount] = DB::transaction(function () use ($request, $validated, $signatories, $preBidMemberRecipients, $checklistRecipients) {
+        $directory = app(BiddingSignatoryDirectory::class);
+        foreach ($signatories as $index => $entry) {
+            if ($entry['role_key'] === 'supplier') {
+                continue;
+            }
+            $slot = $entry['slot'];
+            if ($validated['template_key'] === 'pre_bid_conference_minutes' && $slot === 'prepared_by') {
+                $signer = $request->user();
+            } else {
+                $id = $preBidMemberRecipients[$slot] ?? $checklistRecipients[$slot] ?? $entry['recipient_user_id'];
+                $signer = $id ? $directory->choices($entry['role_key'])->firstWhere('id', $id)
+                    : $directory->usual($entry['role_key'], $slot, $request->user());
+                if ($id && ! $signer) {
+                    throw ValidationException::withMessages(['signatories' => 'Choose an active signer for the selected role.']);
+                }
+            }
+            $signatories[$index]['name'] = $signer?->documentSignerName() ?? '';
+            $signatories[$index]['recipient_user_id'] = $signer?->id;
+        }
+
+        [$document, $internalCount, $supplierCount] = DB::transaction(function () use ($request, $validated, $signatories) {
             $document = CompetitiveBiddingSignatureDocument::create([
                 'template_key' => $validated['template_key'],
                 'document_title' => $validated['document_title'],
                 'tracking_number' => $validated['tracking_number'],
-                'document_html' => $this->cleanDocumentHtml($validated['document_html']),
+                'document_html' => $this->cleanDocumentHtml($validated['document_html'], $signatories),
                 'signatories' => $signatories,
                 'prepared_by_user_id' => $request->user()->id,
                 'submitted_at' => now(),
@@ -135,16 +156,6 @@ class CompetitiveBiddingSignatureDocumentController extends Controller
                     continue;
                 }
 
-                $recipientId = null;
-
-                if ($document->template_key === 'pre_bid_conference_minutes') {
-                    $recipientId = $signatory['slot'] === 'prepared_by'
-                        ? $request->user()->id
-                        : ($preBidMemberRecipients[$signatory['slot']] ?? null);
-                } elseif (in_array($document->template_key, ['technical_envelope_checklist', 'financial_envelope_checklist'], true)) {
-                    $recipientId = $checklistRecipients[$signatory['slot']] ?? null;
-                }
-
                 SignatureRequest::create([
                     'request_uuid' => (string) Str::uuid(),
                     'document_type' => self::DOCUMENT_TYPE,
@@ -157,7 +168,7 @@ class CompetitiveBiddingSignatureDocumentController extends Controller
                     'signing_mode' => 'parallel',
                     'is_required' => true,
                     'requested_by_user_id' => $request->user()->id,
-                    'requested_to_user_id' => $recipientId,
+                    'requested_to_user_id' => $signatory['recipient_user_id'],
                     'requested_to_role' => $role['role'],
                     'status' => SignatureRequest::STATUS_PENDING,
                     'metadata' => [
@@ -342,7 +353,7 @@ class CompetitiveBiddingSignatureDocumentController extends Controller
                 $name = trim(strip_tags((string) ($signatory['name'] ?? '')));
                 $supplierName = trim(strip_tags((string) ($signatory['supplier_name'] ?? '')));
 
-                if ($name === '' && $supplierName === '' && $roleKey !== 'supplier') {
+                if ($roleKey === 'supplier' && $name === '' && $supplierName === '') {
                     return null;
                 }
 
@@ -361,8 +372,14 @@ class CompetitiveBiddingSignatureDocumentController extends Controller
             ->all();
     }
 
-    private function cleanDocumentHtml(string $html): string
+    private function cleanDocumentHtml(string $html, array $signatories): string
     {
+        $bySlot = array_column($signatories, 'name', 'slot');
+        $html = preg_replace_callback(
+            '~(<(strong|span)\b[^>]*\bdata-printed-signer-slot="([a-z0-9_]+)"[^>]*>).*?</\2>~is',
+            static fn ($match) => $match[1].e($bySlot[$match[3]] ?? '').'</'.$match[2].'>',
+            $html
+        ) ?? $html;
         $html = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html) ?? $html;
         $html = preg_replace('/\scontenteditable=("|\')true\1/i', '', $html) ?? $html;
         $html = preg_replace('/\sdata-cb-[a-z0-9_-]+=("|\')[^"\']*\1/i', '', $html) ?? $html;

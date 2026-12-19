@@ -383,6 +383,11 @@ class AuditLogger
                 continue;
             }
 
+            if (str_ends_with($normalizedKey, '_date') && $value instanceof \DateTimeInterface) {
+                $values[$key] = $value->format('Y-m-d');
+                continue;
+            }
+
             if (is_array($value)) {
                 $values[$key] = self::sanitize($value);
             }

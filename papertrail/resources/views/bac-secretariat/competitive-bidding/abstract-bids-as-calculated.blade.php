@@ -16,19 +16,19 @@
     $signatoryOptions = $signatoryUsers
         ->map(fn ($user) => [
             'value' => (string) ($user->user_id ?? ''),
-            'name' => (string) ($user->typed_signature_name ?: $user->name),
+            'name' => (string) ($user->documentSignerName() ?? ''),
             'designation' => (string) ($user->signer_position ?: ($user->assignedRole?->name ?? $user->role ?? 'Signatory')),
-            'label' => trim(($user->user_id ? $user->user_id.' - ' : '').($user->typed_signature_name ?: $user->name)),
+            'label' => trim(($user->user_id ? $user->user_id.' - ' : '').($user->documentSignerName() ?? '')),
         ])
         ->filter(fn ($option) => filled($option['value']))
         ->values();
     $signatories = [
-        ['slot' => 'bac_chairperson', 'name' => 'EDMAR T. TAMBIS', 'role' => 'BAC Chairperson'],
-        ['slot' => 'bac_member_1', 'name' => 'ROGELIO A. LAYO', 'role' => 'BAC Member'],
-        ['slot' => 'bac_member_2', 'name' => 'PERPETUA D. SALAN', 'role' => 'BAC Member'],
-        ['slot' => 'bac_member_alternate_1', 'name' => 'ROLANDO C. AMORA', 'role' => 'BAC Member-Alternate'],
-        ['slot' => 'bac_member_alternate_2', 'name' => 'BREX P. LACIERDA', 'role' => 'BAC Member-Alternate'],
-        ['slot' => 'bac_twg', 'name' => 'RICHIE D. SALAN', 'role' => 'BAC-TWG'],
+        ['slot' => 'bac_chairperson', 'role' => 'BAC Chairperson'],
+        ['slot' => 'bac_member_1', 'role' => 'BAC Member'],
+        ['slot' => 'bac_member_2', 'role' => 'BAC Member'],
+        ['slot' => 'bac_member_alternate_1', 'role' => 'BAC Member-Alternate'],
+        ['slot' => 'bac_member_alternate_2', 'role' => 'BAC Member-Alternate'],
+        ['slot' => 'bac_twg', 'role' => 'BAC-TWG'],
     ];
     $bidRows = [
         ['label' => 'Total Amount of Bid as Calculated', 'key' => 'total_amount_calculated'],
@@ -55,7 +55,6 @@
 
     <form method="POST" action="{{ route('bac-secretariat.abstracts.store') }}" class="abstract-editor-form aob-as-calculated-form">
         @csrf
-        <input type="hidden" name="abstract_number" value="{{ old('abstract_number', $abstract->abstract_number) }}">
         <input type="hidden" name="abstract_date" id="aob_abstract_date_value" value="{{ old('abstract_date', $todayIso) }}">
         <input type="hidden" name="project_name" id="aob_project_name_value">
         <input type="hidden" name="implementing_office" id="aob_implementing_office_value">
@@ -152,6 +151,7 @@
                                     @foreach ($signatoryOptions as $option)
                                         <option
                                             value="{{ $option['value'] }}"
+                                            @selected(($abstract->committee_json[$signatory['slot']]['account_code'] ?? '') === $option['value'])
                                             data-signer-name="{{ $option['name'] }}"
                                             data-signer-designation="{{ $option['designation'] }}"
                                         >
@@ -161,8 +161,8 @@
                                 </select>
                             </label>
                             <div class="aob-signature-space" aria-hidden="true"></div>
-                            <input class="aob-signatory-name" type="text" value="{{ $signatory['name'] }}" data-signatory-name aria-label="{{ $signatory['role'] }} name">
-                            <select class="aob-signatory-role" data-signatory-role aria-label="{{ $signatory['name'] }} role">
+                            <input class="aob-signatory-name" type="text" value="{{ $abstract->committee_json[$signatory['slot']]['name'] ?? '' }}" readonly data-signatory-name aria-label="{{ $signatory['role'] }} name">
+                            <select class="aob-signatory-role" data-signatory-role aria-label="{{ $signatory['role'] }} role">
                                 @foreach ($roles as $role)
                                     <option value="{{ $role }}" @selected($role === $signatory['role'])>{{ $role }}</option>
                                 @endforeach
@@ -262,14 +262,14 @@
                 const name = selected?.dataset.signerName || '';
                 const designation = selected?.dataset.signerDesignation || '';
 
-                if (!slot || !selected?.value) {
+                if (!slot) {
                     return;
                 }
 
                 const nameInput = slot.querySelector('[data-signatory-name]');
                 const roleSelect = slot.querySelector('[data-signatory-role]');
 
-                if (nameInput && name) {
+                if (nameInput) {
                     nameInput.value = name;
                 }
 

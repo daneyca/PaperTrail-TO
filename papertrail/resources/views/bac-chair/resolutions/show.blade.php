@@ -29,7 +29,7 @@
     </section>
 
     <section class="resolution-summary-strip table-panel pt-smooth-enter" style="--pt-delay: 120ms" aria-label="BAC Resolution summary">
-        <div><span>Resolution No.</span><strong>{{ $resolution->resolution_number ?: 'Pending No.' }}</strong></div>
+        <div><span>Tracking Number</span><strong>{{ $resolution->document_reference_number }}</strong></div>
         <div><span>Source PR</span><strong>{{ $sourceDocument?->tracking_number ?? $resolution->pr_number ?? 'N/A' }}</strong></div>
         <div><span>Requesting Office</span><strong>{{ $resolution->requesting_office_name ?? $sourceDocument?->submittingOffice?->name ?? 'N/A' }}</strong></div>
         <div><span>Status</span><strong>{{ $label($resolution->status) }}</strong></div>
@@ -65,7 +65,7 @@
             <x-ai.completeness-check-button
                 document-type="bac_resolution"
                 :document-id="$resolution->id"
-                :tracking-number="$resolution->resolution_number"
+                :tracking-number="$resolution->document_reference_number"
             />
 
             @include('components.e-signature.panel', [

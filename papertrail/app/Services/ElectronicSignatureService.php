@@ -276,17 +276,15 @@ class ElectronicSignatureService
             $documentHash = $this->computeDocumentHash($document);
             $consent = $input['consent_text']
                 ?? 'I confirm that I have reviewed this document and I approve/sign it electronically in PaperTrail.';
-            $isPurchaseRequestSignature = $type === 'purchase_request' && $signatureRequest;
-            $isPpmpSignature = $type === 'ppmp' && $signatureRequest;
-            $isCompetitiveBiddingSignature = $type === 'competitive_bidding_document' && $signatureRequest;
             $isRoutedDocumentSignature = in_array($type, ['purchase_request', 'purchase_order', 'bac_resolution', 'ppmp', 'abstract', 'app', 'competitive_bidding_document', 'rfq', 'inspection_acceptance'], true) && $signatureRequest;
             $signerPosition = $isRoutedDocumentSignature
                 ? ($signatureRequest->requested_to_role ?: $signatureRequest->signatory_label ?: ($user->signer_position ?: ($user->position ?: $user->role)))
                 : ($user->signer_position ?: ($user->position ?: $user->role));
             $requestMetadata = $signatureRequest?->metadata ?: [];
-            $typedSignatureName = $user->loginAccount()->typed_signature_name ?: $user->name;
+            $typedSignatureName = $user->loginAccount()->typed_signature_name ?: ($user->documentSignerName() ?: $user->name);
 
-            if (($isPurchaseRequestSignature || $isCompetitiveBiddingSignature) && filled($requestMetadata['printed_name'] ?? null)) {
+            if (in_array($type, ['purchase_request', 'competitive_bidding_document'], true) && $signatureRequest
+                && (int) $signatureRequest->requested_to_user_id === (int) $user->id && filled($requestMetadata['printed_name'] ?? null)) {
                 $typedSignatureName = $requestMetadata['printed_name'];
             }
 
@@ -316,7 +314,7 @@ class ElectronicSignatureService
                     'assigned_account_user_id' => $signatureRequest?->requestedTo?->user_id,
                     'pr_signatory_column' => $requestMetadata['pr_signatory_column'] ?? null,
                     'ppmp_signature_workflow' => $requestMetadata['ppmp_signature_workflow'] ?? null,
-                    'printed_name' => $requestMetadata['printed_name'] ?? null,
+                    'printed_name' => $requestMetadata['printed_name'] ?? $user->documentSignerName(),
                 ],
             ]);
 
@@ -1067,12 +1065,12 @@ class ElectronicSignatureService
             'tracking_number' => $this->trackingNumber($document),
             'signer_user_id' => $user->id,
             'signer_user_identifier' => $user->user_id,
-            'signer_name' => $user->name,
+            'signer_name' => $user->documentSignerName() ?: $user->name,
             'signer_role' => $user->assignedRole?->name ?? $user->role,
             'signer_office_id' => $user->office_id,
             'signer_office_name' => $user->assignedOffice?->name ?? $user->office,
             'signer_position' => $user->signer_position ?: ($user->position ?: $user->role),
-            'typed_signature_name' => $user->loginAccount()->typed_signature_name ?: $user->name,
+            'typed_signature_name' => $user->loginAccount()->typed_signature_name ?: ($user->documentSignerName() ?: $user->name),
             'signature_image_path' => $user->loginAccount()->signature_image_path,
             'signature_action' => $action,
         ];

@@ -152,8 +152,8 @@ class HeadOfficePpmpSignatureWorkflowService
 
         $document->fill([
             'submitted_by_name' => $actor->isOfficeDocumentPreparer()
-                ? $signer->name
-                : ($document->submitted_by_name ?: $signer->name),
+                ? $signer->documentSignerName()
+                : ($document->submitted_by_name ?: $signer->documentSignerName()),
             'status' => ProcurementDocument::STATUS_PPMP_PENDING_SIGNATORIES,
             'stage' => ProcurementDocument::STAGE_PPMP_SIGNATURE_WORKFLOW,
             'returned_at' => null,
@@ -498,7 +498,7 @@ class HeadOfficePpmpSignatureWorkflowService
             'role_name' => $position,
             'office_id' => $signer->office_id,
             'required' => true,
-            'printed_name' => $signer->name,
+            'printed_name' => $signer->documentSignerName(),
             'designation' => $position,
             'ppmp_signature_workflow' => 'head_office',
             'submitting_office_id' => $document->submitting_office_id,

@@ -9,6 +9,7 @@ use App\Models\CompetitiveBiddingSupplier;
 use App\Models\CompetitiveBiddingSupportingItem;
 use App\Models\DocumentAttachment;
 use App\Services\AuditLogger;
+use App\Services\BidderDecisionNoticeService;
 use App\Services\CompetitiveBiddingDocumentHandoffService;
 use App\Services\CompetitiveBiddingSupportingDocumentService;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ class CompetitiveBiddingSupportingDocumentController extends Controller
     public function __construct(
         private readonly CompetitiveBiddingSupportingDocumentService $supportingDocuments,
         private readonly CompetitiveBiddingDocumentHandoffService $handoffs,
+        private readonly BidderDecisionNoticeService $decisionNotices,
     ) {
     }
 
@@ -103,6 +105,7 @@ class CompetitiveBiddingSupportingDocumentController extends Controller
             'suppliers.supportingItems.checkedBy',
             'suppliers.supportingItems.submittedBy',
             'suppliers.supportingItems.supplier',
+            'suppliers.currentDecisionNotices',
         ]);
 
         AuditLogger::log(
@@ -129,7 +132,7 @@ class CompetitiveBiddingSupportingDocumentController extends Controller
     ): RedirectResponse {
         $this->authorizeUser($request);
 
-        $validated = $request->validate([
+        $validated = $this->validateSupplier($request, [
             'supplier_name' => [
                 'required',
                 'string',
@@ -138,7 +141,6 @@ class CompetitiveBiddingSupportingDocumentController extends Controller
                     ->where(fn ($query) => $query->where('competitive_bidding_record_id', $record->id)),
             ],
             'contact_person' => ['nullable', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'],
         ]);
 
         $supplier = $this->supportingDocuments->addSupplier($record, array_merge($validated, [
@@ -166,24 +168,36 @@ class CompetitiveBiddingSupportingDocumentController extends Controller
         $this->authorizeUser($request);
         $this->ensureSupplierBelongsToRecord($record, $supplier);
 
-        $validated = $request->validate([
+        $validated = $this->validateSupplier($request, [
             'review_status' => ['required', Rule::in(array_keys(CompetitiveBiddingSupplier::statusOptions()))],
             'decision_remarks' => ['nullable', 'string', 'max:2000'],
+            'expected_revision' => ['sometimes', 'integer', 'min:0'],
         ]);
-        $oldValues = $supplier->only(['review_status', 'decision_remarks']);
+        $this->decisionNotices->saveDecision($record, $supplier->id, $validated, $request->user());
 
-        $supplier->update($validated);
+        return back()->with('status', "Review status updated for {$supplier->supplier_name}.")->with('active_bidder_id', $supplier->id);
+    }
 
-        AuditLogger::log(
-            'Competitive Bidding Supporting Documents',
-            'Supplier Review Updated',
-            'BACSEC-001 updated the supplier review decision.',
-            $supplier,
-            $oldValues,
-            $supplier->only(['review_status', 'decision_remarks'])
-        );
+    public function retrySupplierNotice(Request $request, CompetitiveBiddingRecord $record, CompetitiveBiddingSupplier $supplier): RedirectResponse
+    {
+        $this->authorizeUser($request);
+        $this->ensureSupplierBelongsToRecord($record, $supplier);
+        $data = $request->validate(['expected_revision' => ['required', 'integer', 'min:0']]);
+        $this->decisionNotices->retry($record, $supplier->id, (int) $data['expected_revision'], $request->user());
 
-        return back()->with('status', "Review status updated for {$supplier->supplier_name}.");
+        return back()->with('status', "Notification status updated for {$supplier->supplier_name}.")->with('active_bidder_id', $supplier->id);
+    }
+
+    private function validateSupplier(Request $request, array $rules): array
+    {
+        $mobile = $request->input('mobile_number');
+        if (is_string($mobile) && preg_match('/^(?:0|\+?63)(9[0-9]{9})$/D', str_replace([' ', '-', '(', ')'], '', $mobile), $match)) {
+            $request->merge(['mobile_number' => '+63'.$match[1]]);
+        }
+        return $request->validate($rules + [
+            'email' => ['sometimes', 'nullable', 'email:rfc', 'max:255'],
+            'mobile_number' => ['sometimes', 'nullable', 'string', 'regex:/^\+639[0-9]{9}$/D'],
+        ], ['mobile_number.regex' => 'Enter one Philippine mobile number, such as 09171234567 or +639171234567.']);
     }
 
     public function updateItem(

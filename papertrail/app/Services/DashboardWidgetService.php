@@ -177,7 +177,7 @@ class DashboardWidgetService
                 ['label' => 'System Logs', 'value' => $systemLogs, 'description' => 'settings, workflow rule, office, and role changes', 'tone' => 'orange', 'href' => $this->routeUrl('admin.audit.index')],
             ],
             'aiCenter' => [
-                ['label' => 'AI Processing Status', 'value' => $aiPending, 'description' => 'pending OCR or AI processing jobs', 'tone' => 'violet', 'href' => $this->routeUrl('ai-document-verification.index')],
+                ['label' => 'Document Validation Queue', 'value' => $aiPending, 'description' => 'uploads awaiting processing or staff review', 'tone' => 'violet', 'href' => $this->routeUrl('ai-document-verification.index')],
                 ['label' => 'AI Usage Summary', 'value' => $aiEvents, 'description' => 'AI audit events recorded', 'tone' => 'blue', 'href' => $this->routeUrl('admin.ai-summary.index')],
                 ['label' => 'AI Configuration Status', 'value' => Route::has('admin.ai-summary.index') ? 'Ready' : 'Setup', 'description' => 'AI summary module availability', 'tone' => 'green', 'href' => $this->routeUrl('admin.settings.index')],
             ],

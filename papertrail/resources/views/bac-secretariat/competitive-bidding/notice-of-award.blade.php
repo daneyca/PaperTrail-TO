@@ -276,8 +276,8 @@
             </div>
 
             <div class="notice-award-signature" data-cb-signatory data-cb-slot="approved_by" data-cb-label="Approved by">
-                <strong contenteditable="true" data-cb-signatory-name>Hon. Rod Ivan Cuares Pano</strong>
-                @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'hope'])
+                <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('hope', 'approved_by', auth()->user())?->documentSignerName() }}</strong>
+                @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'approved_by', 'selected' => 'hope'])
             </div>
 
             <div class="notice-award-conforme" data-cb-signatory data-cb-slot="supplier_conforme" data-cb-label="Supplier Conforme">

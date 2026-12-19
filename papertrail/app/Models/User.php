@@ -107,6 +107,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $fillable = [
         'user_id',
         'name',
+        'document_printed_name',
         'email',
         'email_verified_at',
         'email_verification_code_hash',
@@ -159,6 +160,28 @@ class User extends Authenticatable implements MustVerifyEmail
         'last_password_changed_at' => 'datetime',
         'signature_setup_completed_at' => 'datetime',
     ];
+
+    public function documentSignerName(): ?string
+    {
+        $person = $this->loginAccount();
+        foreach ([$person->document_printed_name, $person->typed_signature_name] as $name) {
+            if (filled($name)) {
+                return trim($name);
+            }
+        }
+
+        $name = trim((string) $person->name);
+        foreach ([$person->office, $person->role, $person->position] as $label) {
+            if (filled($label) && strcasecmp($name, trim($label)) === 0) {
+                return null;
+            }
+        }
+        if ($name === '' || preg_match('/^(?:office of |BAC (?:member|chair|vice chair|secretariat)\b)|\boffice$/i', $name)) {
+            return null;
+        }
+
+        return $name;
+    }
 
     public function hasVerifiedEmail(): bool
     {

@@ -145,9 +145,9 @@ class AdminUserController extends Controller
             $validated['email_verification_attempts'] = 0;
         }
 
-        $oldValues = $user->only(['user_id', 'name', 'office', 'role', 'status', 'email', 'email_verified_at']);
+        $oldValues = $user->only(['user_id', 'name', 'document_printed_name', 'office', 'role', 'status', 'email', 'email_verified_at']);
         $user->update($validated);
-        AuditLogger::log('User Management', 'user_updated', 'User account updated.', $user, $oldValues, $user->only(['user_id', 'name', 'office', 'role', 'status', 'email', 'email_verified_at']));
+        AuditLogger::log('User Management', 'user_updated', 'User account updated.', $user, $oldValues, $user->only(['user_id', 'name', 'document_printed_name', 'office', 'role', 'status', 'email', 'email_verified_at']));
 
         return redirect()
             ->route('admin.users.index')
@@ -253,6 +253,7 @@ class AdminUserController extends Controller
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
             'contact_number' => ['nullable', 'string', 'max:50'],
             'position' => ['nullable', 'string', 'max:255'],
+            'document_printed_name' => ['nullable', 'string', 'max:255'],
             'office_id' => ['required', Rule::exists('offices', 'id')],
             'role_id' => ['required', Rule::exists('roles', 'id')->whereNotIn('name', User::officeWorkflowRoleNames())],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8'],

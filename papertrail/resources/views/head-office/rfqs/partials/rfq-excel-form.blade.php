@@ -107,6 +107,7 @@
         return substr_replace($html, $extraRows, $lastOffset + strlen($lastRowHtml), 0);
     };
     $renderedHtml = $normalizeItemRows($upgradeOfficialHeader($savedHtml), $rowCount);
+    $renderedHtml = \App\Support\DocumentFormNumbers::rfq($renderedHtml, $rfq, true);
 
     if (filled($renderedHtml) && ! $isEditable) {
         $renderedHtml = preg_replace('/\scontenteditable(=("|\').*?\2|=[^\s>]*)?/i', '', $renderedHtml);
@@ -128,6 +129,7 @@
 @if ($isEditable)
     <input type="hidden" name="source_pr_document_id" value="{{ old('source_pr_document_id', $rfq->source_pr_document_id ?? $sourceDocument?->id) }}">
     <input type="hidden" name="source_bac_resolution_id" value="{{ old('source_bac_resolution_id', $rfq->source_bac_resolution_id ?? $sourceResolution?->id) }}">
+    @include('rfq-responses.officer-select', ['rfq' => $rfq])
     <input type="hidden" name="document_html" id="rfq_document_html">
     <input type="hidden" name="document_text" id="rfq_document_text">
     <input type="hidden" name="items_json" id="rfq_items_json">
@@ -182,7 +184,7 @@
                     <tr><td colspan="6" class="rfq-no-border">&nbsp;</td></tr>
                     <tr>
                         <td colspan="3" class="rfq-no-border"></td>
-                        <td colspan="3" class="rfq-cell rfq-no-border rfq-center rfq-bold rfq-bottom-line" data-field="procurement_officer_name" data-placeholder="Enter Name">{!! $text($field('procurement_officer_name')) !!}</td>
+                        <td colspan="3" class="rfq-cell rfq-no-border rfq-center rfq-bold rfq-bottom-line" data-field="procurement_officer_name" contenteditable="false">{!! $text($field('procurement_officer_name')) !!}</td>
                     </tr>
                     <tr>
                         <td colspan="3" class="rfq-no-border"></td>
@@ -364,8 +366,8 @@
             const minimumOfficialRows = {{ $rowCount }};
 
             function setEditableState() {
-                editor.querySelectorAll('[data-field="procurement_officer_name"], [data-field="printed_name_signature"]').forEach(cell => cell.dataset.placeholder = 'Enter Name');
-                editor.querySelectorAll('.rfq-cell:not(.rfq-control-field):not([data-field="rfq_number"]):not([data-field="rfq_date"])').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
+                editor.querySelectorAll('[data-field="printed_name_signature"]').forEach(cell => cell.dataset.placeholder = 'Enter Name');
+                editor.querySelectorAll('.rfq-cell:not([data-field="procurement_officer_name"]):not([data-field="procurement_officer_designation"]):not(.rfq-control-field):not([data-field="rfq_number"]):not([data-field="rfq_date"])').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
                 reindexRows();
             }
 

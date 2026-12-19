@@ -2,11 +2,11 @@
     $sourceDocument = $supplementalApp->sourcePrDocument;
     $sourcePrNumber = $sourceDocument?->pr_no ?? $sourceDocument?->tracking_number ?? 'Not linked';
     $requestingOffice = $supplementalApp->requestingOffice?->name ?? $supplementalApp->requesting_office_name ?? 'N/A';
-    $preparedBy = $supplementalApp->preparedBy?->name ?? '____________________________';
+    $preparedBy = $supplementalApp->preparedBy?->documentSignerName() ?? '____________________________';
     $preparedRole = $supplementalApp->preparedBy?->role ?? 'BAC Secretariat';
-    $recommendedBy = $supplementalApp->submittedBy?->name ?? '____________________________';
+    $recommendedBy = $supplementalApp->submittedBy?->documentSignerName() ?? '____________________________';
     $recommendedRole = $supplementalApp->submittedBy?->role ?? 'By the Authority of the Bids and Awards Committee';
-    $approvedBy = $supplementalApp->acceptedBy?->name ?? '____________________________';
+    $approvedBy = $supplementalApp->acceptedBy?->documentSignerName() ?? '____________________________';
     $approvedRole = $supplementalApp->acceptedBy?->role ?? 'Authorized Approving Official';
 @endphp
 

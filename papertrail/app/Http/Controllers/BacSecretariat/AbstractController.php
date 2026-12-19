@@ -18,7 +18,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AbstractController extends Controller
@@ -73,7 +72,6 @@ class AbstractController extends Controller
     {
         $abstract = new AbstractQuotation([
             ...$this->defaultData(null, null, null, $request->user()->id),
-            'abstract_number' => 'AOB-AS-READ-' . now()->format('Ymd-His'),
             'purpose' => 'Abstract of Bids as Read',
         ]);
 
@@ -89,7 +87,6 @@ class AbstractController extends Controller
     {
         $abstract = new AbstractQuotation([
             ...$this->defaultData(null, null, null, $request->user()->id),
-            'abstract_number' => 'AOB-AS-CALC-' . now()->format('Ymd-His'),
             'purpose' => 'Abstract of Bids as Calculated',
         ]);
 
@@ -145,7 +142,7 @@ class AbstractController extends Controller
 
             $this->syncItems($abstract, $validated['items'] ?? []);
 
-            AuditLogger::log('Abstract', $isSubmitting ? 'Abstract Submitted' : 'Abstract Draft Created', $isSubmitting ? 'BAC Secretariat submitted an Abstract.' : 'BAC Secretariat created an Abstract draft.', $abstract);
+            AuditLogger::log('Abstract', $isSubmitting ? 'Abstract Submitted' : 'Abstract Draft Created', $isSubmitting ? 'BAC Secretariat submitted an Abstract.' : 'BAC Secretariat created an Abstract draft.', $abstract, null, $abstract->only(['abstract_number', 'abstract_date', 'status']));
 
             app(SvpChainService::class)->linkAbstract($abstract->refresh(), $request->user(), $isSubmitting ? 'Abstract submitted' : 'Abstract draft created');
 
@@ -217,7 +214,7 @@ class AbstractController extends Controller
         }
 
         DB::transaction(function () use ($request, $validated, $abstract, $sourceDocument, $sourceRfq, $sourceResolution, $isSubmitting, $requiresSignatureRouting, $signatureConfig) {
-            $oldValues = $abstract->only(['abstract_number', 'status', 'lowest_total_amount']);
+            $oldValues = $abstract->only(['abstract_number', 'abstract_date', 'status', 'lowest_total_amount']);
 
             $abstract->update([
                 ...$this->payload($validated, $sourceDocument, $sourceRfq, $sourceResolution),
@@ -228,7 +225,7 @@ class AbstractController extends Controller
 
             $this->syncItems($abstract, $validated['items'] ?? []);
 
-            AuditLogger::log('Abstract', $isSubmitting ? 'Abstract Submitted' : 'Abstract Updated', $isSubmitting ? 'BAC Secretariat submitted an Abstract.' : 'BAC Secretariat updated an Abstract.', $abstract, $oldValues, $abstract->only(['abstract_number', 'status', 'lowest_total_amount']));
+            AuditLogger::log('Abstract', $isSubmitting ? 'Abstract Submitted' : 'Abstract Updated', $isSubmitting ? 'BAC Secretariat submitted an Abstract.' : 'BAC Secretariat updated an Abstract.', $abstract, $oldValues, $abstract->only(['abstract_number', 'abstract_date', 'status', 'lowest_total_amount']));
 
             app(SvpChainService::class)->linkAbstract($abstract->refresh(), $request->user(), $isSubmitting ? 'Abstract submitted' : 'Abstract updated');
 
@@ -333,6 +330,14 @@ class AbstractController extends Controller
         $suppliers = $this->jsonArray($request->input('suppliers_json'));
         $awards = $this->jsonArray($request->input('awards_json'));
         $committee = $this->jsonArray($request->input('committee_json'));
+        if (! $this->isCompetitiveBiddingAbstractOfBids($request->input('purpose', $abstract?->purpose))) {
+            $committee = app(\App\Services\AbstractCommitteeDirectory::class)->entries($committee);
+        } else {
+            foreach ($this->abstractSignatureRequestConfig($committee)['signers'] as $signer) {
+                $key = $signer['slot'];
+                $committee[$key] = ['name' => $signer['printed_name'], 'account_code' => $signer['account_code'], 'designation' => $signer['designation']];
+            }
+        }
 
         $request->merge([
             'items' => $items,
@@ -347,8 +352,7 @@ class AbstractController extends Controller
             'source_pr_document_id' => ['nullable', 'exists:procurement_documents,id'],
             'source_rfq_id' => ['nullable', 'exists:rfqs,id'],
             'source_bac_resolution_id' => ['nullable', 'exists:bac_resolutions,id'],
-            'abstract_number' => [$submitting ? 'required' : 'nullable', 'string', 'max:255', Rule::unique('abstracts', 'abstract_number')->ignore($abstract?->id)],
-            'abstract_date' => ['nullable', 'date'],
+            'abstract_date' => ['nullable', 'date_format:Y-m-d'],
             'project_name' => [$submitting ? 'required' : 'nullable', 'string', 'max:255'],
             'implementing_office' => ['nullable', 'string', 'max:255'],
             'abc_amount' => ['nullable', 'numeric', 'min:0'],
@@ -382,7 +386,6 @@ class AbstractController extends Controller
             'source_pr_document_id' => $sourceDocument?->id,
             'source_rfq_id' => $sourceRfq?->id,
             'source_bac_resolution_id' => $sourceResolution?->id,
-            'abstract_number' => $validated['abstract_number'] ?? null,
             'abstract_date' => $validated['abstract_date'] ?? null,
             'project_name' => $validated['project_name'] ?? null,
             'implementing_office' => $validated['implementing_office'] ?? null,
@@ -464,11 +467,9 @@ class AbstractController extends Controller
 
         foreach ($this->abstractSignatureSlots() as $roleKey => $slot) {
             $details = $this->committeeEntry($committee, $roleKey);
-            $printedName = trim((string) ($details['name'] ?? ''));
             $accountCode = trim((string) ($details['account_code'] ?? ''));
             $designation = trim((string) ($details['designation'] ?? ''));
             $signer = $this->userByAccountCode($accountCode)
-                ?: $this->userByPrintedName($printedName, $usedUserIds)
                 ?: $this->activeUserByRoleOrCode($slot['role_code'], $slot['role_name'], $usedUserIds);
 
             if (! $signer) {
@@ -484,7 +485,7 @@ class AbstractController extends Controller
                 'role_code' => $slot['role_code'],
                 'role_name' => $designation !== '' ? $designation : $slot['designation'],
                 'designation' => $designation !== '' ? $designation : $slot['designation'],
-                'printed_name' => $printedName !== '' ? $printedName : ($signer->typed_signature_name ?: $signer->name),
+                'printed_name' => $signer->documentSignerName(),
                 'order' => $slot['order'],
                 'required' => true,
             ];
@@ -554,22 +555,6 @@ class AbstractController extends Controller
             ->first();
     }
 
-    private function userByPrintedName(?string $printedName, array $excludedUserIds = []): ?User
-    {
-        if (! filled($printedName)) {
-            return null;
-        }
-
-        return User::query()
-            ->where('status', User::STATUS_ACTIVE)
-            ->when($excludedUserIds !== [], fn (Builder $query) => $query->whereNotIn('id', $excludedUserIds))
-            ->where(function (Builder $query) use ($printedName) {
-                $query->where('name', $printedName)
-                    ->orWhere('typed_signature_name', $printedName);
-            })
-            ->first();
-    }
-
     private function activeUserByRoleOrCode(string $roleCode, string $roleName, array $excludedUserIds = []): ?User
     {
         return User::query()
@@ -611,6 +596,7 @@ class AbstractController extends Controller
             'source_rfq_id' => $sourceRfq?->id,
             'source_bac_resolution_id' => $sourceResolution?->id,
             'abstract_date' => now()->toDateString(),
+            'committee_json' => app(\App\Services\AbstractCommitteeDirectory::class)->entries([]),
             'project_name' => $sourceRfq?->purpose ?? $sourceResolution?->project_title ?? $sourceResolution?->title ?? $sourceDocument?->purpose ?? $sourceDocument?->title,
             'implementing_office' => $sourceDocument?->submittingOffice?->name ?? $sourceResolution?->requesting_office_name,
             'abc_amount' => $sourceRfq?->abc_amount ?? $sourceResolution?->abc_amount ?? $sourceDocument?->total_amount,

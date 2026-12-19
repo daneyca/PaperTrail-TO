@@ -159,28 +159,22 @@
             <div class="pre-bid-signatures">
                 <p>Prepared by:</p>
                 <div class="pre-bid-signature" data-cb-signatory data-cb-slot="prepared_by" data-cb-label="Prepared by">
-                    <strong contenteditable="true" data-cb-signatory-name>{{ auth()->user()?->name }}</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_secretariat'])
+                    <strong data-cb-signatory-name>{{ auth()->user()?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['fixedPreparer' => true, 'slot' => 'prepared_by', 'selected' => 'bac_secretariat'])
                 </div>
 
                 <p style="margin-top: 22px">Attested by:</p>
                 <div class="pre-bid-signature-grid">
-                    @php
-                        $memberNameFallbacks = [
-                            'BACMEM-001' => 'Perpetua D. Salan',
-                            'BACMEM-002' => 'Rogelio A. Layo',
-                            'BACMEM-003' => 'Jessa G. Resus',
-                        ];
-                    @endphp
                     @foreach ([
-                        ['chairperson', 'EDMAR T. TAMBIS', 'bac_chairperson', null],
-                        ['vice_chairperson', 'ENGR. ROEL J. BANO', 'bac_vice_chairperson', null],
-                        ['member_1', 'JESSA G. RESUS', 'bac_member', 'BACMEM-003'],
-                        ['member_2', 'ROGELIO A. LAYO', 'bac_member', 'BACMEM-002'],
-                        ['member_3', 'PERPETUA D. SALAN', 'bac_member', 'BACMEM-001'],
-                    ] as [$slot, $name, $role, $memberUserId])
+                        ['chairperson', 'bac_chairperson', null],
+                        ['vice_chairperson', 'bac_vice_chairperson', null],
+                        ['member_1', 'bac_member', 'BACMEM-003'],
+                        ['member_2', 'bac_member', 'BACMEM-002'],
+                        ['member_3', 'bac_member', 'BACMEM-001'],
+                    ] as [$slot, $role, $memberUserId])
+                        @php($name = app(\App\Services\BiddingSignatoryDirectory::class)->usual($role, $slot, auth()->user())?->documentSignerName())
                         <div class="pre-bid-signature" data-cb-signatory data-cb-slot="{{ $slot }}" data-cb-label="Attested by">
-                            <strong contenteditable="true" data-cb-signatory-name>{{ $name }}</strong>
+                            <strong data-cb-signatory-name>{{ $name }}</strong>
                             @if ($role === 'bac_member')
                                 <span class="no-print">BAC Member</span>
                                 <span class="cb-signatory-role-print" data-cb-signatory-role-print>BAC Member</span>
@@ -192,11 +186,7 @@
                                     <select data-cb-recipient-user-id aria-label="Signer account for {{ $name }}" required>
                                         <option value="">Select account</option>
                                         @foreach ($bacMembers as $bacMember)
-                                            @php
-                                                $signerName = $bacMember->name === 'BAC Member'
-                                                    ? ($memberNameFallbacks[$bacMember->user_id] ?? $bacMember->name)
-                                                    : $bacMember->name;
-                                            @endphp
+                                            @php($signerName = $bacMember->documentSignerName())
                                             <option value="{{ $bacMember->id }}" data-signer-name="{{ $signerName }}" @selected($memberUserId === $bacMember->user_id)>
                                                 {{ $bacMember->user_id }} - {{ $signerName }}
                                             </option>
@@ -204,7 +194,7 @@
                                     </select>
                                 </label>
                             @else
-                                @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => $role])
+                                @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => $slot, 'selected' => $role])
                             @endif
                         </div>
                     @endforeach
@@ -212,8 +202,8 @@
 
                 <p>Approved by:</p>
                 <div class="pre-bid-signature" data-cb-signatory data-cb-slot="mayor" data-cb-label="Approved by">
-                    <strong contenteditable="true" data-cb-signatory-name>HON. ROD IVAN CUARES PANO</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'hope'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('hope', 'mayor', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'mayor', 'selected' => 'hope'])
                 </div>
             </div>
         </section>
@@ -252,8 +242,8 @@
             const nameNode = select.closest('[data-cb-signatory]')?.querySelector('[data-cb-signatory-name]');
             const syncName = () => {
                 const signerName = select.selectedOptions[0]?.dataset.signerName;
-                if (nameNode && signerName) {
-                    nameNode.textContent = signerName;
+                if (nameNode) {
+                    nameNode.textContent = signerName || '';
                 }
             };
 

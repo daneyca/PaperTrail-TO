@@ -102,7 +102,7 @@
                         <td>{{ $row->permissions_count }}</td>
                         <td>{{ $row->created_at?->format('M d, Y') }}</td>
                     @else
-                        <td>{{ $row->created_at?->format('M d, Y h:i A') }}</td>
+                        <td>{{ $row->philippine_timestamp?->format('M d, Y h:i A') }}</td>
                         <td>{{ $row->user_identifier ?? 'System' }}</td>
                         <td>{{ $row->user_name ?? 'System' }}</td>
                         <td>{{ $row->user_role ?? 'N/A' }}</td>

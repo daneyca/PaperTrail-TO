@@ -64,6 +64,7 @@
                 <select id="status-filter" name="status">
                     <option value="">All statuses</option>
                     <option value="pending_budget_review" @selected(($filters['status'] ?? '') === 'pending_budget_review')>Pending Budget Review</option>
+                    <option value="returned_by_accounting" @selected(($filters['status'] ?? '') === 'returned_by_accounting')>Returned by Accounting</option>
                     <option value="under_budget_review" @selected(($filters['status'] ?? '') === 'under_budget_review')>Under Budget Review</option>
                 </select>
             </div>

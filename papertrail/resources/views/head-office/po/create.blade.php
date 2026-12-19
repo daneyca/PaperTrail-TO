@@ -80,7 +80,7 @@
                                 <option value="">Manual Purchase Order</option>
                                 @foreach ($eligibleAbstracts as $abstract)
                                     <option value="{{ $abstract->id }}" @selected((string) request('source_abstract_id') === (string) $abstract->id)>
-                                        {{ $abstract->abstract_number ?? 'Draft Abstract' }} - {{ $abstract->project_name ?? $abstract->sourcePrDocument?->title ?? 'Untitled' }}
+                                        {{ $abstract->displayNumber() }} - {{ $abstract->project_name ?? $abstract->sourcePrDocument?->title ?? 'Untitled' }}
                                     </option>
                                 @endforeach
                             </select>

@@ -10,7 +10,7 @@
     $signatureSlots = collect($signatureSlots ?? []);
     $bacChairSignature = $bacChairSignature ?? $signatureSlots->get('chairperson') ?? $signatureSlots->get('bac_chairperson');
     $projectTitle = old('project_title', $resolution->project_title ?: ($sourceDocument?->title ?? '____________________________'));
-    $resolutionNumber = old('resolution_number', $resolution->resolution_number);
+    $resolutionNumber = $resolution->resolution_number;
     $resolutionDate = old('resolution_date', $resolution->resolution_date?->format('Y-m-d'));
     $contractorName = old('contractor_name', $resolution->contractor_name ?: $resolution->supplier_name);
     $abcAmount = old('abc_amount', $resolution->abc_amount ?? $resolution->total_amount);

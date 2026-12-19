@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\AnnualProcurementPlan;
 use App\Models\AnnualProcurementPlanItem;
 use App\Models\User;
+use App\Services\AppSignatoryDirectory;
 use App\Services\AuditLogger;
+use App\Services\OfficialDocumentNumberService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -100,7 +102,7 @@ class AnnualProcurementPlanController extends Controller
             'province' => 'Province of Southern Leyte',
             'plan_type' => 'indicative',
             'status' => AnnualProcurementPlan::STATUS_DRAFT,
-            'prepared_by_name' => null,
+            ...$this->signerNames($user),
             'prepared_by_position' => $user?->position,
             'prepared_by_office' => $user?->assignedOffice?->name ?? $user?->office,
         ]);
@@ -126,6 +128,7 @@ class AnnualProcurementPlanController extends Controller
 
         DB::transaction(function () use ($request, $validated, &$app) {
             $app = AnnualProcurementPlan::create($this->payload($validated, $request));
+            app(OfficialDocumentNumberService::class)->ensureAppNumber($app);
             $this->syncItems($app, $validated['items']);
 
             AuditLogger::log('Annual Procurement Plan', 'APP Created', 'User created an official Annual Procurement Plan.', $app, null, $this->auditSummary($app->refresh()));
@@ -149,7 +152,10 @@ class AnnualProcurementPlanController extends Controller
 
     public function edit(AnnualProcurementPlan $annualProcurementPlan): View
     {
-        $annualProcurementPlan->load(['items']);
+        $annualProcurementPlan->load(['items', 'preparedBy']);
+        if ($annualProcurementPlan->isEditable()) {
+            $annualProcurementPlan->fill($this->signerNames($annualProcurementPlan->preparedBy ?: $annualProcurementPlan->createdBy));
+        }
 
         return view('annual-procurement-plans.edit', [
             'app' => $annualProcurementPlan,
@@ -164,7 +170,8 @@ class AnnualProcurementPlanController extends Controller
         $oldValues = $this->auditSummary($annualProcurementPlan);
 
         DB::transaction(function () use ($request, $validated, $annualProcurementPlan, $oldValues) {
-            $annualProcurementPlan->update($this->payload($validated, $request));
+            $annualProcurementPlan->update($this->payload($validated, $request, $annualProcurementPlan));
+            app(OfficialDocumentNumberService::class)->ensureAppNumber($annualProcurementPlan);
             $this->syncItems($annualProcurementPlan, $validated['items']);
 
             AuditLogger::log('Annual Procurement Plan', 'APP Updated', 'User updated an official Annual Procurement Plan.', $annualProcurementPlan, $oldValues, $this->auditSummary($annualProcurementPlan->refresh()));
@@ -245,20 +252,16 @@ class AnnualProcurementPlanController extends Controller
         $request->merge(['items' => $items]);
 
         return $request->validate([
-            'app_no' => ['nullable', 'string', 'max:255', Rule::unique('annual_procurement_plans', 'app_no')->ignore($app?->id)],
             'fiscal_year' => ['required', 'integer', 'min:2020', 'max:2100'],
             'municipality' => ['required', 'string', 'max:255'],
             'province' => ['required', 'string', 'max:255'],
             'plan_type' => ['required', Rule::in(array_keys(self::PLAN_TYPES))],
             'update_version_no' => ['nullable', 'string', 'max:255'],
             'status' => ['required', Rule::in(array_keys(self::STATUSES))],
-            'prepared_by_name' => ['nullable', 'string', 'max:255'],
             'prepared_by_position' => ['nullable', 'string', 'max:255'],
             'prepared_by_office' => ['nullable', 'string', 'max:255'],
-            'recommended_by_name' => ['nullable', 'string', 'max:255'],
             'recommended_by_position' => ['nullable', 'string', 'max:255'],
             'recommended_by_office' => ['nullable', 'string', 'max:255'],
-            'approved_by_name' => ['nullable', 'string', 'max:255'],
             'approved_by_position' => ['nullable', 'string', 'max:255'],
             'approved_by_office' => ['nullable', 'string', 'max:255'],
             'prepared_date' => ['nullable', 'date'],
@@ -281,13 +284,21 @@ class AnnualProcurementPlanController extends Controller
         ]);
     }
 
-    private function payload(array $validated, Request $request): array
+    private function signerNames(?User $preparer): array
+    {
+        $directory = app(AppSignatoryDirectory::class);
+        return [
+            'prepared_by_name' => $preparer?->documentSignerName(),
+            'recommended_by_name' => $directory->signer($directory->designation('BAC Chair'))?->documentSignerName(),
+            'approved_by_name' => $directory->signer($directory->designation('Municipal Mayor'))?->documentSignerName(),
+        ];
+    }
+
+    private function payload(array $validated, Request $request, ?AnnualProcurementPlan $plan = null): array
     {
         $totals = $this->totals($validated['items']);
 
         return [
-            'app_no' => $validated['app_no'] ?? null,
-            'app_number' => $validated['app_no'] ?? null,
             'fiscal_year' => $validated['fiscal_year'],
             'municipality' => $validated['municipality'],
             'province' => $validated['province'],
@@ -297,15 +308,15 @@ class AnnualProcurementPlanController extends Controller
             'office_id' => $request->user()?->office_id,
             'office_name' => $request->user()?->assignedOffice?->name ?? $request->user()?->office,
             'status' => $validated['status'],
-            'prepared_by_user_id' => $request->user()?->id,
-            'created_by' => $request->user()?->id,
-            'prepared_by_name' => $validated['prepared_by_name'] ?? null,
+            'prepared_by_user_id' => $plan?->prepared_by_user_id ?: $request->user()?->id,
+            'created_by' => $plan?->created_by ?: $request->user()?->id,
+            ...($plan && ! $plan->isEditable()
+                ? $plan->only(['prepared_by_name', 'recommended_by_name', 'approved_by_name'])
+                : $this->signerNames($plan?->preparedBy ?? $plan?->createdBy ?? $request->user())),
             'prepared_by_position' => $validated['prepared_by_position'] ?? null,
             'prepared_by_office' => $validated['prepared_by_office'] ?? null,
-            'recommended_by_name' => $validated['recommended_by_name'] ?? null,
             'recommended_by_position' => $validated['recommended_by_position'] ?? null,
             'recommended_by_office' => $validated['recommended_by_office'] ?? null,
-            'approved_by_name' => $validated['approved_by_name'] ?? null,
             'approved_by_position' => $validated['approved_by_position'] ?? null,
             'approved_by_office' => $validated['approved_by_office'] ?? null,
             'prepared_date' => $validated['prepared_date'] ?? null,

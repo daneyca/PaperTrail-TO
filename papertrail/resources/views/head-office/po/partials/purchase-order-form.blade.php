@@ -99,7 +99,7 @@
                 <tr>
                     <td colspan="2"></td>
                     <td class="po-label">PR No/s.:</td>
-                    <td><span class="po-cell-text">{{ $sourceDocument?->tracking_number ?? '' }}</span></td>
+                    <td><span class="po-cell-text">{{ $sourceDocument?->pr_no ?? '' }}</span></td>
                 </tr>
             </table>
 
@@ -282,8 +282,8 @@
                         <p>Very truly yours,</p>
                         <div class="po-sign-line"></div>
                         @if ($isEditable)
-                            <input class="po-editable po-sign-name" name="authorized_official_name" type="text" value="{{ $field('authorized_official_name') }}">
-                            <input class="po-editable po-sign-title" name="authorized_official_designation" type="text" value="{{ $field('authorized_official_designation', 'Authorized Official') }}">
+                            <input class="po-editable po-sign-name" readonly name="authorized_official_name" type="text" value="{{ $field('authorized_official_name') }}">
+                            <input class="po-editable po-sign-title" readonly name="authorized_official_designation" type="text" value="{{ $field('authorized_official_designation', 'Authorized Official') }}">
                         @else
                             <div class="po-sign-name">{{ $text($po->authorized_official_name) }}</div>
                             <div class="po-sign-title">{{ $text($po->authorized_official_designation, 'Authorized Official') }}</div>
@@ -310,8 +310,8 @@
                     <td class="po-accountant-cell">
                         <div class="po-sign-line"></div>
                         @if ($isEditable)
-                            <input class="po-editable po-sign-name" name="accountant_name" type="text" value="{{ $field('accountant_name') }}">
-                            <input class="po-editable po-sign-title" name="accountant_designation" type="text" value="{{ $field('accountant_designation', 'Municipal Accountant') }}">
+                            <input class="po-editable po-sign-name" readonly name="accountant_name" type="text" value="{{ $field('accountant_name') }}">
+                            <input class="po-editable po-sign-title" readonly name="accountant_designation" type="text" value="{{ $field('accountant_designation', 'Municipal Accountant') }}">
                         @else
                             <div class="po-sign-name">{{ $text($po->accountant_name) }}</div>
                             <div class="po-sign-title">{{ $text($po->accountant_designation, 'Municipal Accountant') }}</div>

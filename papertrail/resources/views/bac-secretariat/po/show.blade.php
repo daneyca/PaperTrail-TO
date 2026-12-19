@@ -27,6 +27,8 @@
         @endif
     </section>
 
+    <x-documents.requirements-panel :sections="app(\App\Services\ProcurementReadinessService::class)->purchaseOrderSections($po)" />
+
     @include('bac-secretariat.purchase-orders.partials.purchase-order-excel-form', [
         'po' => $po,
         'sourceDocument' => $po->sourcePrDocument,

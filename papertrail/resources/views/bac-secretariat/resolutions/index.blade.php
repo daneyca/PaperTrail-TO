@@ -28,7 +28,7 @@
 
     <section class="table-panel" aria-label="BAC Resolutions">
         <x-document-filter-card :action="route('bac-secretariat.resolutions.index')" class="app-filter-toolbar">
-            <div class="user-search"><label for="resolution-search">Search</label><input id="resolution-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Resolution no., title, PR, office"></div>
+            <div class="user-search"><label for="resolution-search">Search</label><input id="resolution-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Tracking number, title, PR, or office"></div>
             <div class="user-filter"><label for="fiscal-year">Fiscal Year</label><select id="fiscal-year" name="fiscal_year"><option value="">All years</option>@foreach ($fiscalYears as $year)<option value="{{ $year }}" @selected((string) ($filters['fiscal_year'] ?? '') === (string) $year)>{{ $year }}</option>@endforeach</select></div>
             <div class="user-filter"><label for="status-filter">Status</label><select id="status-filter" name="status"><option value="">All statuses</option>@foreach ($statuses as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ str($status)->replace('_', ' ')->title() }}</option>@endforeach</select></div>
             <div class="user-filter"><label for="date-from">Date From</label><input id="date-from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}"></div>
@@ -40,7 +40,6 @@
             <table class="user-management-table">
                 <thead>
                     <tr>
-                        <th>Resolution No.</th>
                         <th>Tracking Number</th>
                         <th>Title</th>
                         <th>Source PR</th>
@@ -54,8 +53,7 @@
                 <tbody>
                     @forelse ($resolutions as $resolution)
                         <tr>
-                            <td class="nowrap">{{ $resolution->resolution_number ?: 'Draft' }}</td>
-                            <td class="nowrap">{{ $resolution->document_reference_number ?? 'Pending' }}</td>
+                            <td class="nowrap">{{ $resolution->document_reference_number ?? 'Pending' }}@if (filled($resolution->resolution_number))<small class="d-block">Resolution No. {{ $resolution->resolution_number }}</small>@endif</td>
                             <td>{{ str($resolution->title ?? 'Untitled BAC Resolution')->limit(90) }}</td>
                             <td class="nowrap">{{ $resolution->sourcePrDocument?->tracking_number ?? $resolution->pr_number ?? 'N/A' }}</td>
                             <td>{{ $resolution->requesting_office_name ?? $resolution->sourcePrDocument?->submittingOffice?->name ?? 'N/A' }}</td>
@@ -80,7 +78,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9"><div class="empty-state"><strong>No BAC Resolutions yet</strong><p>Resolution drafts prepared from eligible Purchase Requests will appear here.</p></div></td></tr>
+                        <tr><td colspan="8"><div class="empty-state"><strong>No BAC Resolutions yet</strong><p>Resolution drafts prepared from eligible Purchase Requests will appear here.</p></div></td></tr>
                     @endforelse
                 </tbody>
             </table>

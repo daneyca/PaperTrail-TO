@@ -56,7 +56,7 @@
                             <option value="">No BAC Resolution selected</option>
                             @foreach ($eligibleResolutions as $resolution)
                                 <option value="{{ $resolution->id }}" @selected((string) $selectedResolutionId === (string) $resolution->id)>
-                                    {{ $resolution->resolution_number ?? 'Draft Resolution' }} - {{ $resolution->title ?? $resolution->project_title ?? 'Untitled' }}
+                                    {{ $resolution->displayNumber() }} - {{ $resolution->title ?? $resolution->project_title ?? 'Untitled' }}
                                 </option>
                             @endforeach
                         </select>

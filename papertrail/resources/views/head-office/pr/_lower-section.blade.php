@@ -1,73 +1,11 @@
 @php
     $isEditable = ($mode ?? 'readonly') === 'edit';
     $currentUser = auth()->user();
-    $officeName = $document->submittingOffice?->name
-        ?? $document->department_name
-        ?? $currentUser?->assignedOffice?->name
-        ?? $currentUser?->office
-        ?? '';
-    $requestingName = trim((string) ($document->submittedBy?->name ?? $currentUser?->name ?? $officeName));
     $isBacsec002PrCreator = $currentUser
         && method_exists($currentUser, 'hasBacsec002PurchaseRequestCapability')
         && $currentUser->hasBacsec002PurchaseRequestCapability();
 
-    $defaults = $isBacsec002PrCreator ? [
-        'certification' => [
-            'signature' => '',
-            'printed_name' => 'MEAGAN C. MATUTES',
-            'designation' => '',
-            'date' => '',
-        ],
-        'budget' => [
-            'signature' => '',
-            'printed_name' => 'MAVEL D. VISMANOS',
-            'designation' => '',
-            'date' => '',
-        ],
-        'requested' => [
-            'signature' => '',
-            'printed_name' => 'JOSEFINA M. ESCAÑO',
-            'designation' => '',
-            'date' => '',
-        ],
-        'approved' => [
-            'signature' => '',
-            'printed_name' => 'HON. ROD IVAN CUARES PANO',
-            'designation' => '',
-            'date' => '',
-        ],
-    ] : [
-        'certification' => [
-            'signature' => '',
-            'printed_name' => 'MEAGAN C. MATUTES',
-            'designation' => '',
-            'date' => '',
-        ],
-        'budget' => [
-            'signature' => '',
-            'printed_name' => 'ENGR. AURELIO H. SUNGA, JR.',
-            'designation' => '',
-            'date' => '',
-        ],
-        'requested' => [
-            'signature' => '',
-            'printed_name' => $requestingName,
-            'designation' => '',
-            'date' => '',
-        ],
-        'approved' => [
-            'signature' => '',
-            'printed_name' => 'JESSICA MARIE G. ESCAÑO',
-            'designation' => '',
-            'date' => '',
-        ],
-    ];
-
-    foreach ($defaults as &$signatoryDefault) {
-        $signatoryDefault['printed_name'] = '';
-    }
-    unset($signatoryDefault);
-
+    $defaults = [];
     if ($document->requested_by_name) {
         $defaults['requested']['printed_name'] = $document->requested_by_name;
     }
@@ -120,6 +58,15 @@
         ? app(\App\Services\Bacsec002PrSignatoryRoutingService::class)
         : ($isEndUserPrDocument ? $endUserSignatoryRoutingService : null);
     $designationOptions = $signatoryRoutingService?->designationOptions() ?? [];
+    $roleNames = [];
+    if ($isEditable && $signatoryRoutingService) {
+        foreach ($designationOptions as $roleOption) {
+            $assigned = $isBacsec002PrDocument
+                ? $signatoryRoutingService->signerForDesignation($roleOption)
+                : $signatoryRoutingService->signerForDesignation($roleOption, $document);
+            $roleNames[$roleOption] = $assigned?->documentSignerName() ?? '';
+        }
+    }
     $signatureStatusForColumn = fn (string $column) => $signatoryRoutingService
         ? $signatoryRoutingService->statusForColumn($document, $column)
         : ['status' => 'not_generated', 'label' => '', 'date' => null];
@@ -214,9 +161,9 @@
             @foreach ($columns as $column)
                 <td class="pr-signatory-cell">
                     @if ($isEditable)
-                        <textarea class="pr-textarea pr-signatory-input pr-signatory-multiline" name="signatories[{{ $column }}][printed_name]" rows="2" placeholder="Enter Name">{{ $cellValue($column, 'printed_name') }}</textarea>
+                        <textarea class="pr-textarea pr-signatory-input pr-signatory-multiline" name="signatories[{{ $column }}][printed_name]" rows="2" data-pr-name="{{ $column }}" readonly placeholder="Name needed in signer profile">{{ $isDesignationRoutedPrDocument ? ($roleNames[$cellValue($column, 'designation')] ?? '') : $cellValue($column, 'printed_name') }}</textarea>
                     @else
-                        <span class="pr-signatory-text">{{ $cellValue($column, 'printed_name') }}</span>
+                        <span class="pr-signatory-text">{{ $signedSignatureForColumn($column)?->metadata['printed_name'] ?? $cellValue($column, 'printed_name') }}</span>
                     @endif
                 </td>
             @endforeach
@@ -230,10 +177,10 @@
                             $selectedDesignation = $designationWasManuallySelected($column) ? $cellValue($column, 'designation') : '';
                         @endphp
                         <input type="hidden" name="signatories[{{ $column }}][designation_manually_selected]" value="{{ $selectedDesignation !== '' ? '1' : '0' }}" data-pr-signatory-designation-manual>
-                        <select class="pr-input pr-signatory-input pr-signatory-select" name="signatories[{{ $column }}][designation]">
+                        <select data-pr-column="{{ $column }}" class="pr-input pr-signatory-input pr-signatory-select" name="signatories[{{ $column }}][designation]">
                             <option value="" @selected($selectedDesignation === '')>-- Select role --</option>
                             @foreach ($designationOptions as $designationOption)
-                                <option value="{{ $designationOption }}" @selected($normalizeDesignation($selectedDesignation) === $normalizeDesignation($designationOption))>
+                                <option value="{{ $designationOption }}" data-printed-name="{{ $roleNames[$designationOption] ?? '' }}" @selected($normalizeDesignation($selectedDesignation) === $normalizeDesignation($designationOption))>
                                     {{ $displayDesignation($designationOption) }}
                                 </option>
                             @endforeach

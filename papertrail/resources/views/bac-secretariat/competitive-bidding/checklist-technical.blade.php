@@ -4,12 +4,17 @@
 
 @php
     $slots = [
-        ['key' => 'member_3', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-003', 'name' => 'Jessa G. Resus', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
-        ['key' => 'member_1', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-001', 'name' => 'Perpetua D. Salan', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
-        ['key' => 'member_2', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-002', 'name' => 'Rogelio A. Layo', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
-        ['key' => 'vice_chairperson', 'label' => 'BAC Vice-Chairperson', 'role' => 'bac_vice_chairperson', 'user_id' => 'BACVICE-001', 'name' => 'Roel J. Bano', 'account_role' => \App\Models\User::ROLE_BAC_VICE_CHAIRPERSON],
-        ['key' => 'chairperson', 'label' => 'BAC Chairperson', 'role' => 'bac_chairperson', 'user_id' => 'BACCHAIR-001', 'name' => 'Edmar T. Tambis', 'account_role' => \App\Models\User::ROLE_BAC_CHAIR],
+        ['key' => 'member_3', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-003', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
+        ['key' => 'member_1', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-001', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
+        ['key' => 'member_2', 'label' => 'BAC Member', 'role' => 'bac_member', 'user_id' => 'BACMEM-002', 'account_role' => \App\Models\User::ROLE_BAC_MEMBER],
+        ['key' => 'vice_chairperson', 'label' => 'BAC Vice-Chairperson', 'role' => 'bac_vice_chairperson', 'user_id' => 'BACVICE-001', 'account_role' => \App\Models\User::ROLE_BAC_VICE_CHAIRPERSON],
+        ['key' => 'chairperson', 'label' => 'BAC Chairperson', 'role' => 'bac_chairperson', 'user_id' => 'BACCHAIR-001', 'account_role' => \App\Models\User::ROLE_BAC_CHAIR],
     ];
+    $signerNames = $bacSigners->mapWithKeys(fn ($person) => [$person->user_id => $person->documentSignerName()]);
+    $initials = static function (?string $name): string {
+        $parts = preg_split('/\s+/', trim((string) $name));
+        return filled($name) ? mb_strtoupper(mb_substr($parts[0], 0, 1).'. '.end($parts)) : '';
+    };
     $requirements = [
         'Registration Certificate from the DTI or SEC or CDA',
         'Mayors Permit (wher the principal place of business of the bider is located)',
@@ -102,13 +107,13 @@
                         <select aria-label="{{ $slot['label'] }} account" data-reviewer-account>
                             <option value="">Select account</option>
                             @foreach ($accounts as $account)
-                                <option value="{{ $account->id }}" data-name="{{ $account->name }}" @selected($defaultAccount?->id === $account->id)>{{ $account->user_id }} - {{ $account->name }}</option>
+                                <option value="{{ $account->id }}" data-name="{{ $account->documentSignerName() }}" @selected($defaultAccount?->id === $account->id)>{{ $account->user_id }} - {{ $account->documentSignerName() ?: 'Name needed in profile' }}</option>
                             @endforeach
                         </select>
-                        <input type="text" aria-label="{{ $slot['label'] }} printed name" data-reviewer-name value="{{ $defaultAccount?->name ?: $slot['name'] }}">
+                        <input type="text" aria-label="{{ $slot['label'] }} printed name" data-reviewer-name readonly value="{{ $defaultAccount?->documentSignerName() }}">
                         <input type="hidden" data-cb-recipient-user-id value="{{ $defaultAccount?->id }}">
                         <span hidden data-cb-signatory data-cb-slot="{{ $slot['key'] }}" data-cb-label="{{ $slot['label'] }}">
-                            <span data-cb-signatory-name>{{ $defaultAccount?->name ?: $slot['name'] }}</span>
+                            <span data-cb-signatory-name>{{ $defaultAccount?->documentSignerName() }}</span>
                             <select data-cb-signatory-role aria-label="Role"><option value="{{ $slot['role'] }}" selected>{{ $slot['label'] }}</option></select>
                         </span>
                     </div>
@@ -130,7 +135,7 @@
             <div class="technical-main">
                 <div>
                     <div class="technical-envelope-label">TECHNICAL ENVELOPE</div>
-                    <div class="technical-initial-head"><span></span>@foreach ($slots as $slot)<span><span class="technical-rotated" data-printed-reviewer="{{ $slot['key'] }}">{{ strtoupper(substr($slot['name'], 0, 1).'. '.collect(explode(' ', $slot['name']))->last()) }}</span></span>@endforeach</div>
+                    <div class="technical-initial-head"><span></span>@foreach ($slots as $slot)<span><span class="technical-rotated" data-printed-reviewer="{{ $slot['key'] }}">{{ $initials($signerNames->get($slot['user_id'])) }}</span></span>@endforeach</div>
                     <div class="technical-initial-caption">Initial of BAC Member If<br>document is included</div>
                 </div>
                 <div class="technical-security">
@@ -194,11 +199,10 @@
                     row.querySelector('[data-cb-signatory-name]').textContent = name.value.trim();
                     const parts = name.value.trim().split(/\s+/);
                     const heading = document.querySelector(`[data-printed-reviewer="${row.dataset.reviewerSlot}"]`);
-                    heading.textContent = present.checked && parts.length ? `${parts[0].charAt(0)}. ${parts.at(-1)}`.toUpperCase() : '';
+                    heading.textContent = present.checked && name.value.trim() ? `${parts[0].charAt(0)}. ${parts.at(-1)}`.toUpperCase() : '';
                     if (!present.checked) document.querySelectorAll(`[data-initial-slot="${row.dataset.reviewerSlot}"]`).forEach((cell) => cell.textContent = '');
                 };
-                select.addEventListener('change', () => { name.value = select.selectedOptions[0]?.dataset.name || name.value; sync(); });
-                name.addEventListener('input', sync);
+                select.addEventListener('change', () => { name.value = select.selectedOptions[0]?.dataset.name || ''; sync(); });
                 present.addEventListener('change', sync);
                 sync();
             });

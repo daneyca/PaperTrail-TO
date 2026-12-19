@@ -117,7 +117,7 @@ class PurchaseOrderController extends Controller
                 $isSubmitting ? 'Head Office sent a Purchase Order for its official PO number and date.' : 'Head Office created a Purchase Order draft.',
                 $purchaseOrder,
                 null,
-                ['source_pr' => $sourceDocument?->tracking_number, 'source_abstract' => $sourceAbstract?->abstract_number, 'status' => $purchaseOrder->status],
+                ['po_number' => $purchaseOrder->po_number, 'po_date' => $purchaseOrder->po_date?->toDateString(), 'source_pr' => $sourceDocument?->tracking_number, 'source_abstract' => $sourceAbstract?->abstract_number, 'status' => $purchaseOrder->status],
             );
 
             app(SvpChainService::class)->linkPurchaseOrder($purchaseOrder->refresh(), $request->user(), $isSubmitting ? 'Purchase Order sent for official PO number and date' : 'Purchase Order draft created');
@@ -195,7 +195,7 @@ class PurchaseOrderController extends Controller
         $sourceDocument = $sourceAbstract?->sourcePrDocument ?: ($this->selectedEligiblePr($validated['source_pr_document_id'] ?? null) ?: $purchaseOrder->sourcePrDocument);
 
         DB::transaction(function () use ($request, $validated, $purchaseOrder, $sourceDocument, $sourceAbstract, $isSubmitting) {
-            $oldValues = $purchaseOrder->only(['po_number', 'status', 'total_amount', 'source_pr_document_id']);
+            $oldValues = $purchaseOrder->only(['po_number', 'po_date', 'status', 'total_amount', 'source_pr_document_id']);
 
             $purchaseOrder->update([
                 ...$this->orderPayload($validated, $sourceDocument, $sourceAbstract),
@@ -218,7 +218,7 @@ class PurchaseOrderController extends Controller
                 $isSubmitting ? 'Head Office sent a Purchase Order for its official PO number and date.' : 'Head Office updated a Purchase Order.',
                 $purchaseOrder,
                 $oldValues,
-                $purchaseOrder->only(['po_number', 'status', 'total_amount', 'source_pr_document_id']),
+                $purchaseOrder->only(['po_number', 'po_date', 'status', 'total_amount', 'source_pr_document_id']),
             );
 
             app(SvpChainService::class)->linkPurchaseOrder($purchaseOrder->refresh(), $request->user(), $isSubmitting ? 'Purchase Order sent for official PO number and date' : 'Purchase Order updated');
@@ -428,16 +428,13 @@ class PurchaseOrderController extends Controller
             'total_amount' => $totalAmount,
             'total_amount_words' => $validated['total_amount_words'] ?? ($totalAmount > 0 ? $this->amountInWords($totalAmount) : null),
             'penalty_clause' => $validated['penalty_clause'] ?? $this->defaultPenaltyClause(),
-            'authorized_official_name' => $validated['authorized_official_name'] ?? null,
-            'authorized_official_designation' => $validated['authorized_official_designation'] ?? 'Authorized Official',
+            ...\App\Support\AssignedDocumentSigners::fields(\App\Services\PurchaseOrderSignatureWorkflowService::SIGNERS),
             'supplier_representative_name' => $validated['supplier_representative_name'] ?? null,
             'supplier_representative_designation' => $validated['supplier_representative_designation'] ?? null,
             'supplier_conforme_date' => $validated['supplier_conforme_date'] ?? null,
             'fund_available_text' => $validated['fund_available_text'] ?? 'Fund Available:',
             'alobs_number' => $validated['alobs_number'] ?? null,
             'alobs_amount' => filled($validated['alobs_amount'] ?? null) ? $this->money($validated['alobs_amount']) : null,
-            'accountant_name' => $validated['accountant_name'] ?? null,
-            'accountant_designation' => $validated['accountant_designation'] ?? 'Municipal Accountant',
             'remarks' => $validated['remarks'] ?? null,
         ];
     }
@@ -594,7 +591,6 @@ class PurchaseOrderController extends Controller
         $office = $user->assignedOffice ?: ($user->office_id ? Office::find($user->office_id) : null);
 
         $document = $purchaseOrder->procurementDocument ?: ProcurementDocument::create([
-            'tracking_number' => $purchaseOrder->po_number ?: 'PO-DRAFT-'.$purchaseOrder->id,
             'document_type' => 'PO',
             'title' => 'Purchase Order'.($purchaseOrder->po_number ? ' '.$purchaseOrder->po_number : ''),
             'description' => $purchaseOrder->remarks,
@@ -610,9 +606,14 @@ class PurchaseOrderController extends Controller
             'submitted_at' => now(),
         ]);
 
+        if (blank($document->document_reference_number)) {
+            app(\App\Services\DocumentReferenceNumberService::class)->assign($document, 'PO');
+            $document->save();
+        }
+
         $oldStatus = $document->status;
         $document->update([
-            'tracking_number' => $purchaseOrder->po_number ?: $document->tracking_number,
+            'tracking_number' => $document->document_reference_number,
             'title' => 'Purchase Order'.($purchaseOrder->po_number ? ' '.$purchaseOrder->po_number : ''),
             'status' => ProcurementDocument::STATUS_PO_PREPARED,
             'stage' => ProcurementDocument::STAGE_PURCHASE_ORDER_PREPARATION,
@@ -657,9 +658,8 @@ class PurchaseOrderController extends Controller
             'delivery_term' => null,
             'payment_term' => null,
             'penalty_clause' => $this->defaultPenaltyClause(),
-            'authorized_official_designation' => 'Authorized Official',
+            ...\App\Support\AssignedDocumentSigners::fields(\App\Services\PurchaseOrderSignatureWorkflowService::SIGNERS),
             'fund_available_text' => 'Fund Available:',
-            'accountant_designation' => 'Municipal Accountant',
             'prepared_by_user_id' => $user->id,
             'status' => PurchaseOrder::STATUS_DRAFT,
         ];

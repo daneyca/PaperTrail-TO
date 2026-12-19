@@ -935,7 +935,7 @@ class SvpChainService
             'BAC Resolution' => method_exists($document, 'displayNumber') ? $document->displayNumber() : ($document->resolution_number ?? 'Draft Resolution'),
             'Posting' => method_exists($document, 'displayNumber') ? $document->displayNumber() : 'Posting Record #'.$document->getKey(),
             'RFQ' => $document->rfq_number ?? 'Draft RFQ',
-            'Abstract' => $document->abstract_number ?? 'Draft Abstract',
+            'Abstract' => $document->displayNumber(),
             'Purchase Order' => $document->po_number ?? 'Draft PO',
             'Inspection / Acceptance' => 'Inspection Record #'.$document->getKey(),
             default => 'Document #'.$document->getKey(),

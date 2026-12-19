@@ -12,9 +12,9 @@
                 @endif
                 <p class="pt-eyebrow">Authorized LGU Personnel Only</p>
                 <h1>PaperTrail</h1>
-                <h2>AI-Assisted Procurement Management System</h2>
+                <h2>{{ config('app.system_title') }}</h2>
                 <p>
-                    A secure workspace for LGU procurement document tracking, routing, review, approval, and monitoring.
+                    Track procurement documents for LGU Tomas Oppus. See which approvals are needed and who approved each step.
                 </p>
             </div>
         </section>

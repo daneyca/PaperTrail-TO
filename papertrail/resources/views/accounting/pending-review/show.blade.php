@@ -86,10 +86,14 @@
                 </form>
             @endif
 
-            @if ($document->status === 'under_accounting_review')
-                <form method="POST" action="{{ route('accounting.pending-review.verify', $document) }}" onsubmit="return confirm('Mark accounting verified and forward this document to BAC Secretariat?');" class="budget-action-form">
+            @if ($document->status === 'under_accounting_review' && $approvalIssue)
+                <p role="status">{{ $approvalIssue }}</p>
+            @elseif ($document->status === 'under_accounting_review')
+                <form method="POST" action="{{ route('accounting.pending-review.verify', $document) }}" onsubmit="return confirm('Finalize this budget obligation and forward the document to the BAC Secretariat?');" class="budget-action-form">
                     @csrf
                     @method('PATCH')
+                    <input type="hidden" name="budget_review_id" value="{{ $latestBudgetReview->id }}">
+                    <p>Budget approved PHP {{ number_format((float) $latestBudgetReview->requested_amount, 2) }} from {{ $latestBudgetReview->fund_source }}. Your approval will send this document to the BAC Secretariat.</p>
 
                     <label for="accounting_reference_no">Accounting Reference Number</label>
                     <input id="accounting_reference_no" name="accounting_reference_no" type="text" value="{{ old('accounting_reference_no', $document->accounting_reference_no) }}">
@@ -112,7 +116,7 @@
                     <label for="remarks">Remarks</label>
                     <textarea id="remarks" name="remarks" rows="3">{{ old('remarks', $document->accounting_remarks) }}</textarea>
 
-                    <button type="submit">Mark Accounting Verified / Endorse</button>
+                    <button type="submit">Approve and finalize budget obligation</button>
                 </form>
             @endif
 

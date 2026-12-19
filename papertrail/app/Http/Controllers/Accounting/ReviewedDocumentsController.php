@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountingReview;
-use App\Models\BudgetReview;
 use App\Models\ProcurementDocument;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -73,14 +72,13 @@ class ReviewedDocumentsController extends Controller
             'routingHistories.toOffice',
         ]);
 
+        $accountingReview = $document->accountingReviews->sortByDesc('id')->first();
+
         return view('accounting.reviewed.show', [
             'document' => $document,
-            'latestBudgetReview' => $document->budgetReviews
-                ->sortByDesc(fn (BudgetReview $review) => $review->completed_at ?? $review->created_at)
-                ->first(),
-            'latestAccountingReview' => $document->accountingReviews
-                ->sortByDesc(fn (AccountingReview $review) => $review->completed_at ?? $review->created_at)
-                ->first(),
+            'latestBudgetReview' => $document->budgetReviews->find($accountingReview?->budget_review_id)
+                ?? $document->budgetReviews->sortByDesc('id')->first(),
+            'latestAccountingReview' => $accountingReview,
         ]);
     }
 

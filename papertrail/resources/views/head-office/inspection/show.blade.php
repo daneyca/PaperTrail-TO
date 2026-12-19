@@ -25,7 +25,7 @@
                 <x-ai.completeness-check-button
                     document-type="inspection_acceptance"
                     :document-id="$latestRecord->id"
-                    :tracking-number="$purchaseOrder->po_number ?? ('Inspection #' . $latestRecord->id)"
+                    :tracking-number="$latestRecord->document_reference_number"
                     label="AI Check Inspection"
                 />
             @else
@@ -38,6 +38,8 @@
             @endif
         </div>
     </section>
+
+    <x-documents.requirements-panel :sections="app(\App\Services\ProcurementReadinessService::class)->inspectionSections($record, $purchaseOrder)" />
 
     <x-documents.document-create-flow
         eyebrow="Inspection / Acceptance"
@@ -146,27 +148,27 @@
                 @error('quality_condition')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="inspector_name">Inspection Officer / Designee</label>
-                <input id="inspector_name" name="inspector_name" type="text" maxlength="255" value="{{ old('inspector_name', $record->inspector_name) }}" placeholder="Enter Name">
+                <input id="inspector_name" readonly name="inspector_name" type="text" maxlength="255" value="{{ $record->inspector_name }}" placeholder="Name needed in signer profile">
                 @error('inspector_name')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="inspector_designation">Inspection Officer Designation</label>
-                <input id="inspector_designation" name="inspector_designation" type="text" maxlength="255" value="{{ old('inspector_designation', $record->inspector_designation ?? 'Inspection Officer - Des.') }}">
+                <input id="inspector_designation" name="inspector_designation" type="text" maxlength="255" value="{{ $record->inspector_designation ?? 'Inspection Officer - Des.' }}">
                 @error('inspector_designation')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="inspection_chair_name">HRMO/Municipal Assessor Designate</label>
-                <input id="inspection_chair_name" name="inspection_chair_name" type="text" maxlength="255" value="{{ old('inspection_chair_name', $record->inspection_chair_name) }}" placeholder="Enter Name">
+                <input id="inspection_chair_name" readonly name="inspection_chair_name" type="text" maxlength="255" value="{{ $record->inspection_chair_name }}" placeholder="Name needed in signer profile">
                 @error('inspection_chair_name')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="inspection_chair_designation">Inspection Chair Designation</label>
-                <input id="inspection_chair_designation" name="inspection_chair_designation" type="text" maxlength="255" value="{{ old('inspection_chair_designation', $record->inspection_chair_designation ?? 'HRMO/Municipal Assessor Designate') }}">
+                <input id="inspection_chair_designation" name="inspection_chair_designation" type="text" maxlength="255" value="{{ $record->inspection_chair_designation ?? 'HRMO/Municipal Assessor Designate' }}">
                 @error('inspection_chair_designation')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="acceptance_officer_name">Acceptance Officer</label>
-                <input id="acceptance_officer_name" name="acceptance_officer_name" type="text" maxlength="255" value="{{ old('acceptance_officer_name', $record->acceptance_officer_name) }}" placeholder="Enter Name">
+                <input id="acceptance_officer_name" readonly name="acceptance_officer_name" type="text" maxlength="255" value="{{ $record->acceptance_officer_name }}" placeholder="Name needed in signer profile">
                 @error('acceptance_officer_name')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="acceptance_officer_designation">Acceptance Officer Designation</label>
-                <input id="acceptance_officer_designation" name="acceptance_officer_designation" type="text" maxlength="255" value="{{ old('acceptance_officer_designation', $record->acceptance_officer_designation ?? 'Admin Aide I') }}">
+                <input id="acceptance_officer_designation" name="acceptance_officer_designation" type="text" maxlength="255" value="{{ $record->acceptance_officer_designation ?? 'Admin Aide I' }}">
                 @error('acceptance_officer_designation')<span class="field-error">{{ $message }}</span>@enderror
 
                 <label for="findings">Inspection Findings</label>

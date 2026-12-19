@@ -20,19 +20,15 @@ class InspectionSignatureWorkflowService
     {
         DB::transaction(function () use ($record, $requester) {
             $record = InspectionAcceptanceRecord::whereKey($record->id)->lockForUpdate()->firstOrFail();
-            if ($this->isLocked($record)) {
-                throw ValidationException::withMessages(['signatures' => 'This report is already routed or signed. Use Revise Report before making changes.']);
-            }
-            if (! $record->inspection_date || ! $record->acceptance_date) {
-                throw ValidationException::withMessages(['acceptance_date' => 'Enter the inspection date and date received before submitting for signatures.']);
-            }
+            $readiness = app(ProcurementReadinessService::class);
+            $readiness->assertReady($readiness->inspectionRouting($record), 'signatures');
             $signers = [];
             foreach (self::SIGNERS as $slot => [$account, $field, $designation]) {
                 $recipient = User::where('user_id', $account)->where('status', User::STATUS_ACTIVE)->first();
                 if (! $recipient || ! $recipient->loginAccount()->isActive()) {
                     throw ValidationException::withMessages(['signatures' => "The assigned {$account} account must be active before routing this report."]);
                 }
-                $record->{$field.'_name'} = $record->{$field.'_name'} ?: $recipient->name;
+                $record->{$field.'_name'} = $recipient->documentSignerName();
                 $record->{$field.'_designation'} = $record->{$field.'_designation'} ?: $designation;
                 $signers[] = ['slot' => $slot, 'account_code' => $account, 'label' => $designation,
                     'designation' => $record->{$field.'_designation'}, 'role_name' => $record->{$field.'_designation'},

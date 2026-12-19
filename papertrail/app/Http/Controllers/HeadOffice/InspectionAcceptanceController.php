@@ -43,6 +43,10 @@ class InspectionAcceptanceController extends Controller
 
         AuditLogger::log('Inspection / Acceptance', 'Inspection Create Page Viewed', 'Head Office opened the official SVP IAR creation form.');
 
+        if (! app(InspectionSignatureWorkflowService::class)->isLocked($record)) {
+            $record->forceFill(\App\Support\AssignedDocumentSigners::fields(InspectionSignatureWorkflowService::SIGNERS, $record->getAttributes()));
+        }
+
         return view('head-office.inspection.create', [
             'purchaseOrder' => $purchaseOrder,
             'record' => $record,
@@ -110,6 +114,10 @@ class InspectionAcceptanceController extends Controller
             'quality_condition' => 'Conforming',
         ]);
 
+        if (! app(InspectionSignatureWorkflowService::class)->isLocked($record)) {
+            $record->forceFill(\App\Support\AssignedDocumentSigners::fields(InspectionSignatureWorkflowService::SIGNERS, $record->getAttributes()));
+        }
+
         return view('head-office.inspection.show', [
             'purchaseOrder' => $purchaseOrder,
             'record' => $record,
@@ -139,6 +147,9 @@ class InspectionAcceptanceController extends Controller
             if ($record && app(InspectionSignatureWorkflowService::class)->isLocked($record)) {
                 throw ValidationException::withMessages(['signatures' => 'Use Revise Report to edit a routed or signed report. All three accounts must sign a revised report again.']);
             }
+            $validated = array_merge($validated, \App\Support\AssignedDocumentSigners::fields(
+                InspectionSignatureWorkflowService::SIGNERS, array_merge($record?->getAttributes() ?? [], $validated)
+            ));
             $oldValues = $record?->only(array_keys($validated));
 
             $record = InspectionAcceptanceRecord::updateOrCreate(
@@ -203,9 +214,13 @@ class InspectionAcceptanceController extends Controller
 
         AuditLogger::log('Inspection / Acceptance', 'Inspection Report Print Viewed', 'Head Office opened the official SVP Inspection and Acceptance Report.', $purchaseOrder);
 
+        $record = $purchaseOrder->latestInspectionAcceptanceRecord ?? new InspectionAcceptanceRecord();
+        if (! app(InspectionSignatureWorkflowService::class)->isLocked($record)) {
+            $record->forceFill(\App\Support\AssignedDocumentSigners::fields(InspectionSignatureWorkflowService::SIGNERS, $record->getAttributes()));
+        }
         return view('head-office.inspection.print', [
             'purchaseOrder' => $purchaseOrder,
-            'record' => $purchaseOrder->latestInspectionAcceptanceRecord ?? new InspectionAcceptanceRecord(),
+            'record' => $record,
         ]);
     }
 

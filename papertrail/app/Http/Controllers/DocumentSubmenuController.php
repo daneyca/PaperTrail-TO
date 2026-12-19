@@ -156,8 +156,7 @@ class DocumentSubmenuController extends Controller
         $bacMembers = User::query()
             ->where('role', User::ROLE_BAC_MEMBER)
             ->where('status', User::STATUS_ACTIVE)
-            ->orderBy('user_id')
-            ->get(['id', 'user_id', 'name']);
+            ->with('principalAccount')->orderBy('user_id')->get();
 
         return view('bac-secretariat.competitive-bidding.pre-bid-conference-minutes', compact('bacMembers'));
     }
@@ -172,8 +171,7 @@ class DocumentSubmenuController extends Controller
         $bacSigners = User::query()
             ->whereIn('role', [User::ROLE_BAC_CHAIR, User::ROLE_BAC_VICE_CHAIRPERSON, User::ROLE_BAC_MEMBER])
             ->where('status', User::STATUS_ACTIVE)
-            ->orderBy('user_id')
-            ->get(['id', 'user_id', 'name', 'role']);
+            ->with('principalAccount')->orderBy('user_id')->get();
 
         return view('bac-secretariat.competitive-bidding.checklist-technical', compact('bacSigners'));
     }
@@ -188,8 +186,7 @@ class DocumentSubmenuController extends Controller
         $bacSigners = User::query()
             ->whereIn('role', [User::ROLE_BAC_CHAIR, User::ROLE_BAC_VICE_CHAIRPERSON, User::ROLE_BAC_MEMBER])
             ->where('status', User::STATUS_ACTIVE)
-            ->orderBy('user_id')
-            ->get(['id', 'user_id', 'name', 'role']);
+            ->with('principalAccount')->orderBy('user_id')->get();
 
         return view('bac-secretariat.competitive-bidding.checklist-financial', compact('bacSigners'));
     }
@@ -1363,7 +1360,7 @@ class DocumentSubmenuController extends Controller
                 $this->card('Document Requirements', 'Configure required document rules.', 'check', 'emerald', 'admin.settings.document-requirements.index'),
                 $this->card('Delay Thresholds', 'Configure delay monitoring thresholds.', 'clock', 'amber', 'admin.settings.delay-thresholds.index'),
                 $this->card('Notification Templates', 'Manage reusable notification text.', 'bell', 'blue', 'admin.settings.notification-templates.index'),
-                $this->card('AI Verification Monitoring', 'Open OCR-ready upload and review foundation.', 'spark', 'violet', 'ai-document-verification.index'),
+                $this->card('Automated Document Validation', 'Review uploaded procurement files and their validation status.', 'spark', 'violet', 'ai-document-verification.index'),
                 $this->card('Audit Trail', 'Review system activity history.', 'clock', 'slate', 'admin.audit.index'),
                 $this->card('Reports', 'Open administrative reports.', 'view', 'blue', 'admin.reports.index'),
                 $this->card('System Activity', 'Open core system settings.', 'document', 'slate', 'admin.settings.index'),

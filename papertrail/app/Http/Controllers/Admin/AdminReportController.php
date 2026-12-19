@@ -29,7 +29,7 @@ class AdminReportController extends Controller
                 'activeUsers' => User::where('status', 'active')->count(),
                 'offices' => Office::count(),
                 'activeRoles' => Role::where('status', 'active')->count(),
-                'todayAudit' => AuditLog::whereDate('created_at', today())->count(),
+                'todayAudit' => AuditLog::occurredOnPhilippineDate()->count(),
                 'unauthorized' => AuditLog::where('action', 'Unauthorized Access Attempt')->count(),
             ],
         ]);
@@ -57,7 +57,7 @@ class AdminReportController extends Controller
                 'Active roles' => Role::where('status', 'active')->count(),
                 'Total permissions' => \App\Models\Permission::count(),
                 'Total audit logs' => AuditLog::count(),
-                "Today's audit logs" => AuditLog::whereDate('created_at', today())->count(),
+                "Today's audit logs" => AuditLog::occurredOnPhilippineDate()->count(),
                 'Warning events' => AuditLog::where('severity', 'warning')->count(),
                 'Critical events' => AuditLog::where('severity', 'critical')->count(),
                 'Unauthorized attempts' => AuditLog::where('action', 'Unauthorized Access Attempt')->count(),
@@ -160,7 +160,7 @@ class AdminReportController extends Controller
             'users' => ['User ID', 'Name', 'Office', 'Role', 'Status', 'Created Date', 'Last Updated'],
             'offices' => ['Code', 'Name', 'Type', 'Status', 'Assigned Users', 'Created Date'],
             'roles' => ['Code', 'Name', 'Status', 'Type', 'Assigned Users', 'Permissions', 'Created Date'],
-            default => ['Date and Time', 'User ID', 'Name', 'Role', 'Office', 'Module', 'Action', 'Severity', 'IP Address'],
+            default => ['Date and Time (PHT)', 'User ID', 'Name', 'Role', 'Office', 'Module', 'Action', 'Severity', 'IP Address'],
         };
     }
 
@@ -170,7 +170,7 @@ class AdminReportController extends Controller
             'users' => [$row->user_id, $row->name, $row->office, $row->role, $row->status, $row->created_at, $row->updated_at],
             'offices' => [$row->code, $row->name, $row->type, $row->status, $row->users_count, $row->created_at],
             'roles' => [$row->code, $row->name, $row->status, $row->is_system ? 'System' : 'Custom', $row->users_count, $row->permissions_count, $row->created_at],
-            default => [$row->created_at, $row->user_identifier, $row->user_name, $row->user_role, $row->user_office, $row->module, $row->action, $row->severity, $row->ip_address],
+            default => [$row->philippine_timestamp?->format('Y-m-d H:i:s'), $row->user_identifier, $row->user_name, $row->user_role, $row->user_office, $row->module, $row->action, $row->severity, $row->ip_address],
         };
     }
 
@@ -186,7 +186,7 @@ class AdminReportController extends Controller
             ['metric' => 'Active roles', 'value' => Role::where('status', 'active')->count()],
             ['metric' => 'Total permissions', 'value' => \App\Models\Permission::count()],
             ['metric' => 'Total audit logs', 'value' => AuditLog::count()],
-            ['metric' => "Today's audit logs", 'value' => AuditLog::whereDate('created_at', today())->count()],
+            ['metric' => "Today's audit logs", 'value' => AuditLog::occurredOnPhilippineDate()->count()],
             ['metric' => 'Warning events', 'value' => AuditLog::where('severity', 'warning')->count()],
             ['metric' => 'Critical events', 'value' => AuditLog::where('severity', 'critical')->count()],
             ['metric' => 'Unauthorized attempts', 'value' => AuditLog::where('action', 'Unauthorized Access Attempt')->count()],

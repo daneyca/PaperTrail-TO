@@ -20,6 +20,9 @@
         default => $internalSignatoryRoleOptions,
     };
 
+    if ($fixedPreparer ?? false) {
+        $signatoryRoleOptions = ['bac_secretariat' => 'BAC Secretariat'];
+    }
     $selectedRole = $selected ?? 'bac_secretariat';
 
     if (! array_key_exists($selectedRole, $signatoryRoleOptions)) {
@@ -33,3 +36,22 @@
         <option value="{{ $roleKey }}" @selected($selectedRole === $roleKey)>{{ $roleLabel }}</option>
     @endforeach
 </select>
+@if (! $onlySupplier && ! ($fixedPreparer ?? false))
+    @php($directory = app(\App\Services\BiddingSignatoryDirectory::class))
+    <label class="no-print" data-cb-person-picker>
+        Signer account
+        <select data-cb-recipient-user-id aria-label="Signer account">
+            <option value="">Choose signer</option>
+            @foreach ($signatoryRoleOptions as $roleKey => $roleLabel)
+                @php($usual = $directory->usual($roleKey, $slot ?? '', auth()->user()))
+                @foreach ($directory->choices($roleKey) as $person)
+                    <option value="{{ $person->id }}" data-role="{{ $roleKey }}" data-name="{{ $person->documentSignerName() }}"
+                        @if ($usual?->is($person)) data-usual @endif
+                        @selected($roleKey === $selectedRole && $usual?->is($person)) @disabled($roleKey !== $selectedRole)>
+                        {{ $person->user_id }} — {{ $person->documentSignerName() ?: 'Name needed in profile' }}
+                    </option>
+                @endforeach
+            @endforeach
+        </select>
+    </label>
+@endif

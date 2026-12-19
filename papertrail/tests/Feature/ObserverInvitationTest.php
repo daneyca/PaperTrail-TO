@@ -19,10 +19,13 @@ class ObserverInvitationTest extends TestCase
     public function test_bacsec_003_can_open_and_save_the_official_editable_letter(): void
     {
         $this->actingAs($this->editor());
+        $chair = User::where('user_id', 'BACCHAIR-001')->first()
+            ?? User::factory()->create(['user_id' => 'BACCHAIR-001', 'role' => User::ROLE_BAC_CHAIR]);
+        $chair->update(['document_printed_name' => 'Test BAC Chairperson', 'status' => User::STATUS_ACTIVE]);
         $this->get(route('bac-secretariat.competitive-bidding.menu', ['task' => 'letter-of-invitation-to-observer']))
             ->assertRedirect(route('bac-secretariat.competitive-bidding.observers.index'));
         $this->get(route('bac-secretariat.competitive-bidding.observers.create'))
-            ->assertOk()->assertSee('OFFICE OF THE BAC CHAIRPERSON')->assertSee('data-observer-editor', false)
+            ->assertOk()->assertSee('OFFICE OF THE BAC CHAIRPERSON')->assertSee('data-observer-editor', false)->assertSee('Test BAC Chairperson')
             ->assertSee('name="letter[recipient_name]"', false)->assertSee('Add Schedule')->assertSee('Add Project')
             ->assertSee('name="letter[sections][1][schedules][0][projects][0][budget]"', false);
 
@@ -117,7 +120,6 @@ class ObserverInvitationTest extends TestCase
         $data = ObserverInvitation::defaults();
         $data['recipient_name'] = 'Observer Test Name';
         $data['recipient_details'] = "CSO Member\nTomas Oppus, Southern Leyte";
-        $data['signatory_name'] = 'Test BAC Chairperson';
         foreach ($data['sections'] as &$section) {
             $section['schedules'] = [['when' => 'January 23, 2027; 10:00 in the morning', 'projects' => [['description' => 'Training Center', 'budget_prefix' => 'with an ABC of Php', 'budget' => '1999896.15']]]];
         }

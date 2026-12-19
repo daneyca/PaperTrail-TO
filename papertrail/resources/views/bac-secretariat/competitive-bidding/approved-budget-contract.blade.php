@@ -118,7 +118,7 @@
     <div class="abc-signatures">
         @foreach ($slots as $slot => $label)<section><strong>{{ $label }}:</strong>
             @if ($slot !== 'prepared')<div class="abc-account no-print">Recipient: {{ $signerAccounts[$slot]?->name ?? 'Account unavailable' }} ({{ \App\Services\CompetitiveBiddingAbcService::RECIPIENT_ACCOUNTS[$slot] }})</div>@endif
-            <input name="{{ $slot }}_name" value="{{ old($slot.'_name', $saved[$slot.'_name'] ?? '') }}" placeholder="Enter name" maxlength="120" aria-label="{{ $label }} name" @required($slot === 'prepared')><span class="abc-print abc-name-print"></span>
+            <input name="{{ $slot }}_name" value="{{ $slot === 'prepared' ? old('prepared_name', $saved['prepared_name'] ?? '') : $signerAccounts[$slot]?->documentSignerName() }}" @readonly($slot !== 'prepared') placeholder="{{ $slot === 'prepared' ? 'Enter name' : 'Name needed in signer profile' }}" maxlength="120" aria-label="{{ $label }} name" @required($slot === 'prepared')><span class="abc-print abc-name-print"></span>
             <input name="{{ $slot }}_title" value="{{ old($slot.'_title', $saved[$slot.'_title'] ?? $titles[$slot]) }}" placeholder="Enter position" maxlength="120" aria-label="{{ $label }} position" @required($slot === 'prepared')><span class="abc-print"></span>
         </section>@endforeach
     </div>

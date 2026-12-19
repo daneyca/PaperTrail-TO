@@ -1,6 +1,9 @@
 @php
     $mode = $mode ?? 'show';
     $isEditable = in_array($mode, ['create', 'edit'], true);
+    if ($isEditable) {
+        $po->forceFill(\App\Support\AssignedDocumentSigners::fields(\App\Services\PurchaseOrderSignatureWorkflowService::SIGNERS));
+    }
     $sourceDocument = $sourceDocument ?? $po->sourcePrDocument;
     $sourceAbstract = $sourceAbstract ?? $po->sourceAbstract;
     $field = fn (string $name, mixed $default = '') => old($name, filled($po->{$name} ?? null) ? $po->{$name} : $default);
@@ -100,7 +103,7 @@
                     <div class="po-line-field">
                         <span class="po-label">PR No./s</span>
                         <span class="po-colon">:</span>
-                        <span class="po-cell po-edit-line" data-field="pr_numbers">{!! $text($sourceDocument?->pr_no ?: $sourceDocument?->tracking_number) !!}</span>
+                        <span class="po-cell po-edit-line" data-field="pr_numbers">{!! $text($sourceDocument?->pr_no) !!}</span>
                     </div>
                 </div>
             </div>
@@ -243,12 +246,12 @@
                             <strong class="po-signature-recipient">Office of the Municipal Mayor (MO-001)</strong>
                             <span
                                 class="po-cell po-signature-editor-field"
-                                data-field="authorized_official_name"
+                                contenteditable="false" data-field="authorized_official_name"
                                 data-placeholder="Enter Name"
                             >{!! $text($field('authorized_official_name')) !!}</span>
                             <span
                                 class="po-cell po-signature-editor-field"
-                                data-field="authorized_official_designation"
+                                contenteditable="false" data-field="authorized_official_designation"
                                 data-placeholder="Enter position"
                             >{!! $text($field('authorized_official_designation')) !!}</span>
                         </div>
@@ -259,8 +262,8 @@
                     @elseif ($mayorSignature)
                         <x-e-signature.compact-signed-block :signature="$mayorSignature" />
                     @else
-                        <span class="po-cell po-sign-line po-sign-name" data-field="authorized_official_name" data-placeholder="Enter Name">{!! $text($field('authorized_official_name')) !!}</span>
-                        <span class="po-cell po-sign-label" data-field="authorized_official_designation">{!! $text($field('authorized_official_designation', 'Authorized Official')) !!}</span>
+                        <span class="po-cell po-sign-line po-sign-name" contenteditable="false" data-field="authorized_official_name" data-placeholder="Enter Name">{!! $text($field('authorized_official_name')) !!}</span>
+                        <span class="po-cell po-sign-label" contenteditable="false" data-field="authorized_official_designation">{!! $text($field('authorized_official_designation', 'Authorized Official')) !!}</span>
                     @endif
                 </div>
             </div>
@@ -274,12 +277,12 @@
                             <strong class="po-signature-recipient">Municipal Accounting Office (ACC-001)</strong>
                             <span
                                 class="po-cell po-signature-editor-field"
-                                data-field="accountant_name"
+                                contenteditable="false" data-field="accountant_name"
                                 data-placeholder="Enter Name"
                             >{!! $text($field('accountant_name')) !!}</span>
                             <span
                                 class="po-cell po-signature-editor-field"
-                                data-field="accountant_designation"
+                                contenteditable="false" data-field="accountant_designation"
                                 data-placeholder="Enter position"
                             >{!! $text($field('accountant_designation')) !!}</span>
                         </div>
@@ -290,8 +293,8 @@
                     @elseif ($accountantSignature)
                         <x-e-signature.compact-signed-block :signature="$accountantSignature" />
                     @else
-                        <span class="po-cell po-sign-line po-sign-name" data-field="accountant_name" data-placeholder="Enter Name">{!! $text($field('accountant_name')) !!}</span>
-                        <span class="po-cell po-sign-label" data-field="accountant_designation">{!! $text($field('accountant_designation', 'Municipal Accountant')) !!}</span>
+                        <span class="po-cell po-sign-line po-sign-name" contenteditable="false" data-field="accountant_name" data-placeholder="Enter Name">{!! $text($field('accountant_name')) !!}</span>
+                        <span class="po-cell po-sign-label" contenteditable="false" data-field="accountant_designation">{!! $text($field('accountant_designation', 'Municipal Accountant')) !!}</span>
                     @endif
                 </div>
                 <div class="po-fund-right">
@@ -325,7 +328,7 @@
             const columns = ['item_no', 'quantity', 'unit', 'description', 'unit_cost', 'total_cost'];
 
             function setEditableState() {
-                editor.querySelectorAll('.po-cell:not(.po-control-field):not([data-field="po_number"]):not([data-field="po_date"])').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
+                editor.querySelectorAll('.po-cell:not([contenteditable="false"]):not(.po-control-field):not([data-field="po_number"]):not([data-field="po_date"]):not([data-field="pr_numbers"])').forEach((cell) => cell.setAttribute('contenteditable', 'true'));
                 reindexRows();
             }
 

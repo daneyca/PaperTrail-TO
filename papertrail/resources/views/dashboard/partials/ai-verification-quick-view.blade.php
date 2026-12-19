@@ -6,12 +6,12 @@
     $showUploadTable = in_array($variant, ['admin', 'end_user'], true);
 @endphp
 
-<section class="ai-verification-panel pt-smooth-enter" style="--pt-delay: 170ms" aria-label="AI Document Verification quick view">
+<section class="ai-verification-panel pt-smooth-enter" style="--pt-delay: 170ms" aria-label="Automated Document Validation quick view">
     <div class="ai-verification-heading">
         <div>
-            <p class="eyebrow">AI Document Verification</p>
-            <h2>{{ $aiVerification['title'] ?? 'AI Document Verification' }}</h2>
-            <p>{{ $aiVerification['description'] ?? 'Upload and review scanned procurement files for OCR, metadata extraction, and completeness checking.' }}</p>
+            <p class="eyebrow">Document Review</p>
+            <h2>{{ $aiVerification['title'] ?? 'Automated Document Validation' }}</h2>
+            <p>{{ $aiVerification['description'] ?? 'Review available text extraction and completeness results. Staff must confirm findings before acting.' }}</p>
         </div>
 
         <div class="ai-verification-actions">
@@ -28,19 +28,19 @@
             @endif
 
             @if (! empty($aiVerification['rulesUrl']))
-                <a class="dashboard-action secondary-action" href="{{ $aiVerification['rulesUrl'] }}">Manage AI Rules</a>
+                <a class="dashboard-action secondary-action" href="{{ $aiVerification['rulesUrl'] }}">Manage Validation Rules</a>
             @endif
         </div>
     </div>
 
-    <div class="pt-ai-insight-grid" aria-label="AI verification status overview">
+    <div class="pt-ai-insight-grid" aria-label="Document validation status overview">
         <article class="pt-ai-insight-card is-success">
             <span class="pt-ai-insight-icon" aria-hidden="true">
                 <x-papertrail.icon name="check" />
             </span>
             <div>
                 <strong>Completeness Score</strong>
-                <span>Pending AI review until scanned files are processed.</span>
+                <span>No completeness result is available until the file is processed.</span>
             </div>
         </article>
 
@@ -50,7 +50,7 @@
             </span>
             <div>
                 <strong>Classification</strong>
-                <span>No extracted classification is shown without real OCR data.</span>
+                <span>Classification appears only when supported text is available.</span>
             </div>
         </article>
 
@@ -90,8 +90,8 @@
 
     <div class="ai-verification-list">
         <div class="ai-verification-list-header">
-            <strong>{{ $aiVerification['listTitle'] ?? 'Recent AI Document Uploads' }}</strong>
-            <span>No OCR or AI results are shown until real processing data exists.</span>
+            <strong>{{ $aiVerification['listTitle'] ?? 'Recent Validation Uploads' }}</strong>
+            <span>No text-extraction or validation results are shown until files are processed.</span>
         </div>
 
         <div class="table-scroll">
@@ -102,7 +102,7 @@
                             <th>File Name</th>
                             <th>Uploaded By</th>
                             <th>Category</th>
-                            <th>AI Status</th>
+                            <th>Validation Status</th>
                             <th>Upload Date</th>
                             <th>Actions</th>
                         </tr>
@@ -139,7 +139,7 @@
                             <tr>
                                 <td colspan="6">
                                     <div class="empty-state compact">
-                                        <strong>No AI verification uploads yet</strong>
+                                        <strong>No validation uploads yet</strong>
                                         <p>Scanned procurement files will appear here after they are uploaded.</p>
                                     </div>
                                 </td>
@@ -157,7 +157,7 @@
                             @if ($variant === 'approver')
                                 <th>Amount</th>
                             @endif
-                            <th>AI Status</th>
+                            <th>Validation Status</th>
                             <th>Current Stage</th>
                             <th>Actions</th>
                         </tr>
@@ -188,8 +188,8 @@
                             <tr>
                                 <td colspan="{{ $variant === 'approver' ? 7 : 6 }}">
                                     <div class="empty-state compact">
-                                        <strong>No documents needing AI verification</strong>
-                                        <p>Assigned documents with pending verification uploads will appear here.</p>
+                                        <strong>No documents waiting for validation</strong>
+                                        <p>Documents with pending validation uploads will appear here.</p>
                                     </div>
                                 </td>
                             </tr>

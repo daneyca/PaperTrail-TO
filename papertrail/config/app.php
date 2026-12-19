@@ -17,6 +17,7 @@ return [
     */
 
     'name' => env('APP_NAME', 'Laravel'),
+    'system_title' => 'Enterprise Public Procurement Governance and Compliance Management System',
 
     /*
     |--------------------------------------------------------------------------

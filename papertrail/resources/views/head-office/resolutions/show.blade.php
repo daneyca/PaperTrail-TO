@@ -34,7 +34,7 @@
         <x-ai.completeness-check-button
             document-type="bac_resolution"
             :document-id="$resolution->id"
-            :tracking-number="$resolution->resolution_number"
+            :tracking-number="$resolution->document_reference_number"
         />
         @if ($canAcknowledge)
             <form method="POST" action="{{ route('head-office.resolutions.acknowledge', $resolution) }}" onsubmit='return confirm(@json($nextStep["confirm"] ?? "Acknowledge this BAC Resolution and continue the SVP process?"));'>

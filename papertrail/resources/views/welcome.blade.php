@@ -1,7 +1,5 @@
 @extends('layouts.landing')
 
-@section('title', 'PaperTrail | AI-Assisted Procurement Management and Information System')
-
 @section('content')
     <section class="pt-hero">
         <div class="pt-hero-overlay"></div>
@@ -9,7 +7,7 @@
             <div class="pt-hero-copy">
                 <p class="pt-eyebrow">Internal LGU Procurement Document Portal</p>
                 <h1>PaperTrail</h1>
-                <h2>AI-Assisted Procurement Management and Information System</h2>
+                <h2>{{ config('app.system_title') }}</h2>
                 <p>
                     A centralized platform for tracking, routing, reviewing, and managing LGU procurement documents.
                 </p>
@@ -33,7 +31,7 @@
                 <div>
                     <span>Municipality of Tomas Oppus</span>
                     <strong>Procurement Portal</strong>
-                    <p>Document routing, AI checks, audit trail, and e-signature support in one workspace.</p>
+                    <p>Track documents, check required approvals, and review the history of each signed record.</p>
                 </div>
             </aside>
         </div>
@@ -52,7 +50,7 @@
             @foreach ([
                 ['Document Tracking', 'Monitor PPMP, APP, PR, RFQ, Abstract, PO, and inspection records from creation to completion.', '01'],
                 ['Workflow Routing', 'Guide procurement documents through office review, approval, return, and release stages.', '02'],
-                ['AI-Assisted Processing', 'Prepare the system for completeness checks, classification, metadata extraction, and delay insights.', '03'],
+                ['Automated Document Checks', 'Check for missing information before an officer reviews a document.', '03'],
                 ['Electronic Signature', 'Support controlled document signing for authorized users and approval stages.', '04'],
                 ['Audit Trail', 'Record user actions and document movement for accountability and compliance review.', '05'],
                 ['Smart Procurement Chatbot', 'Provide a guided assistant interface for workflow help and future AI document tracking.', '06'],

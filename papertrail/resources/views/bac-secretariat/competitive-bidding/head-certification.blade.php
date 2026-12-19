@@ -14,9 +14,9 @@
         'published_on' => old('published_on', $saved['published_on'] ?? ''),
         'closing_on' => old('closing_on', $saved['closing_on'] ?? ($selectedRecord['closing_on'] ?? '')),
         'certified_on' => old('certified_on', $saved['certified_on'] ?? now('Asia/Manila')->toDateString()),
-        'head_name' => old('head_name', $saved['head_name'] ?? ''),
+        'head_name' => $signers['head']?->documentSignerName(),
         'head_title' => old('head_title', $saved['head_title'] ?? ''),
-        'chair_name' => old('chair_name', $saved['chair_name'] ?? ''),
+        'chair_name' => $signers['chair']?->documentSignerName(),
         'chair_title' => old('chair_title', $saved['chair_title'] ?? ''),
     ];
 @endphp

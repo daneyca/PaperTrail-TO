@@ -1,15 +1,13 @@
 @extends('layouts.landing')
 
-@section('title', 'PaperTrail | AI-Assisted Procurement Management')
-
 @section('content')
     <section class="pt-saas-hero" id="home">
         <div class="pt-saas-hero-inner">
             <div class="pt-saas-hero-copy">
                 <p class="pt-eyebrow">Municipality of Tomas Oppus</p>
                 <h1>PaperTrail</h1>
-                <h2>AI-Assisted Procurement Management System</h2>
-                <p>A centralized workspace for LGU procurement document tracking, routing, review, and approval.</p>
+                <h2>{{ config('app.system_title') }}</h2>
+                <p>Follow a procurement document from one office to the next. See what needs approval and who has already approved it.</p>
 
                 <div class="pt-saas-actions" aria-label="Landing page actions">
                     @guest
@@ -54,7 +52,7 @@
                             </div>
                         </article>
                         <article class="pt-preview-card pt-preview-card--gold">
-                            <span>AI Insights</span>
+                            <span>Document Checks</span>
                             <strong>Completeness checks ready</strong>
                             <small>Rules-based guidance</small>
                         </article>
@@ -67,15 +65,15 @@
     <section class="pt-saas-section" id="features">
         <div class="pt-saas-section-heading">
             <p class="pt-eyebrow">Enterprise Procurement Tools</p>
-            <h2>Everything needed to manage LGU procurement records</h2>
-            <p>Focused modules for document movement, review, signatures, audit visibility, and AI-assisted guidance.</p>
+            <h2>How LGU offices manage procurement records</h2>
+            <p>Track documents, collect signatures, and review the history of each approval.</p>
         </div>
 
         <div class="pt-saas-feature-grid">
             @foreach ([
                 ['Document Tracking', 'Monitor PPMP, APP, PR, RFQ, Abstract, PO, and inspection records from creation to completion.', 'DT'],
                 ['Workflow Routing', 'Guide documents through office review, approval, return, and release stages.', 'WR'],
-                ['AI-Assisted Processing', 'Use configured rules for completeness, route validation, metadata, and delay insights.', 'AI'],
+                ['Automated Document Checks', 'Check for missing information before an officer reviews a document.', 'DC'],
                 ['Electronic Signature', 'Support controlled signing steps for authorized document approvers.', 'ES'],
                 ['Audit Trail', 'Record account activity and document movement for accountability review.', 'AT'],
                 ['Smart Procurement Chatbot', 'Ask workflow questions and get guided procurement system help.', 'SC'],
@@ -105,17 +103,17 @@
 
     <section class="pt-saas-section pt-ai-section" id="ai-assistance">
         <div class="pt-ai-panel">
-            <p class="pt-eyebrow">AI Assistance</p>
-            <h2>Built to support decisions, not replace approvals.</h2>
-            <p>AI tools assist with completeness checks, routing guidance, metadata classification, delay risk, and procurement summaries while official actions remain controlled by authorized users.</p>
+            <p class="pt-eyebrow">Document Checks</p>
+            <h2>How staff check uploaded documents</h2>
+            <p>Staff can review text extracted from a PDF that contains selectable text and check for missing information. Authorized officers make the approval decisions.</p>
         </div>
     </section>
 
     <section class="pt-saas-section pt-about-section" id="about">
         <div>
             <p class="pt-eyebrow">About</p>
-            <h2>Professional procurement management for LGU Tomas Oppus.</h2>
-            <p>PaperTrail centralizes procurement document tracking, routing, review, approval support, e-signature, notifications, and audit records in one secure portal.</p>
+            <h2>How LGU Tomas Oppus keeps track of approvals</h2>
+            <p>A budget obligation needs two approvals. The Budget Officer confirms that funds are available, then a different person acting as the Accounting Officer gives final approval. The record shows who approved each step and when.</p>
         </div>
     </section>
 @endsection

@@ -437,21 +437,21 @@
             <div class="post-qualification-signatures">
                 <div class="post-qualification-signature" data-cb-signatory data-cb-slot="twg_prepared_1" data-cb-label="Prepared by">
                     <span contenteditable="true">Prepared by:</span>
-                    <strong contenteditable="true" data-cb-signatory-name>DARLY V. LIGTAS</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'twg'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('twg', 'twg_prepared_1', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'twg_prepared_1', 'selected' => 'twg'])
                 </div>
                 <div class="post-qualification-signature" data-cb-signatory data-cb-slot="twg_prepared_2" data-cb-label="Prepared by">
                     <span contenteditable="true">&nbsp;</span>
-                    <strong contenteditable="true" data-cb-signatory-name>RICHIE D. SALAN</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'twg'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('twg', 'twg_prepared_2', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'twg_prepared_2', 'selected' => 'twg'])
                 </div>
             </div>
 
             <div class="post-qualification-submitted">
                 <p contenteditable="true">Submitted by:</p>
                 <div class="post-qualification-signature" data-cb-signatory data-cb-slot="submitted_by" data-cb-label="Submitted by">
-                    <strong contenteditable="true" data-cb-signatory-name>ROEL J. BANO</strong>
-                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_secretariat'])
+                    <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_secretariat', 'submitted_by', auth()->user())?->documentSignerName() }}</strong>
+                    @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'submitted_by', 'selected' => 'bac_secretariat'])
                 </div>
             </div>
         </section>

@@ -16,16 +16,15 @@
         ?? ($user ?? null)?->office
         ?? 'MUNICIPAL BUDGET OFFICE';
 
-    $preparedName = old('prepared_by_name', $document->prepared_by_name);
     $preparedPosition = $document->preparedBy?->position ?? $document->submittedBy?->position ?? ($user ?? null)?->position;
     $preparer = $document->preparedBy ?? $document->submittedBy ?? ($user ?? null);
     $staffPrepared = $preparer?->isOfficeDocumentPreparer() ?? false;
     $submittedSigner = $staffPrepared
         ? app(\App\Services\HeadOfficePpmpSignatureWorkflowService::class)->headSignerForOffice($document->submitting_office_id ?: (($office ?? null)?->id ?? $preparer?->office_id))
         : ($document->submittedBy ?? ($user ?? null));
-    $submittedName = $staffPrepared
-        ? $submittedSigner?->name
-        : old('submitted_by_name', $document->submitted_by_name);
+    $useAssignedNames = $editable || $document->status === \App\Models\ProcurementDocument::STATUS_PPMP_DRAFT;
+    $preparedName = $useAssignedNames ? $preparer?->documentSignerName() : $document->prepared_by_name;
+    $submittedName = $useAssignedNames ? $submittedSigner?->documentSignerName() : $document->submitted_by_name;
     $submittedPosition = $submittedSigner?->signer_position ?: $submittedSigner?->position;
     $signatureSlots = isset($signatureSlots)
         ? collect($signatureSlots)
@@ -37,11 +36,11 @@
     $preparedSignature = $staffPrepared ? $signatureSlots->get('prepared_by') : $combinedSignature;
     $submittedSignature = $staffPrepared ? ($signatureSlots->get('submitted_by') ?? $signatureSlots->get('prepared_and_submitted_by')) : $combinedSignature;
     if ($preparedSignature) {
-        $preparedName = $preparedSignature->signer_name ?: $preparedName;
+        $preparedName = $preparedSignature->metadata['printed_name'] ?? $preparedSignature->signer_name ?: $preparedName;
         $preparedPosition = $preparedSignature->signer_position ?: $preparedPosition;
     }
     if ($submittedSignature) {
-        $submittedName = $submittedSignature->signer_name ?: $submittedName;
+        $submittedName = $submittedSignature->metadata['printed_name'] ?? $submittedSignature->signer_name ?: $submittedName;
         $submittedPosition = $submittedSignature->signer_position ?: $submittedPosition;
     }
     $signatureDate = function ($signature): string {
@@ -52,7 +51,7 @@
             : '____________________';
     };
     $planType = old('ppmp_plan_type', $document->ppmp_plan_type ?: 'indicative');
-    $ppmpNo = old('ppmp_no', $document->ppmp_no ?: $document->tracking_number);
+    $ppmpNo = $document->ppmp_no ?: $document->tracking_number;
     $fiscalYear = old('fiscal_year', $document->fiscal_year ?: now()->year);
 
     $options = $options ?? [
@@ -156,7 +155,7 @@
             <h1>
                 PROJECT PROCUREMENT PLAN (PPMP) NO.
                 @if ($editable)
-                    <input name="ppmp_no" type="text" value="{{ $ppmpNo }}" aria-label="PPMP Number">
+                    <input type="text" value="{{ $ppmpNo }}" aria-label="PPMP Number" readonly placeholder="Assigned automatically">
                 @else
                     <span>{{ $ppmpNo ?: '__________' }}</span>
                 @endif
@@ -391,7 +390,7 @@
                     @endif
                 </div>
                 @if ($editable)
-                    <input name="prepared_by_name" type="text" value="{{ $preparedName }}" aria-label="Prepared by printed name" placeholder="Enter Name">
+                    <input name="prepared_by_name" type="text" value="{{ $preparedName }}" aria-label="Prepared by printed name" readonly placeholder="Name needed in signer profile">
                     @error('prepared_by_name')<p class="field-error">{{ $message }}</p>@enderror
                 @else
                     <strong>{{ $preparedName ?: '' }}</strong>
@@ -415,7 +414,7 @@
                     @endif
                 </div>
                 @if ($editable)
-                    <input name="submitted_by_name" type="text" value="{{ $submittedName }}" aria-label="Submitted by printed name" @if ($staffPrepared) readonly @else placeholder="Enter Name" @endif>
+                    <input name="submitted_by_name" type="text" value="{{ $submittedName }}" aria-label="Submitted by printed name" readonly placeholder="Name needed in signer profile">
                     @if ($staffPrepared)
                         <small class="no-print">{{ $submittedSigner ? 'Head of Office: ' . $submittedSigner->user_id : 'No active Head of Office is configured for this office.' }}</small>
                     @endif

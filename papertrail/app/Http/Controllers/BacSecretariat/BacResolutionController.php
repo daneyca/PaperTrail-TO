@@ -90,7 +90,7 @@ class BacResolutionController extends Controller
             'sourceDocument' => $sourceDocument,
             'eligiblePrs' => $this->eligiblePrQuery()->with(['submittingOffice'])->latest('updated_at')->get(),
             'recentDrafts' => app(DocumentDraftService::class)->getBacResolutionDraftsForBacSecretariat($request->user(), 5),
-            'signatoryUsers' => $this->activeSignatoryUsers(),
+            'signerChoices' => $this->signerChoices($request->user()),
         ]);
     }
 
@@ -123,7 +123,7 @@ class BacResolutionController extends Controller
 
         DB::transaction(function () use ($request, $validated, $sourceDocument, &$resolution) {
             $resolution = BacResolution::create([
-                ...$this->resolutionPayload($validated),
+                ...$this->resolutionPayload($validated, $request->user()),
                 'procurement_document_id' => null,
                 'prepared_by_user_id' => $request->user()->id,
                 'status' => BacResolution::STATUS_DRAFT,
@@ -136,6 +136,8 @@ class BacResolutionController extends Controller
             }
 
             AuditLogger::log('BAC Resolutions', 'BAC Resolution Draft Created', 'BAC Secretariat created a BAC Resolution draft.', $resolution, null, [
+                'resolution_number' => $resolution->resolution_number,
+                'resolution_date' => $resolution->resolution_date?->toDateString(),
                 'source_pr' => $sourceDocument?->tracking_number,
                 'status' => BacResolution::STATUS_DRAFT,
             ]);
@@ -192,7 +194,7 @@ class BacResolutionController extends Controller
             'resolution' => $resolution,
             'sourceDocument' => $resolution->sourcePrDocument,
             'eligiblePrs' => $this->eligiblePrQuery()->with(['submittingOffice'])->latest('updated_at')->get(),
-            'signatoryUsers' => $this->activeSignatoryUsers(),
+            'signerChoices' => $this->signerChoices($request->user()),
         ]);
     }
 
@@ -213,8 +215,8 @@ class BacResolutionController extends Controller
         $oldSourceId = $resolution->source_pr_document_id;
 
         DB::transaction(function () use ($request, $validated, $resolution, $sourceDocument, $oldSourceId) {
-            $oldValues = $resolution->only(['resolution_number', 'title', 'status', 'source_pr_document_id']);
-            $payload = $this->resolutionPayload($validated);
+            $oldValues = $resolution->only(['resolution_number', 'resolution_date', 'title', 'status', 'source_pr_document_id']);
+            $payload = $this->resolutionPayload($validated, $request->user());
 
             if (array_key_exists('document_html', $payload)) {
                 $payload['document_version'] = max(1, (int) $resolution->document_version + 1);
@@ -230,7 +232,7 @@ class BacResolutionController extends Controller
                 $this->markSourceResolutionCreated($sourceDocument, $request->user(), $resolution);
             }
 
-            AuditLogger::log('BAC Resolutions', 'BAC Resolution Updated', 'BAC Secretariat updated a BAC Resolution draft.', $resolution, $oldValues, $resolution->only(['resolution_number', 'title', 'status', 'source_pr_document_id']));
+            AuditLogger::log('BAC Resolutions', 'BAC Resolution Updated', 'BAC Secretariat updated a BAC Resolution draft.', $resolution, $oldValues, $resolution->only(['resolution_number', 'resolution_date', 'title', 'status', 'source_pr_document_id']));
 
             app(SvpChainService::class)->linkBacResolution($resolution->refresh(), $request->user(), 'BAC Resolution updated');
         });
@@ -516,10 +518,9 @@ class BacResolutionController extends Controller
     {
         $validated = $request->validate([
             'source_pr_document_id' => ['nullable', 'integer', 'exists:procurement_documents,id'],
-            'resolution_number' => ['nullable', 'string', 'max:120'],
             'resolution_series' => ['nullable', 'string', 'max:120'],
             'fiscal_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
-            'resolution_date' => ['nullable', 'date'],
+            'resolution_date' => ['nullable', 'date_format:Y-m-d'],
             'title' => ['nullable', 'string', 'max:500'],
             'project_title' => ['nullable', 'string', 'max:500'],
             'contractor_name' => ['nullable', 'string', 'max:255'],
@@ -577,25 +578,29 @@ class BacResolutionController extends Controller
         return $validated;
     }
 
-    private function resolutionPayload(array $validated): array
+    private function resolutionPayload(array $validated, User $actor): array
     {
         $payload = $validated;
         unset($payload['document_html'], $payload['document_text']);
 
         $body = $this->cleanHeaderLines($validated['body_json'] ?? $validated['header_lines'] ?? []);
-        $approval = $this->cleanApprovalSignatory($validated['approval_details'] ?? $validated['approval_signatory'] ?? []);
+        $defaults = $this->defaultSignatories($actor);
+        $approvalInput = $validated['approval_signatory'] ?? $validated['approval_details'] ?? [];
+        $approval = $this->assignedSigner('hope', $this->defaultApprovalSignatory(), $approvalInput);
+        $signatories = [];
+        foreach ($defaults as $key => $default) {
+            $signatories[$key] = $this->assignedSigner($key, $default, $validated['signatories'][$key] ?? []);
+        }
         $documentHtml = array_key_exists('document_html', $validated)
             ? $this->sanitizeResolutionHtml($validated['document_html'])
             : null;
         $documentText = array_key_exists('document_text', $validated)
             ? $this->cleanResolutionText($validated['document_text'], $documentHtml)
             : null;
-        $extractedNumber = $documentText ? $this->extractResolutionNumber($documentText) : null;
         $extractedTitle = $documentText ? $this->extractResolutionTitle($documentText) : null;
 
         $resolvedPayload = [
             ...$payload,
-            'resolution_number' => $extractedNumber ?: ($validated['resolution_number'] ?? null),
             'title' => $extractedTitle ?: ($validated['title'] ?? null),
             'contractor_name' => $validated['contractor_name'] ?? $validated['supplier_name'] ?? null,
             'abc_amount' => $validated['abc_amount'] ?? $validated['total_amount'] ?? null,
@@ -604,7 +609,7 @@ class BacResolutionController extends Controller
             'header_lines' => $body,
             'whereas_clauses' => $this->cleanTextList($validated['whereas_clauses'] ?? []),
             'resolved_clauses' => $this->cleanTextList($validated['resolved_clauses'] ?? []),
-            'signatories' => $this->cleanSignatories($validated['signatories'] ?? []),
+            'signatories' => $signatories,
             'approval_details' => $approval,
             'approval_signatory' => $approval,
         ];
@@ -775,18 +780,6 @@ class BacResolutionController extends Controller
         $text = preg_replace("/\n{3,}/", "\n\n", $text) ?? $text;
 
         return trim($text) ?: null;
-    }
-
-    private function extractResolutionNumber(string $text): ?string
-    {
-        if (! preg_match('/BAC\s+RESOLUTION\s+NO\.?\s*[:\-]?\s*([^\r\n]+)/i', $text, $matches)) {
-            return null;
-        }
-
-        $number = trim($matches[1]);
-        $number = trim($number, " _\t\n\r\0\x0B");
-
-        return $number !== '' ? substr($number, 0, 120) : null;
     }
 
     private function extractResolutionTitle(string $text): ?string
@@ -1007,6 +1000,18 @@ class BacResolutionController extends Controller
         }
     }
 
+    public const SIGNER_ROLES = [
+        'BAC Secretariat',
+        'BAC Vice Chairperson',
+        'BAC Member',
+        'BAC Chair',
+        'BAC Chairperson',
+        'Head of the Procuring Entity',
+        'Local Chief Executive / Mayor',
+        'Municipal Mayor',
+        'HOPE / Municipal Mayor',
+    ];
+
     private function defaultSignatories(?User $user = null): array
     {
         $members = User::query()
@@ -1041,8 +1046,9 @@ class BacResolutionController extends Controller
             ?? User::where('user_id', 'MAYOR-001')->first();
 
         return [
-            'name' => '',
-            'designation' => '',
+            'name' => $hope?->documentSignerName() ?? '',
+            'designation' => 'Municipal Mayor',
+            'designation_manually_selected' => true,
             'account_code' => $hope?->user_id ?? '',
             'section' => 'Approved By',
             'display_order' => 7,
@@ -1053,8 +1059,9 @@ class BacResolutionController extends Controller
     private function defaultSignerPayload(?User $user, string $designation, string $section, int $displayOrder): array
     {
         return [
-            'name' => '',
-            'designation' => '',
+            'name' => $user?->documentSignerName() ?? '',
+            'designation' => $designation,
+            'designation_manually_selected' => true,
             'account_code' => $user?->user_id ?? '',
             'section' => $section,
             'display_order' => $displayOrder,
@@ -1077,52 +1084,31 @@ class BacResolutionController extends Controller
             ->all();
     }
 
-    private function cleanSignatories(array $signatories): array
+    private function assignedSigner(string $key, array $default, array $input): array
     {
-        $display = $this->bacResolutionSignatoryDisplay();
-
-        return collect($signatories)
-            ->map(function ($item, $key) use ($display) {
-                $designationWasManuallySelected = filter_var($item['designation_manually_selected'] ?? false, FILTER_VALIDATE_BOOLEAN);
-                $designation = $designationWasManuallySelected ? trim((string) ($item['designation'] ?? '')) : '';
-
-                return [
-                    'name' => trim((string) ($item['name'] ?? '')),
-                    'designation' => $designation,
-                    'designation_manually_selected' => $designation !== '' && $designationWasManuallySelected,
-                    'account_code' => trim((string) ($item['account_code'] ?? '')),
-                    'section' => $display[$key]['section'] ?? trim((string) ($item['section'] ?? '')),
-                    'display_order' => (int) ($display[$key]['display_order'] ?? $item['display_order'] ?? 99),
-                ];
-            })
-            ->all();
+        $role = trim((string) ($input['designation'] ?? '')) ?: $default['designation'];
+        $details = $default;
+        if ($role !== $default['designation']) {
+            $user = $this->bacResolutionSignerForDesignation($role, $key);
+            $details = $this->defaultSignerPayload($user, $role, $default['section'], $default['display_order']);
+        }
+        if ($key === 'hope') {
+            $details['date'] = trim((string) ($input['date'] ?? ''));
+        }
+        return $details;
     }
 
-    private function cleanApprovalSignatory(array $approvalSignatory): array
+    private function signerChoices(User $actor): array
     {
-        $designationWasManuallySelected = filter_var($approvalSignatory['designation_manually_selected'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $designation = $designationWasManuallySelected ? trim((string) ($approvalSignatory['designation'] ?? '')) : '';
-
-        return [
-            'name' => trim((string) ($approvalSignatory['name'] ?? '')),
-            'designation' => $designation,
-            'designation_manually_selected' => $designation !== '' && $designationWasManuallySelected,
-            'account_code' => trim((string) ($approvalSignatory['account_code'] ?? '')),
-            'section' => 'Approved By',
-            'display_order' => 7,
-            'date' => trim((string) ($approvalSignatory['date'] ?? '')),
-        ];
-    }
-
-    private function bacResolutionSignatoryDisplay(): array
-    {
-        return [
-            'chairperson' => ['section' => 'Attested By', 'display_order' => 2],
-            'vice_chairperson' => ['section' => 'Attested By', 'display_order' => 3],
-            'member_one' => ['section' => 'Attested By', 'display_order' => 4],
-            'member_two' => ['section' => 'Attested By', 'display_order' => 5],
-            'provisional_member' => ['section' => 'Attested By', 'display_order' => 6],
-        ];
+        $defaults = $this->defaultSignatories($actor) + ['hope' => $this->defaultApprovalSignatory()];
+        $choices = [];
+        foreach ($defaults as $key => $default) {
+            foreach (self::SIGNER_ROLES as $role) {
+                $person = $this->assignedSigner($key, $default, ['designation' => $role]);
+                $choices[$key][$role] = ['name' => $person['name'], 'code' => $person['account_code']];
+            }
+        }
+        return $choices;
     }
 
     private function resolutionSignatureRequestConfig(BacResolution $resolution): array
@@ -1151,9 +1137,7 @@ class BacResolutionController extends Controller
                 continue;
             }
 
-            $signer = $key === 'vice_chairperson'
-                ? $this->bacResolutionSignerForDesignation($designation, $key) ?? $this->userByAccountCode($accountCode)
-                : $this->userByAccountCode($accountCode) ?? $this->bacResolutionSignerForDesignation($designation, $key);
+            $signer = $this->userByAccountCode($accountCode) ?? $this->bacResolutionSignerForDesignation($designation, $key);
 
             if (! $signer) {
                 $missing[] = $slot['label'];
@@ -1205,15 +1189,6 @@ class BacResolutionController extends Controller
             'missing_designations' => $missingDesignations,
             'chair_account_code' => $signatories['chairperson']['account_code'] ?? null,
         ];
-    }
-
-    private function activeSignatoryUsers()
-    {
-        return User::query()
-            ->with(['assignedOffice', 'assignedRole'])
-            ->where('status', User::STATUS_ACTIVE)
-            ->orderBy('user_id')
-            ->get();
     }
 
     private function userByAccountCode(?string $accountCode): ?User

@@ -16,6 +16,8 @@ class BudgetReview extends Model
     protected $fillable = [
         'procurement_document_id',
         'reviewed_by_user_id',
+        'approved_by_login_id',
+        'approved_funding_details',
         'review_status',
         'requested_amount',
         'available_amount',
@@ -28,6 +30,7 @@ class BudgetReview extends Model
     ];
 
     protected $casts = [
+        'approved_funding_details' => 'array',
         'requested_amount' => 'decimal:2',
         'available_amount' => 'decimal:2',
         'started_at' => 'datetime',
@@ -42,5 +45,10 @@ class BudgetReview extends Model
     public function reviewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by_user_id');
+    }
+
+    public function approvedByLogin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by_login_id');
     }
 }

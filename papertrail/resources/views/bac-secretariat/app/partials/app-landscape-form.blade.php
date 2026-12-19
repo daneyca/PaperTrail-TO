@@ -93,6 +93,19 @@
     ];
 
     $storedSignatories = collect(old('signatories_json') ? json_decode(old('signatories_json'), true) : ($app->signatories_json ?? []));
+    $roleNames = [];
+    if ($isEditable && ! $signatoriesLocked) {
+        $directory = app(\App\Services\AppSignatoryDirectory::class);
+        foreach (array_keys($signatoryDesignationOptions) as $title) {
+            $roleNames[$title] = $directory->signer($directory->designation($title))?->documentSignerName() ?? '';
+        }
+        foreach (['prepared_by' => 'BAC Secretariat', 'recommended_by' => 'BAC Chair', 'approved_by' => 'Municipal Mayor'] as $key => $role) {
+            $entry = $storedSignatories->get($key) ?: [];
+            $title = $legacySignatoryDesignations[$entry['title'] ?? ''] ?? (($entry['title'] ?? '') ?: $role);
+            $storedSignatories->put($key, array_merge($entry, ['title' => $title, 'title_manually_selected' => true,
+                'name' => $roleNames[$title] ?? '', 'office' => $signatoryDesignationOptions[$title] ?? '']));
+        }
+    }
     $signatoryValue = function (string $key, string $column) use ($storedSignatories, $defaultSignatories) {
         return data_get($storedSignatories, "{$key}.{$column}", $defaultSignatories[$key][$column] ?? '');
     };
@@ -283,14 +296,14 @@
                                 @endif
                             @endif
                         </div>
-                        <div class="app-signatory-name app-signatory-field" data-signatory-key="{{ $key }}" data-signatory-column="name" @if ($isEditable && ! $signatoriesLocked) data-placeholder="Enter Name" role="textbox" aria-label="{{ $signatory['label'] }} name" @endif>{{ $text($signatoryValue($key, 'name')) }}</div>
+                        <div class="app-signatory-name app-signatory-field" data-signatory-key="{{ $key }}" data-signatory-column="name" contenteditable="false">{{ $text($signatoryValue($key, 'name')) }}</div>
                         <div>Signature over Printed Name</div>
                         @php $selectedTitle = $signatoryTitle($key); @endphp
                         @if ($isEditable)
                             <select class="app-signatory-title app-signatory-title-select" data-signatory-key="{{ $key }}" data-signatory-column="title" data-manually-selected="{{ $signatoryTitleWasManuallySelected($key) && filled($selectedTitle) ? 'true' : 'false' }}" aria-label="{{ $signatory['label'] }} position or designation" @disabled($signatoriesLocked)>
                                 <option value="" data-office="" @selected($selectedTitle === '')>-- Select role --</option>
                                 @foreach ($signatoryDesignationOptions as $designation => $office)
-                                    <option value="{{ $designation }}" data-office="{{ $office }}" @selected($selectedTitle === $designation)>{{ $designation }}</option>
+                                    <option value="{{ $designation }}" data-name="{{ $roleNames[$designation] ?? '' }}" data-office="{{ $office }}" @selected($selectedTitle === $designation)>{{ $designation }}</option>
                                 @endforeach
                                 @if (filled($selectedTitle) && ! array_key_exists($selectedTitle, $signatoryDesignationOptions))
                                     <option value="{{ $selectedTitle }}" data-office="{{ $signatoryOffice($key) }}" selected>{{ $text($selectedTitle) }}</option>
@@ -402,7 +415,7 @@
         }
 
         function editableCells() {
-            return Array.from(editor.querySelectorAll('.app-cell[contenteditable="true"], .app-editable-field[contenteditable="true"], .app-signatory-field[contenteditable="true"]'))
+            return Array.from(editor.querySelectorAll('.app-cell[contenteditable="true"], .app-editable-field[contenteditable="true"], .app-signatory-field:not([data-signatory-column="name"])[contenteditable="true"]'))
                 .filter((cell) => !isLockedRow(cell.closest('.app-item-row')));
         }
 
@@ -438,7 +451,7 @@
         function setEditableState() {
             if (!isEditable) return;
             editor.querySelectorAll('.app-cell, .app-editable-field, .app-signatory-field').forEach((cell) => {
-                if (signatoriesLocked && cell.classList.contains('app-signatory-field')) {
+                if ((signatoriesLocked && cell.classList.contains('app-signatory-field')) || cell.dataset.signatoryColumn === 'name') {
                     cell.removeAttribute('contenteditable');
                     cell.removeAttribute('spellcheck');
                     cell.setAttribute('aria-readonly', 'true');
@@ -755,6 +768,8 @@
             const office = selected?.dataset?.office || '';
             const officeCell = key ? editor.querySelector(`[data-signatory-key="${key}"][data-signatory-column="office"]`) : null;
             if (officeCell && selected) officeCell.innerText = office;
+            const nameCell = editor.querySelector(`[data-signatory-key="${key}"][data-signatory-column="name"]`);
+            if (nameCell) nameCell.textContent = selected?.dataset.name || '';
         }
 
         function prepareCleanClone() {

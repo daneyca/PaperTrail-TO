@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'AI Document Verification | PaperTrail')
+@section('title', 'Automated Document Validation | PaperTrail')
 
 @section('content')
     @php
@@ -12,7 +12,7 @@
                 'icon' => 'checklist',
             ],
             [
-                'label' => 'Classification',
+                'label' => 'Text Classification',
                 'status' => 'Not Processed',
                 'tone' => 'green',
                 'icon' => 'layers',
@@ -35,9 +35,9 @@
     <div class="ai-verification-workspace">
         <section class="ai-verification-hero" aria-labelledby="ai-verification-title">
             <div>
-                <p class="eyebrow">AI Document Verification</p>
-                <h1 id="ai-verification-title">AI Document Verification</h1>
-                <p>Upload and review scanned procurement documents for OCR extraction, classification, completeness checking, and AI-assisted validation.</p>
+                <p class="eyebrow">Document Review</p>
+                <h1 id="ai-verification-title">Automated Document Validation</h1>
+                <p>Upload procurement files and review available text extraction and completeness results. OCR for scanned images is not available yet. Staff must confirm all findings; this tool does not approve or reject documents.</p>
             </div>
 
             @if ($canUpload)
@@ -45,7 +45,7 @@
             @endif
         </section>
 
-        <section class="ai-verification-status-grid" aria-label="AI verification status summary">
+        <section class="ai-verification-status-grid" aria-label="Document validation status summary">
             @foreach ($statusCards as $card)
                 <article class="ai-verification-status-card ai-verification-status-card--{{ $card['tone'] }}">
                     <span class="ai-verification-status-icon" aria-hidden="true">
@@ -145,7 +145,7 @@
             <header class="ai-verification-card-header">
                 <div>
                     <p class="eyebrow">Document Repository</p>
-                    <h2>AI Document Uploads</h2>
+                    <h2>Documents for Validation</h2>
                 </div>
             </header>
 
@@ -156,7 +156,7 @@
                 </label>
 
                 <label class="ai-verification-field">
-                    <span>AI Status</span>
+                    <span>Validation Status</span>
                     <select name="ai_status">
                         <option value="">All statuses</option>
                         @foreach ($statusOptions as $value => $label)
@@ -189,7 +189,7 @@
                         <tr>
                             <th>File Name</th>
                             <th>Category</th>
-                            <th>AI Status</th>
+                            <th>Validation Status</th>
                             <th>Uploaded Date</th>
                             <th>Actions</th>
                         </tr>
@@ -247,7 +247,7 @@
                             <tr>
                                 <td colspan="5">
                                     <div class="ai-verification-empty">
-                                        <strong>No AI verification uploads yet</strong>
+                                        <strong>No validation uploads yet</strong>
                                         <p>Scanned procurement files will appear here once uploaded by an authorized user.</p>
                                     </div>
                                 </td>

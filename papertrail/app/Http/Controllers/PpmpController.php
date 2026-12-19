@@ -106,9 +106,9 @@ class PpmpController extends Controller
             'status' => Ppmp::STATUS_DRAFT,
             'office_id' => $user?->office_id,
             'office_name' => $officeName,
-            'prepared_by_name' => null,
+            'prepared_by_name' => $user?->documentSignerName(),
             'prepared_by_position' => $user?->position,
-            'submitted_by_name' => null,
+            'submitted_by_name' => $user?->documentSignerName(),
             'submitted_by_position' => $user?->position,
         ]);
 
@@ -253,7 +253,7 @@ class PpmpController extends Controller
 
             $ppmp->update([
                 'status' => Ppmp::STATUS_SUBMITTED,
-                'submitted_by_name' => $ppmp->submitted_by_name ?: $user?->name,
+                'submitted_by_name' => $ppmp->submitted_by_name ?: $user?->documentSignerName(),
                 'submitted_by_position' => $ppmp->submitted_by_position ?: $user?->position,
                 'submitted_date' => $ppmp->submitted_date ?: now()->toDateString(),
             ]);
@@ -345,7 +345,6 @@ class PpmpController extends Controller
         $request->merge(['items' => $items]);
 
         $validated = $request->validate([
-            'ppmp_no' => ['nullable', 'string', 'max:255', Rule::unique('ppmps', 'ppmp_no')->ignore($ppmp?->id)],
             'fiscal_year' => ['required', 'integer', 'min:2020', 'max:2100'],
             'end_user_unit' => ['required', 'string', 'max:255'],
             'plan_type' => ['required', Rule::in(array_keys(self::PLAN_TYPES))],
@@ -388,16 +387,15 @@ class PpmpController extends Controller
         $status = $request->input('save_action') === 'submit' ? Ppmp::STATUS_SUBMITTED : $validated['status'];
 
         return [
-            'ppmp_no' => $validated['ppmp_no'] ?? null,
             'fiscal_year' => $validated['fiscal_year'],
             'end_user_unit' => $validated['end_user_unit'],
             'plan_type' => $validated['plan_type'],
             'status' => $status,
             'office_id' => $user?->office_id ?? $ppmp?->office_id,
             'office_name' => $officeName,
-            'prepared_by_name' => $validated['prepared_by_name'] ?? null,
+            'prepared_by_name' => $ppmp?->creator?->documentSignerName() ?? $user?->documentSignerName(),
             'prepared_by_position' => $validated['prepared_by_position'] ?? null,
-            'submitted_by_name' => $validated['submitted_by_name'] ?? null,
+            'submitted_by_name' => $user?->documentSignerName(),
             'submitted_by_position' => $validated['submitted_by_position'] ?? null,
             'prepared_date' => $validated['prepared_date'] ?? null,
             'submitted_date' => $validated['submitted_date'] ?? null,
@@ -532,7 +530,7 @@ class PpmpController extends Controller
 
         $ppmp->items()->update(['procurement_document_id' => $document->id]);
 
-        if ($trackingNumber && $ppmp->ppmp_no !== $trackingNumber) {
+        if ($trackingNumber && blank($ppmp->ppmp_no)) {
             $ppmp->update(['ppmp_no' => $trackingNumber]);
         }
 

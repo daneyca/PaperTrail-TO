@@ -127,10 +127,10 @@ class PpmpController extends Controller
                 'submitting_office_id' => $office->id,
                 'prepared_by_user_id' => $request->user()->id,
                 'submitted_by_user_id' => $request->user()->id,
-                'prepared_by_name' => null,
+                'prepared_by_name' => $request->user()->documentSignerName(),
                 'submitted_by_name' => $request->user()->isOfficeDocumentPreparer()
-                    ? app(HeadOfficePpmpSignatureWorkflowService::class)->headSignerForOffice($office->id)?->name
-                    : null,
+                    ? app(HeadOfficePpmpSignatureWorkflowService::class)->headSignerForOffice($office->id)?->documentSignerName()
+                    : $request->user()->documentSignerName(),
             ]),
             'office' => $office,
             'user' => $request->user(),
@@ -155,7 +155,6 @@ class PpmpController extends Controller
         $document = DB::transaction(function () use ($request, $validated, $office, $submit) {
             $document = ProcurementDocument::create([
                 'tracking_number' => null,
-                'ppmp_no' => $validated['ppmp_no'] ?? null,
                 'ppmp_plan_type' => $validated['ppmp_plan_type'] ?? 'indicative',
                 'document_type' => 'PPMP',
                 'title' => $validated['title'] ?? 'Project Procurement Plan',
@@ -164,10 +163,10 @@ class PpmpController extends Controller
                 'submitting_office_id' => $office->id,
                 'submitted_by_user_id' => $request->user()->id,
                 'prepared_by_user_id' => $request->user()->id,
-                'prepared_by_name' => $validated['prepared_by_name'] ?? null,
+                'prepared_by_name' => $request->user()->documentSignerName(),
                 'submitted_by_name' => $request->user()->isOfficeDocumentPreparer()
-                    ? app(HeadOfficePpmpSignatureWorkflowService::class)->headSignerForOffice($office->id)?->name
-                    : ($validated['submitted_by_name'] ?? null),
+                    ? app(HeadOfficePpmpSignatureWorkflowService::class)->headSignerForOffice($office->id)?->documentSignerName()
+                    : $request->user()->documentSignerName(),
                 'current_office_id' => $office->id,
                 'assigned_to_user_id' => $request->user()->id,
                 'status' => ProcurementDocument::STATUS_PPMP_DRAFT,
@@ -276,7 +275,6 @@ class PpmpController extends Controller
             $oldValues = $document->only(['title', 'fiscal_year', 'status', 'total_amount']);
 
             $document->update([
-                'ppmp_no' => $validated['ppmp_no'] ?? null,
                 'ppmp_plan_type' => $validated['ppmp_plan_type'] ?? 'indicative',
                 'title' => $validated['title'] ?? 'Project Procurement Plan',
                 'description' => $validated['description'] ?? null,
@@ -284,10 +282,10 @@ class PpmpController extends Controller
                 'priority' => $validated['priority'] ?? 'normal',
                 'remarks' => $validated['remarks'] ?? null,
                 'prepared_by_user_id' => $request->user()->id,
-                'prepared_by_name' => $validated['prepared_by_name'] ?? null,
+                'prepared_by_name' => $request->user()->documentSignerName(),
                 'submitted_by_name' => $request->user()->isOfficeDocumentPreparer()
-                    ? app(HeadOfficePpmpSignatureWorkflowService::class)->headSignerForOffice($document->submitting_office_id)?->name
-                    : ($validated['submitted_by_name'] ?? null),
+                    ? app(HeadOfficePpmpSignatureWorkflowService::class)->headSignerForOffice($document->submitting_office_id)?->documentSignerName()
+                    : $request->user()->documentSignerName(),
             ]);
 
             $this->syncItems($document, $validated['items'] ?? []);
@@ -631,7 +629,6 @@ class PpmpController extends Controller
 
         $rules = [
             'fiscal_year' => ['required', 'integer', 'min:2020', 'max:2100'],
-            'ppmp_no' => ['nullable', 'string', 'max:255'],
             'ppmp_plan_type' => ['required', 'in:indicative,final'],
             'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],

@@ -263,6 +263,7 @@ class DatabaseSeeder extends Seeder
                 ['user_id' => $userId],
                 [
                     'name' => $existing?->name ?? $name,
+                    ...(! $existing && $userId === 'MO-001' ? ['document_printed_name' => 'Rod Ivan Cuares Pano'] : []),
                     'office_id' => $office?->id,
                     'office' => $office?->name,
                     'role_id' => $headOfficeRole?->id,

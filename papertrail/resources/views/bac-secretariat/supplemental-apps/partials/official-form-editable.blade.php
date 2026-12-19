@@ -4,7 +4,7 @@
     $selectedOfficeId = old('requesting_office_id', $supplementalApp->requesting_office_id ?? $sourceDocument?->submitting_office_id);
     $requestingOfficeName = old('requesting_office_name', $supplementalApp->requesting_office_name ?? $sourceDocument?->submittingOffice?->name);
     $sourcePrNumber = $sourceDocument?->pr_no ?? $sourceDocument?->tracking_number ?? 'Not linked';
-    $preparedBy = $supplementalApp->preparedBy?->name ?? auth()->user()?->name ?? 'BAC Secretariat';
+    $preparedBy = ($supplementalApp->preparedBy ?? auth()->user())?->documentSignerName();
     $preparedRole = $supplementalApp->preparedBy?->role ?? auth()->user()?->role ?? 'BAC Secretariat';
 @endphp
 
@@ -34,7 +34,7 @@
             <h2>SUPPLEMENTAL ANNUAL PROCUREMENT PLAN</h2>
             <div class="supplemental-title-meta">
                 <label for="supplemental_app_number">Supplemental APP No.:</label>
-                <input id="supplemental_app_number" name="supplemental_app_number" type="text" value="{{ old('supplemental_app_number', $supplementalApp->supplemental_app_number) }}">
+                <input id="supplemental_app_number" type="text" value="{{ $supplementalApp->supplemental_app_number }}" readonly aria-label="Supplemental APP number (automatic)">
             </div>
             @error('supplemental_app_number')<p class="field-error">{{ $message }}</p>@enderror
             <p class="supplemental-document-scope">Additional procurement requirements and adjustments within the fiscal year.</p>
@@ -186,7 +186,7 @@
             </div>
             <div class="supplemental-signatory">
                 <span>Recommended by:</span>
-                <strong>____________________________</strong>
+                <strong>{{ $supplementalApp->submittedBy?->documentSignerName() ?: '____________________________' }}</strong>
                 <em>Signature over Printed Name</em>
                 <p>By the Authority of the Bids and Awards Committee</p>
                 <em>Position/Designation</em>
@@ -194,7 +194,7 @@
             </div>
             <div class="supplemental-signatory">
                 <span>Approved by:</span>
-                <strong>____________________________</strong>
+                <strong>{{ $supplementalApp->acceptedBy?->documentSignerName() ?: '____________________________' }}</strong>
                 <em>Signature over Printed Name</em>
                 <p>Authorized Approving Official</p>
                 <em>Position/Designation</em>

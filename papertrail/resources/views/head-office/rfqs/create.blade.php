@@ -92,7 +92,7 @@
                                         : 'Ready for RFQ';
                                 @endphp
                                 <option value="{{ $resolution->id }}" @selected((string) $selectedResolutionId === (string) $resolution->id)>
-                                    {{ $resolution->resolution_number ?? 'Draft Resolution' }} - {{ $sourceNumber }} - {{ $resolution->title ?? $resolution->project_title ?? 'Untitled' }} ({{ $sourceStatus }})
+                                    {{ $resolution->displayNumber() }} - {{ $sourceNumber }} - {{ $resolution->title ?? $resolution->project_title ?? 'Untitled' }} ({{ $sourceStatus }})
                                 </option>
                             @endforeach
                         </select>

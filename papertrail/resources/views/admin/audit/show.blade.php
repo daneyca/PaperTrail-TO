@@ -15,7 +15,7 @@
     <section class="form-panel audit-detail-grid">
         @foreach ([
             'Event UUID' => $auditLog->event_uuid,
-            'Date and time' => $auditLog->created_at?->format('M d, Y h:i:s A'),
+            'Date and time (PHT)' => $auditLog->philippine_timestamp?->format('M d, Y h:i:s A'),
             'User ID' => $auditLog->user_identifier,
             'User name' => $auditLog->user_name,
             'Role' => $auditLog->role_name ?? $auditLog->user_role,

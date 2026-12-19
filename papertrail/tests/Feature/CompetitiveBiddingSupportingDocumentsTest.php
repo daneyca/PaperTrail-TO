@@ -204,6 +204,7 @@ class CompetitiveBiddingSupportingDocumentsTest extends TestCase
 
     public function test_bacsec_003_can_open_upload_and_replace_the_official_philgeps_printout(): void
     {
+        config(['papertrail.competitive_bidding_navigation_enabled' => true]);
         Storage::fake('local');
         $bacsec001 = $this->bacSecretariatUser('BACSEC-001');
         $bacsec003 = $this->bacSecretariatUser('BACSEC-003');

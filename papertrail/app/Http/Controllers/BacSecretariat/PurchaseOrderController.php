@@ -11,6 +11,7 @@ use App\Models\PurchaseOrderItem;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\OfficialDocumentNumberService;
 use App\Services\DocumentDraftService;
 use App\Services\SvpChainService;
 use App\Services\SystemNotificationService;
@@ -101,7 +102,7 @@ class PurchaseOrderController extends Controller
                 $isSubmitting ? 'BAC Secretariat submitted a Purchase Order.' : 'BAC Secretariat created a Purchase Order draft.',
                 $purchaseOrder,
                 null,
-                ['source_pr' => $sourceDocument?->tracking_number, 'status' => $purchaseOrder->status],
+                ['po_number' => $purchaseOrder->po_number, 'po_date' => $purchaseOrder->po_date?->toDateString(), 'source_pr' => $sourceDocument?->tracking_number, 'status' => $purchaseOrder->status],
             );
 
             app(SvpChainService::class)->linkPurchaseOrder($purchaseOrder->refresh(), $request->user(), $isSubmitting ? 'Purchase Order submitted' : 'Purchase Order draft created');
@@ -158,10 +159,16 @@ class PurchaseOrderController extends Controller
 
         $isSubmitting = $request->input('save_action') === 'submit';
         $validated = $this->validatedOrder($request, $isSubmitting, $purchaseOrder);
+        if (filled($purchaseOrder->po_number) && $purchaseOrder->po_date) {
+            $validated['po_date'] = $purchaseOrder->po_date->toDateString();
+        }
+        if (filled($purchaseOrder->po_number)) {
+            unset($validated['official_fund_code']);
+        }
         $sourceDocument = $this->selectedEligiblePr($validated['source_pr_document_id'] ?? null) ?: $purchaseOrder->sourcePrDocument;
 
         DB::transaction(function () use ($request, $validated, $purchaseOrder, $sourceDocument, $isSubmitting) {
-            $oldValues = $purchaseOrder->only(['po_number', 'status', 'total_amount', 'source_pr_document_id']);
+            $oldValues = $purchaseOrder->only(['po_number', 'po_date', 'status', 'total_amount', 'source_pr_document_id']);
 
             $purchaseOrder->update([
                 ...$this->orderPayload($validated, $sourceDocument),
@@ -184,7 +191,7 @@ class PurchaseOrderController extends Controller
                 $isSubmitting ? 'BAC Secretariat submitted a Purchase Order.' : 'BAC Secretariat updated a Purchase Order.',
                 $purchaseOrder,
                 $oldValues,
-                $purchaseOrder->only(['po_number', 'status', 'total_amount', 'source_pr_document_id']),
+                $purchaseOrder->only(['po_number', 'po_date', 'status', 'total_amount', 'source_pr_document_id']),
             );
 
             app(SvpChainService::class)->linkPurchaseOrder($purchaseOrder->refresh(), $request->user(), $isSubmitting ? 'Purchase Order submitted' : 'Purchase Order updated');
@@ -290,8 +297,8 @@ class PurchaseOrderController extends Controller
 
         $rules = [
             'source_pr_document_id' => ['nullable', 'exists:procurement_documents,id'],
-            'po_number' => [$submitting ? 'required' : 'nullable', 'string', 'max:100', Rule::unique('purchase_orders', 'po_number')->ignore($purchaseOrder?->id)],
-            'po_date' => [$submitting ? 'required' : 'nullable', 'date'],
+            'official_fund_code' => ['nullable', Rule::in(array_keys(OfficialDocumentNumberService::FUNDS))],
+            'po_date' => [$submitting ? 'required' : 'nullable', 'date_format:Y-m-d'],
             'supplier_name' => [$submitting ? 'required' : 'nullable', 'string', 'max:255'],
             'supplier_address' => ['nullable', 'string'],
             'mode_of_procurement' => [$submitting ? 'required' : 'nullable', 'string', 'max:255'],
@@ -337,7 +344,7 @@ class PurchaseOrderController extends Controller
 
         return [
             'source_pr_document_id' => $sourceDocument?->id,
-            'po_number' => $validated['po_number'] ?? null,
+            ...array_intersect_key($validated, ['official_fund_code' => true]),
             'po_date' => $validated['po_date'] ?? null,
             'fiscal_year' => $sourceDocument?->fiscal_year ?? now()->year,
             'supplier_name' => $validated['supplier_name'] ?? null,
@@ -354,16 +361,13 @@ class PurchaseOrderController extends Controller
             'total_amount' => $totalAmount,
             'total_amount_words' => $validated['total_amount_words'] ?? ($totalAmount > 0 ? $this->amountInWords($totalAmount) : null),
             'penalty_clause' => $validated['penalty_clause'] ?? $this->defaultPenaltyClause(),
-            'authorized_official_name' => $validated['authorized_official_name'] ?? null,
-            'authorized_official_designation' => $validated['authorized_official_designation'] ?? 'Authorized Official',
+            ...\App\Support\AssignedDocumentSigners::fields(\App\Services\PurchaseOrderSignatureWorkflowService::SIGNERS),
             'supplier_representative_name' => $validated['supplier_representative_name'] ?? null,
             'supplier_representative_designation' => $validated['supplier_representative_designation'] ?? null,
             'supplier_conforme_date' => $validated['supplier_conforme_date'] ?? null,
             'fund_available_text' => $validated['fund_available_text'] ?? 'Fund Available:',
             'alobs_number' => $validated['alobs_number'] ?? null,
             'alobs_amount' => filled($validated['alobs_amount'] ?? null) ? $this->money($validated['alobs_amount']) : null,
-            'accountant_name' => $validated['accountant_name'] ?? null,
-            'accountant_designation' => $validated['accountant_designation'] ?? 'Municipal Accountant',
             'remarks' => $validated['remarks'] ?? null,
         ];
     }
@@ -496,10 +500,10 @@ class PurchaseOrderController extends Controller
 
     private function recordSubmission(PurchaseOrder $purchaseOrder, User $user): void
     {
+        app(OfficialDocumentNumberService::class)->issue($purchaseOrder, $purchaseOrder->po_date);
         $bacOffice = $this->bacSecretariatOffice();
 
         $document = $purchaseOrder->procurementDocument ?: ProcurementDocument::create([
-            'tracking_number' => $purchaseOrder->po_number ?: 'PO-DRAFT-'.$purchaseOrder->id,
             'document_type' => 'PO',
             'title' => 'Purchase Order'.($purchaseOrder->po_number ? ' '.$purchaseOrder->po_number : ''),
             'description' => $purchaseOrder->remarks,
@@ -515,9 +519,14 @@ class PurchaseOrderController extends Controller
             'submitted_at' => now(),
         ]);
 
+        if (blank($document->document_reference_number)) {
+            app(\App\Services\DocumentReferenceNumberService::class)->assign($document, 'PO');
+            $document->save();
+        }
+
         $oldStatus = $document->status;
         $document->update([
-            'tracking_number' => $purchaseOrder->po_number ?: $document->tracking_number,
+            'tracking_number' => $document->document_reference_number,
             'title' => 'Purchase Order'.($purchaseOrder->po_number ? ' '.$purchaseOrder->po_number : ''),
             'status' => ProcurementDocument::STATUS_PO_PREPARED,
             'stage' => ProcurementDocument::STAGE_PURCHASE_ORDER_PREPARATION,
@@ -562,9 +571,8 @@ class PurchaseOrderController extends Controller
             'delivery_term' => null,
             'payment_term' => null,
             'penalty_clause' => $this->defaultPenaltyClause(),
-            'authorized_official_designation' => 'Authorized Official',
+            ...\App\Support\AssignedDocumentSigners::fields(\App\Services\PurchaseOrderSignatureWorkflowService::SIGNERS),
             'fund_available_text' => 'Fund Available:',
-            'accountant_designation' => 'Municipal Accountant',
             'prepared_by_user_id' => $user->id,
             'status' => PurchaseOrder::STATUS_DRAFT,
         ];
@@ -602,7 +610,6 @@ class PurchaseOrderController extends Controller
 
         foreach ([
             'supplier_name' => 'Supplier name is required.',
-            'po_number' => 'P.O. number is required.',
             'po_date' => 'P.O. date is required.',
             'mode_of_procurement' => 'Mode of procurement is required.',
         ] as $field => $message) {

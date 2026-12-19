@@ -281,8 +281,8 @@
             </div>
 
             <div class="notice-post-qualification-signature" data-cb-signatory data-cb-slot="signed_by" data-cb-label="Signed by">
-                <strong contenteditable="true" data-cb-signatory-name>Edmar T. Tambis</strong>
-                @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['selected' => 'bac_chairperson'])
+                <strong data-cb-signatory-name>{{ app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_chairperson', 'signed_by', auth()->user())?->documentSignerName() }}</strong>
+                @include('bac-secretariat.competitive-bidding.partials.signatory-role-select', ['slot' => 'signed_by', 'selected' => 'bac_chairperson'])
             </div>
 
             <div class="notice-post-qualification-conforme" data-cb-signatory data-cb-slot="supplier_conforme" data-cb-label="Supplier Conforme">

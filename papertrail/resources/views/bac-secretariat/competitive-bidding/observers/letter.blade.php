@@ -42,7 +42,7 @@
     @endforeach
     <div class="observer-signatory">
         <div class="observer-physical-signature-space" aria-label="Space for physical signature"></div>
-        @include('bac-secretariat.competitive-bidding.observers.field', ['path' => 'signatory_name', 'value' => $data['signatory_name'], 'label' => 'Printed name of signatory', 'placeholder' => 'Enter Name', 'fieldClass' => 'observer-signatory__name'])
+        @include('bac-secretariat.competitive-bidding.observers.field', ['path' => 'signatory_name', 'value' => $data['signatory_name'], 'label' => 'Printed name of signatory', 'placeholder' => 'Signer’s full name', 'fieldClass' => 'observer-signatory__name'])
         @include('bac-secretariat.competitive-bidding.observers.field', ['path' => 'signatory_position', 'value' => $data['signatory_position'], 'label' => 'Signatory position'])
     </div>
 </article>

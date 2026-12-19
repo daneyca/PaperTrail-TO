@@ -87,7 +87,7 @@
             <table class="user-management-table">
                 <thead>
                     <tr>
-                        <th>Date and Time</th>
+                        <th>Date and Time (PHT)</th>
                         <th>User</th>
                         <th>Module</th>
                         <th>Action</th>
@@ -101,7 +101,7 @@
                 <tbody>
                     @forelse ($logs as $log)
                         <tr>
-                            <td class="nowrap">{{ $log->created_at?->format('M d, Y h:i A') }}</td>
+                            <td class="nowrap">{{ $log->philippine_timestamp?->format('M d, Y h:i A') }}</td>
                             <td>{{ $log->user_identifier ?? 'System' }}<br><span class="muted-text">{{ $log->user_name ?? 'N/A' }}</span></td>
                             <td>{{ $log->module }}</td>
                             <td>{{ $log->action }}</td>

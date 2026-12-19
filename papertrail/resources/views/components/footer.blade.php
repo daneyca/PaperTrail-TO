@@ -2,7 +2,7 @@
     <div class="pt-public-footer-inner">
         <div>
             <x-logo :show-municipality="false" class="pt-footer-logo" />
-            <p>AI-Assisted Procurement Management and Information System for LGU Tomas Oppus.</p>
+            <p>{{ config('app.system_title') }} for LGU Tomas Oppus.</p>
         </div>
         <div>
             <strong>Municipality of Tomas Oppus</strong>

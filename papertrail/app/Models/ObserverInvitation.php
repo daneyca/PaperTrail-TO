@@ -50,7 +50,7 @@ class ObserverInvitation extends Model
             'request_paragraph' => 'In connection thereto, may the undersigned request your attendance at the said bidding as an observer.',
             'thank_you' => 'Thank you and God Bless.',
             'closing' => 'Respectfully yours,',
-            'signatory_name' => '',
+            'signatory_name' => app(\App\Services\BiddingSignatoryDirectory::class)->usual('bac_chairperson', 'signed_by', null)?->documentSignerName() ?? '',
             'signatory_position' => 'BAC Chairperson',
         ];
     }

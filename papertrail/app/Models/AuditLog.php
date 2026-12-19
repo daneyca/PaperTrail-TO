@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class AuditLog extends Model
 {
@@ -53,5 +55,33 @@ class AuditLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getPhilippineTimestampAttribute(): ?Carbon
+    {
+        return $this->created_at?->copy()->timezone('Asia/Manila');
+    }
+
+    public function scopeOccurredOnPhilippineDate(Builder $query, ?string $date = null): Builder
+    {
+        $localDate = Carbon::parse($date ?: now('Asia/Manila')->toDateString(), 'Asia/Manila');
+
+        return $query->whereBetween('created_at', [
+            $localDate->copy()->startOfDay()->utc(),
+            $localDate->copy()->endOfDay()->utc(),
+        ]);
+    }
+
+    public function scopeOccurredInPhilippineDateRange(Builder $query, ?string $from = null, ?string $to = null): Builder
+    {
+        if (filled($from)) {
+            $query->where('created_at', '>=', Carbon::parse($from, 'Asia/Manila')->startOfDay()->utc());
+        }
+
+        if (filled($to)) {
+            $query->where('created_at', '<=', Carbon::parse($to, 'Asia/Manila')->endOfDay()->utc());
+        }
+
+        return $query;
     }
 }

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\CompetitiveBiddingSignatureDocument;
 use App\Observers\CompetitiveBiddingSignatureDocumentObserver;
+use App\Services\BiddingSignatoryDirectory;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,7 +15,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(BiddingSignatoryDirectory::class);
     }
 
     /**

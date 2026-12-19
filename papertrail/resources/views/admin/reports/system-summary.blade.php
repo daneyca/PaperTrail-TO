@@ -64,7 +64,7 @@
 
             <ul class="activity-list report-list">
                 @forelse ($activities as $activity)
-                    <li><span></span><p><strong>{{ $activity->action }}</strong> in {{ $activity->module }} by {{ $activity->user_name ?? 'System' }} on {{ $activity->created_at?->format('M d, Y h:i A') }}.</p></li>
+                    <li><span></span><p><strong>{{ $activity->action }}</strong> in {{ $activity->module }} by {{ $activity->user_name ?? 'System' }} on {{ $activity->philippine_timestamp?->format('M d, Y h:i A') }} PHT.</p></li>
                 @empty
                     <li><span></span><p>No recent activity is available.</p></li>
                 @endforelse

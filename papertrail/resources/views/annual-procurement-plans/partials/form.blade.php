@@ -39,7 +39,7 @@
     <div class="official-app-entry-controls">
         <label>
             APP No.
-            <input name="app_no" type="text" value="{{ old('app_no', $app->app_no ?? $app->app_number) }}" placeholder="Optional">
+            <input type="text" value="{{ $app->app_no ?: $app->app_number }}" readonly placeholder="Assigned on save">
         </label>
 
         <label>
@@ -239,7 +239,7 @@
                         @if ($prefix === 'recommended')
                             <span>By the Authority of the Bids and Awards Com.</span>
                         @endif
-                        <input name="{{ $prefix }}_by_name" type="text" value="{{ old($prefix . '_by_name', $app->{$prefix . '_by_name'}) }}" aria-label="{{ $label }} name" placeholder="Enter Name">
+                        <input type="text" value="{{ $app->{$prefix . '_by_name'} }}" aria-label="{{ $label }} name" placeholder="Name needed in signer profile" readonly>
                         <em>Signature over Printed Name</em>
                         <input name="{{ $prefix }}_by_position" type="text" value="{{ old($prefix . '_by_position', $app->{$prefix . '_by_position'}) }}" aria-label="{{ $label }} position">
                         <em>Position/Designation</em>
