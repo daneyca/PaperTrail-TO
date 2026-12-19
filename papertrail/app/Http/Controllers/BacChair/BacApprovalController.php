@@ -103,7 +103,13 @@ class BacApprovalController extends Controller
             return back()->with('error', 'Only pending BAC Chair approval documents can be started.');
         }
 
-        DB::transaction(function () use ($request, $document) {
+        $started = DB::transaction(function () use ($request, $document) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || $document->status !== ProcurementDocument::STATUS_PENDING_BAC_CHAIR_REVIEW) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
 
@@ -135,7 +141,12 @@ class BacApprovalController extends Controller
             );
 
             AuditLogger::log('BAC Chair Approvals', 'BAC Chair Review Started', 'BAC Chair started review of a procurement document.', $document, ['status' => $oldStatus], ['status' => $document->status]);
-        });
+            return true;
+        }, 3);
+
+        if (! $started) {
+            return back()->with('status', 'This BAC Chair review was already started or the document has moved. Refresh to see its current status.');
+        }
 
         return back()->with('status', 'BAC Chair review started.');
     }
@@ -160,7 +171,13 @@ class BacApprovalController extends Controller
             return back()->with('error', $target['missingMessage'])->withInput();
         }
 
-        DB::transaction(function () use ($request, $document, $validated, $target) {
+        $returned = DB::transaction(function () use ($request, $document, $validated, $target) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || ! in_array($document->status, [ProcurementDocument::STATUS_PENDING_BAC_CHAIR_REVIEW, ProcurementDocument::STATUS_UNDER_BAC_CHAIR_REVIEW], true)) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
             $toOffice = $target['office']?->id ?? $target['user']?->office_id;
@@ -199,7 +216,12 @@ class BacApprovalController extends Controller
             );
 
             AuditLogger::log('BAC Chair Approvals', 'Document Returned by BAC Chair', 'BAC Chair returned a procurement document.', $document, ['status' => $oldStatus], ['status' => $document->status, 'return_target' => $validated['return_target']], 'warning');
-        });
+            return true;
+        }, 3);
+
+        if (! $returned) {
+            return back()->with('status', 'This review action was already recorded or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()
             ->route('bac-chair.approvals.index')
@@ -226,7 +248,13 @@ class BacApprovalController extends Controller
             return back()->with('error', 'Head of the Procuring Entity routing target is not configured.')->withInput();
         }
 
-        DB::transaction(function () use ($request, $document, $validated, $approver, $approverOffice) {
+        $confirmed = DB::transaction(function () use ($request, $document, $validated, $approver, $approverOffice) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || $document->status !== ProcurementDocument::STATUS_UNDER_BAC_CHAIR_REVIEW) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
             $toOffice = $approverOffice?->id ?? $approver?->office_id;
@@ -270,7 +298,12 @@ class BacApprovalController extends Controller
 
             AuditLogger::log('BAC Chair Approvals', 'Document Confirmed by BAC Chair', 'BAC Chair confirmed BAC-level review.', $document, ['status' => $oldStatus], ['status' => $document->status]);
             AuditLogger::log('BAC Chair Approvals', 'Document Forwarded to Head of the Procuring Entity', 'BAC Chair forwarded a document to the Head of the Procuring Entity.', $document);
-        });
+            return true;
+        }, 3);
+
+        if (! $confirmed) {
+            return back()->with('status', 'This confirmation was already recorded or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()
             ->route('bac-chair.approvals.index')

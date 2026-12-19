@@ -33,7 +33,11 @@
         $statusLabel = $statusLabels[$status] ?? str($status)->replace('_', ' ')->title();
     @endphp
 
-    <form id="purchaseRequestForm" method="POST" action="{{ route('head-office.pr.update', $document) }}" class="pr-workspace pr-workspace-form pr-edit-workspace" data-purchase-request-form>
+    <form id="purchaseRequestForm" method="POST" action="{{ route('head-office.pr.update', $document) }}" class="pr-workspace pr-workspace-form pr-edit-workspace" data-purchase-request-form
+        data-document-autosave data-autosave-scope="head-office.pr" data-autosave-record="{{ $document->id }}"
+        data-autosave-version="{{ $document->updated_at?->toIso8601String() }}" data-autosave-add-button="[data-add-pr-item]"
+        data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+        data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
         <input type="hidden" name="form_action" id="purchaseRequestFormAction" value="{{ old('form_action', 'save_draft') }}">
 
         <section class="pr-page-header no-print">

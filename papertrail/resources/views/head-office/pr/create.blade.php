@@ -335,6 +335,10 @@
         data-purchase-request-form
         data-pr-create-flow
         data-pr-initial-stage="{{ $initialPrStage }}"
+        data-document-autosave data-autosave-scope="head-office.pr" data-autosave-record="new"
+        data-autosave-add-button="[data-add-pr-item]"
+        data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+        data-autosave-delete-url="{{ route('document-autosaves.destroy') }}"
     >
         <input type="hidden" name="form_action" id="purchaseRequestFormAction" value="{{ old('form_action', 'save_draft') }}">
 

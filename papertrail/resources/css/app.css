@@ -218,3 +218,28 @@
         @apply w-full overflow-x-auto;
     }
 }
+.document-autosave-notice {
+    position: fixed;
+    z-index: 11000;
+    left: 24px;
+    bottom: 24px;
+    max-width: min(560px, calc(100vw - 48px));
+    padding: 12px 16px;
+    border: 1px solid #bfd5ef;
+    background: #f7fbff;
+    color: #173b67;
+    box-shadow: 0 12px 32px rgba(20, 46, 78, .18);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.document-autosave-notice[hidden] { display: none; }
+.document-autosave-notice button {
+    margin-left: 8px;
+    padding: 6px 10px;
+    border: 1px solid #7aa5d9;
+    background: #fff;
+    color: #173b67;
+    font-weight: 700;
+    cursor: pointer;
+}

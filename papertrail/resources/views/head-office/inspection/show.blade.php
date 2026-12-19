@@ -105,7 +105,11 @@
             </div>
 
             @if (auth()->user()->canManageSvpDocuments())
-            @if (! $iarLocked)<form method="POST" action="{{ route('head-office.inspection.store', $purchaseOrder) }}" class="budget-action-form iar-control-form" aria-label="Inspection details">
+            @if (! $iarLocked)<form method="POST" action="{{ route('head-office.inspection.store', $purchaseOrder) }}" class="budget-action-form iar-control-form" aria-label="Inspection details"
+                data-document-autosave data-autosave-scope="head-office.iar" data-autosave-record="po-{{ $purchaseOrder->id }}"
+                data-autosave-version="{{ $record?->updated_at?->toIso8601String() }}"
+                data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+                data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
                 @csrf
 
                 <label for="report_date">IAR Date</label>

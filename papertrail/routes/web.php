@@ -149,6 +149,15 @@ Route::middleware('no.cache')->prefix('supplier-signing')->name('supplier-signin
 });
 
 Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page'])->group(function () {
+    Route::get('/document-autosaves', [\App\Http\Controllers\DocumentAutosaveController::class, 'show'])
+        ->middleware('throttle:120,1')
+        ->name('document-autosaves.show');
+    Route::post('/document-autosaves', [\App\Http\Controllers\DocumentAutosaveController::class, 'store'])
+        ->middleware('throttle:120,1')
+        ->name('document-autosaves.store');
+    Route::delete('/document-autosaves', [\App\Http\Controllers\DocumentAutosaveController::class, 'destroy'])
+        ->middleware('throttle:120,1')
+        ->name('document-autosaves.destroy');
     Route::post('/workspaces/switch', [\App\Http\Controllers\WorkspaceController::class, 'switch'])->name('workspaces.switch');
     Route::post('/workspaces/bacsec-003/mpdo/{section}', [\App\Http\Controllers\WorkspaceController::class, 'mpdo'])->name('workspaces.bacsec-mpdo');
     Route::get('/search', [GlobalSearchController::class, 'index'])->name('search.index');

@@ -4,7 +4,11 @@
 
 @section('content')
     @include('head-office.abstracts.partials.form-feedback')
-    <form method="POST" action="{{ route('head-office.abstracts.update', $abstract) }}" class="abstract-editor-form">
+    <form method="POST" action="{{ route('head-office.abstracts.update', $abstract) }}" class="abstract-editor-form"
+        data-document-autosave data-autosave-scope="head-office.abstract" data-autosave-record="{{ $abstract->id }}"
+        data-autosave-version="{{ $abstract->updated_at?->toIso8601String() }}" data-autosave-add-button="[onclick=&quot;addAbstractRow()&quot;]"
+        data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+        data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
         @csrf
         @method('PATCH')
         <section class="abstract-toolbar no-print">

@@ -67,7 +67,11 @@
         </x-slot:source>
 
         <x-slot:form>
-            <form method="POST" action="{{ route('bac-secretariat.rfqs.store') }}" class="rfq-editor-form">
+            <form method="POST" action="{{ route('bac-secretariat.rfqs.store') }}" class="rfq-editor-form"
+                data-document-autosave data-autosave-scope="bac-secretariat.rfq" data-autosave-record="new"
+                data-autosave-add-button="[onclick=&quot;addRfqRow()&quot;]"
+                data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+                data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
                 @csrf
                 <section class="rfq-toolbar no-print">
                     <div><strong>Create RFQ</strong><span>Edit directly inside the official RFQ form.</span></div>

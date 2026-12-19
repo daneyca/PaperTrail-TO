@@ -212,7 +212,15 @@ class ElectronicSignatureService
     {
         $type = $this->normalizeDocumentType($documentType);
         $user = app(BacsecMpdoWorkspaceService::class)->preparationSigner($user, $document, $type);
-        $check = $this->canSignWithReason($user, $document, $type, $action, $signatureRequest);
+        $existingSignature = $signatureRequest
+            ? app(SignatureRequestService::class)->signedSignatureForRequest($signatureRequest)
+            : $this->signedSignatureFor($document, $type, $action);
+        $alreadySignedByThisUser = $existingSignature
+            && (int) $existingSignature->signer_user_id === (int) $user->id
+            && (! $signatureRequest || (int) $existingSignature->signature_request_id === (int) $signatureRequest->id);
+        $check = $alreadySignedByThisUser
+            ? ['ok' => true, 'message' => 'Your signature was already recorded.']
+            : $this->canSignWithReason($user, $document, $type, $action, $signatureRequest);
         $signatureRequest = $check['signature_request'] ?? $signatureRequest;
 
         if (! $check['ok']) {
@@ -262,18 +270,39 @@ class ElectronicSignatureService
             return ['ok' => false, 'message' => 'Please confirm the electronic signature consent before signing.'];
         }
 
-        $signature = $this->preparePasswordConfirmedSignature($document, $type, $action, $user, $signatureRequest);
+        return DB::transaction(function () use ($document, $user, $type, $action, $input, $request, $signatureRequest) {
+            $document = $this->lockDocumentForSigning($document);
+            if ($signatureRequest) {
+                $signatureRequest = SignatureRequest::whereKey($signatureRequest->id)->lockForUpdate()->first();
+                if (! $signatureRequest) {
+                    return ['ok' => false, 'message' => 'This signature request no longer exists. Refresh before trying again.'];
+                }
 
-        return DB::transaction(function () use ($document, $user, $type, $action, $input, $request, $signature, $signatureRequest) {
-            if ($type === 'inspection_acceptance') {
-                $document = InspectionAcceptanceRecord::whereKey($document->id)->lockForUpdate()->firstOrFail();
-                $signatureRequest = SignatureRequest::whereKey($signatureRequest?->id)->lockForUpdate()->first();
-                if (! app(InspectionSignatureWorkflowService::class)->canSign($document, $user, $signatureRequest)) {
-                    return ['ok' => false, 'message' => 'This IAR or signature request has changed. Refresh before signing.'];
+                if ($signatureRequest->status === SignatureRequest::STATUS_SIGNED) {
+                    $recorded = app(SignatureRequestService::class)->signedSignatureForRequest($signatureRequest);
+                    if ($recorded && (int) $recorded->signer_user_id === (int) $user->id) {
+                        return ['ok' => true, 'message' => 'Your signature was already recorded. No duplicate was created.', 'signature' => $recorded];
+                    }
+
+                    return ['ok' => false, 'message' => 'This signature request has already been completed. Refresh before trying again.'];
+                }
+            } else {
+                $recorded = $this->signedSignatureFor($document, $type, $action);
+                if ($recorded) {
+                    return (int) $recorded->signer_user_id === (int) $user->id
+                        ? ['ok' => true, 'message' => 'Your signature was already recorded. No duplicate was created.', 'signature' => $recorded]
+                        : ['ok' => false, 'message' => 'This document has already been signed. Refresh before trying again.'];
                 }
             }
+
+            $check = $this->canSignWithReason($user, $document, $type, $action, $signatureRequest);
+            if (! $check['ok']) {
+                return $check;
+            }
+            $signatureRequest = $check['signature_request'] ?? $signatureRequest;
             $document->refresh();
             $documentHash = $this->computeDocumentHash($document);
+            $signature = $this->preparePasswordConfirmedSignature($document, $type, $action, $user, $signatureRequest);
             $consent = $input['consent_text']
                 ?? 'I confirm that I have reviewed this document and I approve/sign it electronically in PaperTrail.';
             $isRoutedDocumentSignature = in_array($type, ['purchase_request', 'purchase_order', 'bac_resolution', 'ppmp', 'abstract', 'app', 'competitive_bidding_document', 'rfq', 'inspection_acceptance'], true) && $signatureRequest;
@@ -401,12 +430,22 @@ class ElectronicSignatureService
                 'message' => $this->signatureSuccessMessage($type, $fullySigned, $prSignatureResult, $ppmpSignatureResult),
                 'signature' => $signature->fresh(),
             ];
-        });
+        }, 3);
     }
 
     public function declineSignature(Model $document, User $user, string $documentType, string $action, string $reason, ?Request $request = null, ?SignatureRequest $signatureRequest = null): array
     {
         $type = $this->normalizeDocumentType($documentType);
+        $existingSignature = $signatureRequest
+            ? app(SignatureRequestService::class)->signatureForRequest($signatureRequest)
+            : null;
+        if ($signatureRequest
+            && $signatureRequest->status === SignatureRequest::STATUS_DECLINED
+            && $existingSignature?->signature_status === ElectronicSignature::STATUS_DECLINED
+            && (int) $existingSignature->signer_user_id === (int) $user->id) {
+            return ['ok' => true, 'message' => 'Your return was already recorded. No duplicate action was created.', 'signature' => $existingSignature];
+        }
+
         $check = $this->canSignWithReason($user, $document, $type, $action, $signatureRequest);
         $signatureRequest = $check['signature_request'] ?? $signatureRequest;
 
@@ -415,6 +454,25 @@ class ElectronicSignatureService
         }
 
         return DB::transaction(function () use ($document, $user, $type, $action, $reason, $request, $signatureRequest) {
+            $document = $this->lockDocumentForSigning($document);
+            if ($signatureRequest) {
+                $signatureRequest = SignatureRequest::whereKey($signatureRequest->id)->lockForUpdate()->first();
+                if (! $signatureRequest) {
+                    return ['ok' => false, 'message' => 'This signature request no longer exists. Refresh before trying again.'];
+                }
+                $existingSignature = app(SignatureRequestService::class)->signatureForRequest($signatureRequest);
+                if ($signatureRequest->status === SignatureRequest::STATUS_DECLINED
+                    && $existingSignature?->signature_status === ElectronicSignature::STATUS_DECLINED
+                    && (int) $existingSignature->signer_user_id === (int) $user->id) {
+                    return ['ok' => true, 'message' => 'Your return was already recorded. No duplicate action was created.', 'signature' => $existingSignature];
+                }
+            }
+
+            $check = $this->canSignWithReason($user, $document, $type, $action, $signatureRequest);
+            if (! $check['ok']) {
+                return $check;
+            }
+
             $signature = $this->pendingSignatureFor($document, $type, $action, $user, $signatureRequest) ?: new ElectronicSignature();
             $signature->fill([
                 ...$this->signatureIdentityPayload($document, $type, $action, $user),
@@ -515,7 +573,15 @@ class ElectronicSignatureService
                 },
                 'signature' => $signature,
             ];
-        });
+        }, 3);
+    }
+
+    private function lockDocumentForSigning(Model $document): Model
+    {
+        return $document->newQuery()
+            ->whereKey($document->getKey())
+            ->lockForUpdate()
+            ->firstOrFail();
     }
 
     public function signedSignatureFor(Model $document, string $documentType = 'bac_resolution', string $action = 'confirmed'): ?ElectronicSignature

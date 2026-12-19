@@ -21,7 +21,11 @@
         </div>
     </section>
 
-    <form method="POST" action="{{ route('bac-secretariat.app.update', $app) }}" class="app-editor-form">
+    <form method="POST" action="{{ route('bac-secretariat.app.update', $app) }}" class="app-editor-form"
+        data-document-autosave data-autosave-scope="bac-secretariat.app" data-autosave-record="{{ $app->id }}"
+        data-autosave-version="{{ $app->updated_at?->toIso8601String() }}" data-autosave-add-button="[onclick=&quot;addAppRow()&quot;]"
+        data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+        data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
         @csrf
         @method('PATCH')
 

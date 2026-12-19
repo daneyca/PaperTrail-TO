@@ -116,7 +116,12 @@ class DocumentConfirmationController extends Controller
             return back()->with('error', 'Head of the Procuring Entity routing target is not configured.')->withInput();
         }
 
-        DB::transaction(function () use ($request, $document, $validated, $approver, $approverOffice) {
+        $confirmed = DB::transaction(function () use ($request, $document, $validated, $approver, $approverOffice) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
             $toOffice = $approverOffice?->id ?? $approver?->office_id;
@@ -162,7 +167,12 @@ class DocumentConfirmationController extends Controller
             );
 
             AuditLogger::log('BAC Chair Confirmation', 'BAC Chair Confirmed Document', 'BAC Chair confirmed a procurement document.', $document, ['status' => $oldStatus], ['status' => $document->status]);
-        });
+            return true;
+        }, 3);
+
+        if (! $confirmed) {
+            return back()->with('status', 'This confirmation was already recorded or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()
             ->route('bac-chair.confirmation.index')
@@ -188,7 +198,12 @@ class DocumentConfirmationController extends Controller
             return back()->with('error', $target['missingMessage'])->withInput();
         }
 
-        DB::transaction(function () use ($request, $document, $validated, $target) {
+        $returned = DB::transaction(function () use ($request, $document, $validated, $target) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
             $toOffice = $target['office']?->id ?? $target['user']?->office_id;
@@ -229,7 +244,12 @@ class DocumentConfirmationController extends Controller
             );
 
             AuditLogger::log('BAC Chair Confirmation', 'BAC Chair Returned Document', 'BAC Chair returned a procurement document from confirmation.', $document, ['status' => $oldStatus], ['status' => $document->status, 'return_target' => $validated['return_target']], 'warning');
-        });
+            return true;
+        }, 3);
+
+        if (! $returned) {
+            return back()->with('status', 'This return was already recorded or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()
             ->route('bac-chair.confirmation.index')

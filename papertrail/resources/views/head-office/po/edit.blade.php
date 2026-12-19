@@ -3,7 +3,11 @@
 @section('title', 'Edit Purchase Order | PaperTrail')
 
 @section('content')
-    <form method="POST" action="{{ route('head-office.purchase-orders.update', $po) }}" class="po-workspace po-editor-form">
+    <form method="POST" action="{{ route('head-office.purchase-orders.update', $po) }}" class="po-workspace po-editor-form"
+        data-document-autosave data-autosave-scope="head-office.po" data-autosave-record="{{ $po->id }}"
+        data-autosave-version="{{ $po->updated_at?->toIso8601String() }}" data-autosave-add-button="[onclick=&quot;addPurchaseOrderRow()&quot;]"
+        data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+        data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
         @csrf
         @method('PATCH')
 

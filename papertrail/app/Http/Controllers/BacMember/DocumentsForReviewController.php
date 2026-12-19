@@ -95,7 +95,13 @@ class DocumentsForReviewController extends Controller
             return back()->with('error', 'Only pending BAC Member review documents can be started.');
         }
 
-        DB::transaction(function () use ($request, $document) {
+        $started = DB::transaction(function () use ($request, $document) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || $document->status !== ProcurementDocument::STATUS_PENDING_BAC_MEMBER_REVIEW) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
 
@@ -126,7 +132,12 @@ class DocumentsForReviewController extends Controller
             );
 
             AuditLogger::log('BAC Member Review', 'BAC Member Review Started', 'BAC Member started reviewing a procurement document.', $document, ['status' => $oldStatus], ['status' => $document->status]);
-        });
+            return true;
+        }, 3);
+
+        if (! $started) {
+            return back()->with('status', 'This review was already started or the document has moved. Refresh to see its current status.');
+        }
 
         return back()->with('status', 'BAC Member review started.');
     }
@@ -151,7 +162,13 @@ class DocumentsForReviewController extends Controller
             return back()->with('error', $target['missingMessage'])->withInput();
         }
 
-        DB::transaction(function () use ($request, $document, $validated, $target) {
+        $returned = DB::transaction(function () use ($request, $document, $validated, $target) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || ! in_array($document->status, [ProcurementDocument::STATUS_PENDING_BAC_MEMBER_REVIEW, ProcurementDocument::STATUS_UNDER_BAC_MEMBER_REVIEW], true)) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
             $toOffice = $target['office']?->id ?? $target['user']?->office_id;
@@ -187,7 +204,12 @@ class DocumentsForReviewController extends Controller
             );
 
             AuditLogger::log('BAC Member Review', 'Document Returned by BAC Member', 'BAC Member returned a procurement document.', $document, ['status' => $oldStatus], ['status' => $document->status, 'return_target' => $validated['return_target']], 'warning');
-        });
+            return true;
+        }, 3);
+
+        if (! $returned) {
+            return back()->with('status', 'This review action was already recorded or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()
             ->route('bac-member.review.index')
@@ -214,7 +236,13 @@ class DocumentsForReviewController extends Controller
             return back()->with('error', 'BAC Chair routing target is not configured.')->withInput();
         }
 
-        DB::transaction(function () use ($request, $document, $validated, $bacOffice, $bacChair) {
+        $endorsed = DB::transaction(function () use ($request, $document, $validated, $bacOffice, $bacChair) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || $document->status !== ProcurementDocument::STATUS_UNDER_BAC_MEMBER_REVIEW) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
             $remarks = $validated['remarks'] ?? null;
@@ -255,7 +283,12 @@ class DocumentsForReviewController extends Controller
             );
 
             AuditLogger::log('BAC Member Review', 'Document Endorsed to BAC Chair', 'BAC Member endorsed a procurement document to the BAC Chair.', $document, ['status' => $oldStatus], ['status' => $document->status, 'recommendation' => $validated['recommendation']]);
-        });
+            return true;
+        }, 3);
+
+        if (! $endorsed) {
+            return back()->with('status', 'This endorsement was already recorded or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()
             ->route('bac-member.review.index')

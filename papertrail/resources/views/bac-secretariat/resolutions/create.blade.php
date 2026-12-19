@@ -49,7 +49,10 @@
         </x-slot:source>
 
         <x-slot:form>
-            <form method="POST" action="{{ route('bac-secretariat.resolutions.store') }}" class="resolution-workspace resolution-editor-form">
+                <form method="POST" action="{{ route('bac-secretariat.resolutions.store') }}" class="resolution-workspace resolution-editor-form"
+                    data-document-autosave data-autosave-scope="bac-secretariat.resolution" data-autosave-record="new"
+                    data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+                    data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
                 @csrf
                 <div class="resolution-page-toolbar no-print">
                     <div>

@@ -9,6 +9,10 @@
         class="app-editor-form document-create-flow"
         data-document-create-flow
         data-document-create-autoshow="{{ $errors->any() ? 'true' : 'false' }}"
+        data-document-autosave data-autosave-scope="bac-secretariat.app" data-autosave-record="new"
+        data-autosave-add-button="[onclick=&quot;addAppRow()&quot;]"
+        data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+        data-autosave-delete-url="{{ route('document-autosaves.destroy') }}"
     >
         @csrf
         <section class="document-create-source-card no-print" data-document-create-source aria-label="APP source and metadata">

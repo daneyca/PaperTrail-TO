@@ -106,7 +106,13 @@ class PpmpReviewController extends Controller
             return back()->with('error', 'This PPMP cannot be started for review.');
         }
 
-        DB::transaction(function () use ($request, $document) {
+        $started = DB::transaction(function () use ($request, $document) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || $document->status !== ProcurementDocument::STATUS_PENDING_PPMP_REVIEW) {
+                return false;
+            }
+
             $oldStatus = $document->status;
 
             $document->update([
@@ -126,7 +132,12 @@ class PpmpReviewController extends Controller
             $this->recordRouting($document, $request->user(), 'PPMP APP Consolidation Started', $oldStatus, $document->status, 'BACSEC-003 started PPMP APP consolidation review.');
 
             AuditLogger::log('BAC Secretariat PPMP Review', 'PPMP APP Consolidation Started', 'BACSEC-003 started PPMP APP consolidation review.', $document, ['status' => $oldStatus], ['status' => $document->status]);
-        });
+            return true;
+        }, 3);
+
+        if (! $started) {
+            return back()->with('status', 'This PPMP review was already started or the document has moved. Refresh to see its current status.');
+        }
 
         return back()->with('status', 'PPMP APP consolidation review started.');
     }
@@ -144,7 +155,13 @@ class PpmpReviewController extends Controller
             'comments' => ['required', 'string', 'min:5'],
         ]);
 
-        DB::transaction(function () use ($request, $document, $validated) {
+        $returned = DB::transaction(function () use ($request, $document, $validated) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || ! in_array($document->status, [ProcurementDocument::STATUS_PENDING_PPMP_REVIEW, ProcurementDocument::STATUS_UNDER_PPMP_REVIEW], true)) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
 
@@ -183,7 +200,12 @@ class PpmpReviewController extends Controller
             );
 
             AuditLogger::log('BAC Secretariat PPMP Review', 'PPMP Returned', 'BAC Secretariat returned a PPMP to the submitting office.', $document, ['status' => $oldStatus], ['status' => $document->status], 'warning');
-        });
+            return true;
+        }, 3);
+
+        if (! $returned) {
+            return back()->with('status', 'This review action was already recorded or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()
             ->route('bac-secretariat.ppmp.index')
@@ -203,7 +225,13 @@ class PpmpReviewController extends Controller
             'remarks' => ['nullable', 'string'],
         ]);
 
-        DB::transaction(function () use ($request, $document, $validated) {
+        $accepted = DB::transaction(function () use ($request, $document, $validated) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || ! in_array($document->status, [ProcurementDocument::STATUS_PENDING_PPMP_REVIEW, ProcurementDocument::STATUS_UNDER_PPMP_REVIEW], true)) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $startedAt = $document->ppmp_review_started_at ?: now();
             $remarks = $validated['remarks'] ?? null;
@@ -243,7 +271,12 @@ class PpmpReviewController extends Controller
             );
 
             AuditLogger::log('BAC Secretariat PPMP Review', 'PPMP Accepted', 'BAC Secretariat accepted a PPMP for APP consolidation.', $document, ['status' => $oldStatus], ['status' => $document->status]);
-        });
+            return true;
+        }, 3);
+
+        if (! $accepted) {
+            return back()->with('status', 'This PPMP was already accepted or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()
             ->route('bac-secretariat.app.index')

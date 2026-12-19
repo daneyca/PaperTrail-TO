@@ -14,7 +14,11 @@
         </div>
     </section>
 
-    <form method="POST" action="{{ route('head-office.ppmp.update', $document) }}" class="ppmp-builder-form">
+    <form method="POST" action="{{ route('head-office.ppmp.update', $document) }}" class="ppmp-builder-form"
+        data-document-autosave data-autosave-scope="head-office.ppmp" data-autosave-record="{{ $document->id }}"
+        data-autosave-version="{{ $document->updated_at?->toIso8601String() }}" data-autosave-add-button="[data-add-ppmp-row]"
+        data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+        data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
         @include('head-office.ppmp._form')
     </form>
 

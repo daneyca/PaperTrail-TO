@@ -740,21 +740,37 @@ class AnnualProcurementPlanController extends Controller
             return $this->deny($request, 'APP Approval Unauthorized', 'User attempted to approve an APP without approval access.', $app);
         }
 
-        if (! $app->canApprove()) {
-            return back()->with('error', 'Only submitted APP records can be approved.');
+        $result = DB::transaction(function () use ($request, $app) {
+            $app = AnnualProcurementPlan::whereKey($app->getKey())->lockForUpdate()->firstOrFail();
+            if ($app->status === AnnualProcurementPlan::STATUS_APPROVED
+                && (int) $app->approved_by_user_id === (int) $request->user()->id) {
+                return 'already_approved';
+            }
+            if (! $app->canApprove()) {
+                return 'unavailable';
+            }
+
+            $oldValues = $this->auditSummary($app);
+            app(OfficialDocumentNumberService::class)->ensureAppNumber($app);
+            $app->update([
+                'status' => AnnualProcurementPlan::STATUS_APPROVED,
+                'approved_by_user_id' => $request->user()->id,
+                'approved_at' => now(),
+                'returned_at' => null,
+                'return_reason' => null,
+            ]);
+
+            AuditLogger::log('Annual Procurement Plan', 'APP Approved', 'APP was approved.', $app, $oldValues, $this->auditSummary($app->refresh()));
+
+            return 'approved';
+        }, 3);
+
+        if ($result === 'already_approved') {
+            return back()->with('status', 'Your APP approval was already recorded. No duplicate approval was created.');
         }
-
-        $oldValues = $this->auditSummary($app);
-        app(OfficialDocumentNumberService::class)->ensureAppNumber($app);
-        $app->update([
-            'status' => AnnualProcurementPlan::STATUS_APPROVED,
-            'approved_by_user_id' => $request->user()->id,
-            'approved_at' => now(),
-            'returned_at' => null,
-            'return_reason' => null,
-        ]);
-
-        AuditLogger::log('Annual Procurement Plan', 'APP Approved', 'APP was approved.', $app, $oldValues, $this->auditSummary($app->refresh()));
+        if ($result !== 'approved') {
+            return back()->with('error', 'This APP is no longer waiting for approval. Refresh to see its current status.');
+        }
 
         $this->notifyRole('bac_secretariat', 'Annual Procurement Plan Approved', 'The submitted Annual Procurement Plan has been approved.', route('bac-secretariat.app.show', $app), $app);
 
@@ -767,22 +783,38 @@ class AnnualProcurementPlanController extends Controller
             return $this->deny($request, 'APP Return Unauthorized', 'User attempted to return an APP without approval access.', $app);
         }
 
-        if (! $app->canReturn()) {
-            return back()->with('error', 'Only submitted APP records can be returned.');
-        }
-
         $validated = $request->validate([
             'return_reason' => ['required', 'string', 'max:2000'],
         ]);
 
-        $oldValues = $this->auditSummary($app);
-        $app->update([
-            'status' => AnnualProcurementPlan::STATUS_RETURNED,
-            'returned_at' => now(),
-            'return_reason' => $validated['return_reason'],
-        ]);
+        $result = DB::transaction(function () use ($request, $app, $validated) {
+            $app = AnnualProcurementPlan::whereKey($app->getKey())->lockForUpdate()->firstOrFail();
+            if ($app->status === AnnualProcurementPlan::STATUS_RETURNED
+                && $app->return_reason === $validated['return_reason']) {
+                return 'already_returned';
+            }
+            if (! $app->canReturn()) {
+                return 'unavailable';
+            }
 
-        AuditLogger::log('Annual Procurement Plan', 'APP Returned', 'APP was returned for correction.', $app, $oldValues, $this->auditSummary($app->refresh()), 'warning');
+            $oldValues = $this->auditSummary($app);
+            $app->update([
+                'status' => AnnualProcurementPlan::STATUS_RETURNED,
+                'returned_at' => now(),
+                'return_reason' => $validated['return_reason'],
+            ]);
+
+            AuditLogger::log('Annual Procurement Plan', 'APP Returned', 'APP was returned for correction.', $app, $oldValues, $this->auditSummary($app->refresh()), 'warning');
+
+            return 'returned';
+        }, 3);
+
+        if ($result === 'already_returned') {
+            return back()->with('status', 'This APP was already returned for this reason. No duplicate action was created.');
+        }
+        if ($result !== 'returned') {
+            return back()->with('error', 'This APP is no longer available to return. Refresh to see its current status.');
+        }
 
         $this->notifyRole('bac_secretariat', 'Annual Procurement Plan Returned', 'An Annual Procurement Plan was returned for correction.', route('bac-secretariat.app.show', $app), $app);
 

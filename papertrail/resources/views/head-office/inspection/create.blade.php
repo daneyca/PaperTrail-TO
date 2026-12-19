@@ -69,7 +69,11 @@
             @if ($purchaseOrder)
                 @php $iarLocked = app(\App\Services\InspectionSignatureWorkflowService::class)->isLocked($record); @endphp
                 @include('head-office.inspection.partials.signature-workflow')
-                <form method="POST" action="{{ route('head-office.inspection.store', $purchaseOrder) }}" class="po-workspace iar-editor-form">
+                <form method="POST" action="{{ route('head-office.inspection.store', $purchaseOrder) }}" class="po-workspace iar-editor-form"
+                    data-document-autosave data-autosave-scope="head-office.iar" data-autosave-record="po-{{ $purchaseOrder->id }}"
+                    data-autosave-version="{{ $record?->updated_at?->toIso8601String() }}"
+                    data-autosave-load-url="{{ route('document-autosaves.show') }}" data-autosave-store-url="{{ route('document-autosaves.store') }}"
+                    data-autosave-delete-url="{{ route('document-autosaves.destroy') }}">
                     @csrf
                     <input type="hidden" name="return_to" value="editor">
                     <section class="po-toolbar no-print">

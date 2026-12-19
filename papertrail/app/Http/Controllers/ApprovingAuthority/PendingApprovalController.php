@@ -97,13 +97,25 @@ class PendingApprovalController extends Controller
 
     public function start(Request $request, ProcurementDocument $document): RedirectResponse
     {
-        if (!$this->canAccess($request->user(), $document) || $document->status !== ProcurementDocument::STATUS_PENDING_APPROVAL) {
+        if (! $this->canAccess($request->user(), $document)) {
             AuditLogger::log('Head of the Procuring Entity', 'Unauthorized Access Attempt', 'Invalid approval review start attempt.', $document, null, null, 'warning');
 
             return back()->with('error', 'Only pending approval documents can be started.');
         }
 
-        DB::transaction(function () use ($request, $document) {
+        $result = DB::transaction(function () use ($request, $document) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)) {
+                return 'unavailable';
+            }
+            if ($document->status === ProcurementDocument::STATUS_UNDER_APPROVAL
+                && (int) $document->assigned_to_user_id === (int) $request->user()->id) {
+                return 'already_started';
+            }
+            if ($document->status !== ProcurementDocument::STATUS_PENDING_APPROVAL) {
+                return 'unavailable';
+            }
+
             $oldStatus = $document->status;
 
             $document->update([
@@ -122,13 +134,24 @@ class PendingApprovalController extends Controller
             $this->recordRouting($document, $request->user(), 'Approval Review Started', $oldStatus, $document->status, 'Head of the Procuring Entity review started.');
 
             AuditLogger::log('Head of the Procuring Entity', 'Approval Review Started', 'Head of the Procuring Entity started final approval review.', $document, ['status' => $oldStatus], ['status' => $document->status]);
-        });
+            return 'started';
+        }, 3);
 
-        return back()->with('status', 'Approval review started.');
+        return $result === 'started'
+            ? back()->with('status', 'Approval review started.')
+            : back()->with($result === 'already_started' ? 'status' : 'error', $result === 'already_started'
+                ? 'This approval review was already started. No duplicate review was created.'
+                : 'This document is no longer waiting to start approval review. Refresh the page.');
     }
 
     public function approve(Request $request, ProcurementDocument $document): RedirectResponse
     {
+        if ($document->approval_status === DocumentApproval::STATUS_APPROVED
+            && (int) $document->approved_by_user_id === (int) $request->user()->id) {
+            return redirect()->route('approving-authority.pending.index')
+                ->with('status', 'Your approval was already recorded. No duplicate approval was created.');
+        }
+
         if (!$this->canAccess($request->user(), $document) || $document->status !== ProcurementDocument::STATUS_UNDER_APPROVAL) {
             AuditLogger::log('Head of the Procuring Entity', 'Unauthorized Access Attempt', 'Invalid approval attempt.', $document, null, null, 'warning');
 
@@ -140,9 +163,18 @@ class PendingApprovalController extends Controller
             'remarks' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $target = $this->approvalTarget($document);
+        $result = DB::transaction(function () use ($request, $document, $validated) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if ($document->approval_status === DocumentApproval::STATUS_APPROVED
+                && (int) $document->approved_by_user_id === (int) $request->user()->id) {
+                return 'already_approved';
+            }
+            if (! $this->canAccess($request->user(), $document)
+                || $document->status !== ProcurementDocument::STATUS_UNDER_APPROVAL) {
+                return 'unavailable';
+            }
 
-        DB::transaction(function () use ($request, $document, $validated, $target) {
+            $target = $this->approvalTarget($document);
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
             $remarks = $validated['remarks'] ?? null;
@@ -178,7 +210,16 @@ class PendingApprovalController extends Controller
             SystemNotificationService::sendToRole(User::ROLE_BAC_CHAIR, 'Document Approved by Head of the Procuring Entity', "Document {$document->tracking_number} has been approved.", SystemNotification::TYPE_SUCCESS, 'Head of the Procuring Entity', null, $document);
 
             AuditLogger::log('Head of the Procuring Entity', 'Document Approved by Head of the Procuring Entity', 'Head of the Procuring Entity approved a procurement document.', $document, ['status' => $oldStatus], ['status' => $document->status]);
-        });
+            return 'approved';
+        }, 3);
+
+        if ($result === 'already_approved') {
+            return redirect()->route('approving-authority.pending.index')
+                ->with('status', 'Your approval was already recorded. No duplicate approval was created.');
+        }
+        if ($result !== 'approved') {
+            return back()->with('error', 'This document has already moved to another step. Refresh to see its current status.');
+        }
 
         return redirect()->route('approving-authority.pending.index')->with('status', 'Document approved successfully.');
     }
@@ -202,7 +243,13 @@ class PendingApprovalController extends Controller
             return back()->with('error', $target['missingMessage'])->withInput();
         }
 
-        DB::transaction(function () use ($request, $document, $validated, $target) {
+        $returned = DB::transaction(function () use ($request, $document, $validated, $target) {
+            $document = ProcurementDocument::whereKey($document->getKey())->lockForUpdate()->firstOrFail();
+            if (! $this->canAccess($request->user(), $document)
+                || ! in_array($document->status, [ProcurementDocument::STATUS_PENDING_APPROVAL, ProcurementDocument::STATUS_UNDER_APPROVAL], true)) {
+                return false;
+            }
+
             $oldStatus = $document->status;
             $fromOffice = $document->current_office_id;
             $toOffice = $target['office']?->id ?? $target['user']?->office_id;
@@ -232,7 +279,12 @@ class PendingApprovalController extends Controller
             SystemNotificationService::notify($document->submittedBy, 'Document Returned by Head of the Procuring Entity', "Document {$document->tracking_number} was returned for correction or clarification.", SystemNotification::TYPE_WARNING, 'Head of the Procuring Entity', $document);
 
             AuditLogger::log('Head of the Procuring Entity', 'Document Returned by Head of the Procuring Entity', 'Head of the Procuring Entity returned a procurement document.', $document, ['status' => $oldStatus], ['status' => $document->status, 'return_target' => $validated['return_target']], 'warning');
-        });
+            return true;
+        }, 3);
+
+        if (! $returned) {
+            return back()->with('status', 'This approval action was already recorded or the document has moved. Refresh to see its current status.');
+        }
 
         return redirect()->route('approving-authority.pending.index')->with('status', 'Document returned successfully.');
     }
