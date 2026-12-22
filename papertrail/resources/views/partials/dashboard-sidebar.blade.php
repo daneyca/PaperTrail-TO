@@ -203,6 +203,7 @@
                 'children' => [
                     ['label' => 'Document Routing', 'route' => 'bac-secretariat.routing.index', 'active' => 'bac-secretariat.routing.*'],
                     ['label' => 'SVP Monitoring', 'route' => 'bac-secretariat.svp-monitoring.index', 'active' => 'bac-secretariat.svp-monitoring.*'],
+                    ['label' => 'PhilGEPS Monitoring', 'route' => 'bac-secretariat.philgeps.index', 'active' => 'bac-secretariat.philgeps.*'],
                     ['label' => 'Audit Trail', 'route' => 'bac-secretariat.audit.index', 'active' => 'bac-secretariat.audit.*'],
                     ['label' => 'Reports', 'route' => 'bac-secretariat.reports.index', 'active' => 'bac-secretariat.reports.*'],
                 ],

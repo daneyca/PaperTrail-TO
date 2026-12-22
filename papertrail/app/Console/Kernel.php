@@ -12,7 +12,10 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        $schedule->command('philgeps:send-deadline-reminders')
+            ->dailyAt('08:00')
+            ->timezone('Asia/Manila')
+            ->withoutOverlapping();
     }
 
     /**

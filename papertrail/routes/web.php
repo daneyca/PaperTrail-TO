@@ -40,6 +40,7 @@ use App\Http\Controllers\BacSecretariat\ReportController as BacReportController;
 use App\Http\Controllers\BacSecretariat\SupplementalAppController as BacSupplementalAppController;
 use App\Http\Controllers\BacSecretariat\SvpMonitoringController as BacSvpMonitoringController;
 use App\Http\Controllers\BacSecretariat\SvpPostingController as BacSvpPostingController;
+use App\Http\Controllers\BacSecretariat\PhilgepsPostingController as BacPhilgepsPostingController;
 use App\Http\Controllers\BacMember\DocumentsForReviewController as BacMemberReviewController;
 use App\Http\Controllers\BacMember\ReviewedDocumentsController as BacMemberReviewedController;
 use App\Http\Controllers\BacMember\BacDeliberationController as BacMemberDeliberationController;
@@ -747,6 +748,15 @@ Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page', 'thr
         Route::get('/posted-records', [BacSvpPostingController::class, 'posted'])->name('posted');
         Route::get('/history', [BacSvpPostingController::class, 'history'])->name('history');
         Route::get('/records/{postingRecord}', [BacSvpPostingController::class, 'show'])->name('show');
+    });
+    Route::middleware(['role:bac-secretariat', 'permission:philgeps.monitor'])->prefix('bac-secretariat/philgeps')->name('bac-secretariat.philgeps.')->group(function () {
+        Route::get('/', [BacPhilgepsPostingController::class, 'index'])->name('index');
+        Route::get('/create', [BacPhilgepsPostingController::class, 'create'])->name('create');
+        Route::post('/', [BacPhilgepsPostingController::class, 'store'])->name('store');
+        Route::get('/{posting}/edit', [BacPhilgepsPostingController::class, 'edit'])->name('edit');
+        Route::patch('/{posting}', [BacPhilgepsPostingController::class, 'update'])->name('update');
+        Route::get('/{posting}/proof/{attachment}', [BacPhilgepsPostingController::class, 'downloadProof'])->name('proof.download');
+        Route::get('/{posting}', [BacPhilgepsPostingController::class, 'show'])->name('show');
     });
     Route::middleware(['role:bac-secretariat', 'svp.planner', 'permission:ppmp.review', 'permission:documents.view.all', 'permission:documents.track', 'permission:documents.return', 'permission:documents.comment', 'permission:workflow.update_status'])->prefix('bac-secretariat/ppmp-review')->name('bac-secretariat.ppmp.')->group(function () {
         Route::get('/', [BacPpmpReviewController::class, 'index'])->name('index');

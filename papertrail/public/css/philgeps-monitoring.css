@@ -1,0 +1,258 @@
+.philgeps-hero {
+    gap: 24px;
+}
+
+.philgeps-hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.philgeps-manual-note {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border: 1px solid #cfe0f7;
+    background: #f3f8ff;
+    color: #344a68;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.philgeps-status-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(130px, 1fr));
+    gap: 12px;
+    margin: 0 0 18px;
+}
+
+.philgeps-status-card {
+    min-height: 82px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 12px 16px;
+    border: 1px solid #d7e2f1;
+    background: #fff;
+    color: #112744;
+    text-decoration: none;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.philgeps-status-card:hover,
+.philgeps-status-card:focus-visible {
+    border-color: #6b9bf2;
+    box-shadow: 0 5px 16px rgba(35, 82, 143, .1);
+    transform: translateY(-1px);
+}
+
+.philgeps-status-card span {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.philgeps-status-card strong {
+    color: #536a88;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.philgeps-status-card.amber { border-top: 3px solid #f2b323; }
+.philgeps-status-card.blue { border-top: 3px solid #4285ee; }
+.philgeps-status-card.orange { border-top: 3px solid #f27a28; }
+.philgeps-status-card.slate { border-top: 3px solid #8795aa; }
+.philgeps-status-card.red { border-top: 3px solid #e45b65; }
+
+.philgeps-filter-toolbar {
+    align-items: end;
+}
+
+.philgeps-record-table td {
+    vertical-align: middle;
+}
+
+.philgeps-status-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 25px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: #edf2f8;
+    color: #4c617f;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.philgeps-status-badge.pending_posting { background: #fff4d7; color: #8c5d00; }
+.philgeps-status-badge.posted { background: #e8f1ff; color: #1557aa; }
+.philgeps-status-badge.closing_soon { background: #fff0e1; color: #a44b00; }
+.philgeps-status-badge.closed { background: #edf0f4; color: #59677a; }
+.philgeps-status-badge.cancelled { background: #ffebed; color: #a3313d; }
+
+.philgeps-form-panel,
+.philgeps-detail-panel,
+.philgeps-proof-panel {
+    padding: 20px;
+}
+
+.philgeps-form-grid,
+.philgeps-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.philgeps-form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+    color: #344a68;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.philgeps-form-grid label > span {
+    color: #263d5b;
+}
+
+.philgeps-form-grid label b {
+    color: #d64050;
+}
+
+.philgeps-form-grid input,
+.philgeps-form-grid select,
+.philgeps-form-grid textarea {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #d3dfed;
+    border-radius: 4px;
+    background: #fff;
+    color: #142945;
+    font: inherit;
+    font-weight: 500;
+}
+
+.philgeps-form-grid textarea {
+    min-height: 104px;
+    resize: vertical;
+}
+
+.philgeps-form-grid label > small {
+    color: #6a7e98;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.philgeps-form-grid .philgeps-field-error {
+    color: #b52f3d;
+    font-weight: 700;
+}
+
+.philgeps-field-wide,
+.philgeps-detail-wide {
+    grid-column: 1 / -1;
+}
+
+.philgeps-form-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #e5ebf3;
+}
+
+.philgeps-form-footer button.dashboard-action {
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+
+.philgeps-detail-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #e0e8f2;
+    background: #fbfcfe;
+}
+
+.philgeps-detail-grid > div > span {
+    color: #657a96;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.philgeps-detail-grid strong,
+.philgeps-detail-grid p,
+.philgeps-detail-grid a {
+    margin: 0;
+    color: #152c49;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.philgeps-proof-panel {
+    margin-top: 16px;
+}
+
+.philgeps-proof-panel .panel-heading {
+    margin-bottom: 12px;
+}
+
+.philgeps-proof-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid #e5ebf3;
+}
+
+.philgeps-proof-row > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.philgeps-proof-row strong {
+    color: #17304f;
+    overflow-wrap: anywhere;
+}
+
+.philgeps-proof-row small {
+    color: #71849d;
+    font-size: 11px;
+}
+
+@media (max-width: 980px) {
+    .philgeps-status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+    .philgeps-hero-actions,
+    .philgeps-form-footer { width: 100%; justify-content: stretch; }
+    .philgeps-hero-actions > a,
+    .philgeps-form-footer > a,
+    .philgeps-form-footer > button { flex: 1; text-align: center; }
+    .philgeps-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .philgeps-form-grid,
+    .philgeps-detail-grid { grid-template-columns: 1fr; }
+    .philgeps-field-wide,
+    .philgeps-detail-wide { grid-column: auto; }
+    .philgeps-form-panel,
+    .philgeps-detail-panel,
+    .philgeps-proof-panel { padding: 14px; }
+    .philgeps-proof-row { align-items: flex-start; flex-direction: column; }
+}
