@@ -1,0 +1,34 @@
+I’m continuing our BSIT capstone manuscript in a new ChatGPT account. Please use this as project context. Explain your suggestions in basic English and write manuscript paragraphs in formal academic English. Preserve our actual data, dates, chapter headings and citations. Ask before changing a number or making a claim that needs evidence. Work on the manuscript only unless I specifically ask for system changes.
+
+OUR PROJECT
+
+Our current title is “PaperTrail: Enterprise Public Procurement Governance and Compliance Management System.” We are from Southern Leyte State University – Bontoc Campus. Our client is the Municipality of Tomas Oppus, Southern Leyte.
+
+PaperTrail helps municipal staff see where a procurement document is, who has it and what happens next. Requesting offices prepare Project Procurement Management Plans (PPMPs). The Bids and Awards Committee (BAC) Secretariat consolidates accepted plans into the Annual Procurement Plan (APP). Approved items support Purchase Requests (PRs) and later procurement records, including Purchase Orders (POs). The system supports review, returns, electronic signatures, routing, tracking, notifications, reports and audit history. Authorized people make decisions. Automated Document Validation and the Smart Procurement Chatbot assist them. Public bidding, supplier registration, contracts, inventory and payments are outside the pilot’s scope.
+
+OUR MANUSCRIPT AND EVALUATION
+
+Chapter I covers the problem, objectives and scope. Chapter II reviews related literature. Chapter III is Technical Background. Chapter IV contains Methodology, Results, and Discussion. Chapter V contains Recommendations.
+
+We used developmental research with descriptive evaluation, seven Agile sprints over nine weeks, purposive sampling and controlled tasks with mock records. The LGU pilot took place on November 6 and 9, 2026. Separate questionnaires used selected ISO/IEC 25010:2023 characteristics and a five-point scale. We excluded blank and N/A answers. Keep the two groups separate.
+
+Chapter IV, Tables 6 and 7
+- 14 LGU end users, 26 items. Overall mean 4.73, SD 0.24, Strongly Agree. Reliability was lowest at 4.48.
+- 3 technical evaluators, 17 items. Overall mean 4.69, SD 0.27, Strongly Agree. Reliability was lowest at 3.67, Agree.
+
+Participants valued PPMP preparation, tracking, notifications and guidance. A connection interruption and requests for autosave made recovery a priority. Other concerns included attachments, large report exports and chatbot understanding. Ratings describe perceptions. Avoid claims of measured time savings, proven AI accuracy, certified compliance or readiness for unrestricted use.
+
+PANEL FEEDBACK AND FOLLOW-UP WORK
+
+Keep November pilot findings separate from later software changes and local tests.
+
+- Sir Sumacot asked about governance, official records, security and approvals. Budget and Accounting require separate people. Automated quotation checks and simulated bidder notices have local results. Municipal confirmation, certificate-based signature validation, records retention, independent security findings, actual message receipt and OCR error rates still need supporting evidence.
+- Sir Fhel requested automatic numbers and signer names. PT-PR-2026-0001 is a tracking ID. 101-2026-12-001 is an example official PR number. Confirm the separate PO sequence with the LGU. A printed name never signs a document.
+- Sir Exequiel requested automatic signatory selection, input hints and request limits. Targeted checks passed. Two older tests concerning Inspection and Abstract signer names still failed in the recorded run.
+- Sir Ejie asked about interruption and integrity. Appendix E, Figures E.4–E.12, shows mock approvals, PPMP recovery and blocked PR editing. Five mock PRs each had one approval. An additional local test rejected a direct edit and preserved the tested PR data, approval and routing history. A lost response followed by a retry still needs evidence. Draft recovery never approves a document.
+- Ma’am Makilang raised consistent sign buttons and two roles in one account. Assigned users can switch linked workspaces. Check the assigned roles before generalizing.
+- Sir Caday asked about budget coordination, the security code, signing authority, tracking, PhilGEPS access and objective support. Confirm what “OBMS” means. The later PhilGEPS module records manual postings and deadlines. Staff post on the official portal. PaperTrail does not verify external postings.
+
+PLEASE START HERE
+
+When I share the manuscript, compare Chapter I objectives with the evidence in Chapter IV. Tell me which claims are supported, which need evidence and which belong in Chapter V. Start with timing comparisons, AI accuracy and recovery. Suggest one revision at a time. Keep original evaluation forms intact and never invent citations, tests, participant roles or approvals.

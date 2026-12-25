@@ -2,7 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\DocumentAttachment;
 use App\Models\InspectionAcceptanceRecord;
+use App\Models\SvpPostingRecord;
+use App\Models\SvpProcurementChain;
+use Illuminate\Support\Facades\Storage;
 use App\Models\PurchaseOrder;
 use App\Models\Rfq;
 use App\Models\User;
@@ -117,6 +121,105 @@ class ProcurementReadinessService
         $sections[] = ['title' => 'Before acceptance or completion', 'checks' => $checks];
 
         return $sections;
+    }
+
+    /** Internal evidence requirements for an assigned posting task. */
+    public function postingEvidence(SvpProcurementChain $chain, ?SvpPostingRecord $posting): array
+    {
+        $today = now('Asia/Manila')->toDateString();
+        $start = $posting?->posting_date?->toDateString();
+        $end = $posting?->closing_date?->toDateString();
+        $linked = $posting && $chain->source_pr_document_id
+            && (int) $posting->svp_procurement_chain_id === (int) $chain->id
+            && (int) $posting->source_pr_document_id === (int) $chain->source_pr_document_id;
+        $validProof = $linked && $posting->attachments()
+            ->where('status', DocumentAttachment::STATUS_ACTIVE)
+            ->where('document_section', 'posting_evidence')
+            ->get()->contains(function (DocumentAttachment $file) {
+                if ($file->storageDisk() !== 'local' || ! $file->file_path || ! $file->file_hash) {
+                    return false;
+                }
+                $path = Storage::disk('local')->path($file->file_path);
+
+                return is_file($path) && is_readable($path) && filesize($path) > 0
+                    && hash_equals($file->file_hash, (string) hash_file('sha256', $path));
+            });
+
+        return [
+            'link' => $this->check('Posting linked to this PR', $linked, 'Check the posting and PR link.'),
+            'budget' => $this->check('Posting amount matches the task', $posting && (string) $posting->approved_budget === (string) $chain->total_amount,
+                'Review the posting budget against the assigned task.'),
+            'dates' => $this->check('Posting and closing dates', $start && $end && $start <= $today && $end >= $start
+                && ($posting->status !== SvpPostingRecord::STATUS_CLOSED || $end <= $today),
+                'Enter the actual posting date and a valid closing date. A future closing date cannot be marked closed.'),
+            'platform' => $this->check('Platform and reference', filled($posting?->posting_platform)
+                && (! str_contains(strtolower($posting->posting_platform), 'philgeps') || filled($posting->philgeps_reference_number)),
+                'Enter the platform and, for PhilGEPS, its reference number.'),
+            'proof' => $this->check('Stored proof matches its upload', $validProof,
+                'Use Proof of posting to attach a readable original file. General attachments do not count.'),
+        ];
+    }
+
+    /** Compare both regimes without treating a PR creation date as the date of publication. */
+    public function svpPostingComparison(SvpProcurementChain $chain): array
+    {
+        if (! in_array(strtolower(trim((string) $chain->procurement_mode)), ['svp', 'small value procurement'], true)
+            || ! $chain->sourcePrDocument || $chain->total_amount <= 0
+            || (string) $chain->sourcePrDocument->total_amount !== (string) $chain->total_amount) {
+            return ['Review required' => 'Confirm the procurement method and reconcile the PR amount before comparing posting rules.'];
+        }
+
+        $posting = $chain->latestPostingRecord;
+        $start = $posting?->posting_date;
+        $end = $posting?->closing_date;
+        $comparison = [];
+        foreach (['RA 9184, Annex H, IV(E)' => 50000, 'RA 12009, IRR 34.3(b)' => 200000] as $law => $limit) {
+            $comparison[$law] = match (true) {
+                $chain->total_amount <= $limit => 'Within the posting exemption for this amount.',
+                ! $start || ! $end => 'Posting required under this rule. Check the publication evidence and missing dates.',
+                $end->lt($start->copy()->addDays(2)) => 'The recorded range covers fewer than three calendar dates. Review the publication period.',
+                default => 'Check proof of three calendar days of publication across the applicable channels.',
+            };
+        }
+
+        return $comparison;
+    }
+
+    public function svpReview(SvpProcurementChain $chain): array
+    {
+        $pr = $chain->sourcePrDocument;
+        $checks = [
+            'pr' => $this->check('PR number and date', filled($pr?->pr_no) && filled($pr?->pr_date),
+                'Confirm the official PR number and date.'),
+        ];
+        if ($chain->latestPostingRecord || $chain->total_amount > SvpChainService::POSTING_MIN_AMOUNT) {
+            $checks += $this->postingEvidence($chain, $chain->latestPostingRecord);
+            $checks['history'] = $this->check('Posting release history', $pr && $pr->routingHistories->contains(
+                fn ($row) => $row->action === 'SVP Posting Completed' && $row->status_to === \App\Models\ProcurementDocument::STATUS_READY_FOR_RFQ
+                    && $row->action_by_user_id && $row->action_at
+            ), 'Check the posting release, responsible account and timestamp.');
+        }
+        if ($chain->rfq_id) {
+            $checks['rfq'] = $this->check('RFQ linked to this PR', $pr && (int) $chain->rfq?->source_pr_document_id === (int) $pr->id,
+                'Review the source PR on the RFQ.');
+        }
+        if ($chain->abstract_id) {
+            $checks['abstract'] = $this->check('Abstract linked to this RFQ', $chain->rfq && (int) $chain->abstract?->source_rfq_id === (int) $chain->rfq_id,
+                'Review the RFQ used for the abstract.');
+        }
+        if ($chain->purchase_order_id) {
+            $checks['order'] = $this->check('PO linked to this PR and abstract', $pr && $chain->abstract
+                && (int) $chain->purchaseOrder?->source_pr_document_id === (int) $pr->id
+                && (int) $chain->purchaseOrder?->source_abstract_id === (int) $chain->abstract_id,
+                'Review the PO source documents or document the applicable alternative route.');
+        }
+        if ($chain->inspection_id) {
+            $checks['inspection'] = $this->check('Inspection linked to this PO', $chain->purchaseOrder
+                && (int) $chain->inspection?->purchase_order_id === (int) $chain->purchase_order_id,
+                'Review the PO used for the inspection.');
+        }
+
+        return $checks;
     }
 
     public function missingMessages(array $checks): array

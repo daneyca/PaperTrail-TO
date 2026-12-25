@@ -66,6 +66,28 @@
         @endif
     </section>
     @endif
+    @isset($reviewChecks)
+        <section class="table-panel svp-movement-page" aria-label="SVP evidence review">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">BAC Secretariat</p>
+                    <h2>Workflow evidence for {{ $trackingTitle }}</h2>
+                    <p>Checks cover saved links and records. Confirm the applicable rules, approved budget, publication dates and original documents before relying on them.</p>
+                </div>
+            </div>
+            @foreach ($reviewChecks as $check)
+                <p><strong>{{ $check['complete'] ? 'Recorded' : 'Review needed' }}</strong> &mdash; {{ $check['label'] }}
+                    @unless ($check['complete']) &mdash; {{ $check['message'] }} @endunless
+                </p>
+            @endforeach
+            <h3>SVP posting rules for comparison</h3>
+            <p>Use the chain amount only if it matches the approved budget for the contract. Confirm SVP eligibility separately. For projects published before 25 February 2025, review RA 9184. Confirm the governing rules with the BAC if publication is unclear.</p>
+            @foreach ($postingComparison as $law => $finding)
+                <p><strong>{{ $law }}</strong> &mdash; {{ $finding }}</p>
+            @endforeach
+            <p><strong>Manual review</strong> &mdash; Verify the quotation deadline before abstract preparation, signatories and supporting documents with the BAC and Accounting Office. This review does not certify legal compliance.</p>
+        </section>
+    @endisset
 @endsection
 
 @push('scripts')

@@ -459,7 +459,7 @@
     $items = array_merge($items, [
         ['section' => 'Account'],
         ['label' => 'Email Activity', 'route' => 'email-activity.index', 'icon' => 'mail', 'active' => 'email-activity.*'],
-        ['label' => 'Profile', 'route' => 'profile.show', 'icon' => 'user', 'active' => ['profile.show', 'profile.edit']],
+        ['label' => 'Profile', 'route' => 'profile.show', 'icon' => 'user', 'active' => ['profile.show', 'profile.edit', 'profile.activity']],
         [
             'label' => 'Security & Recovery',
             'icon' => 'settings',

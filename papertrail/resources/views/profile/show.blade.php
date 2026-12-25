@@ -100,6 +100,7 @@
                         <h2>Recent Activity</h2>
                         <p>Your latest recorded system actions.</p>
                     </div>
+                    <a class="dashboard-action secondary-action" href="{{ route('profile.activity') }}">View All Activity</a>
                 </div>
 
                 <div class="profile-activity-list">
@@ -109,7 +110,8 @@
                             <span>
                                 {{ $activity->module }}
                                 <b class="severity-badge severity-{{ $activity->severity }}">{{ ucfirst($activity->severity) }}</b>
-                                {{ $activity->created_at?->format('M d, Y h:i A') }}
+                                {{ $activity->philippine_timestamp?->format('M d, Y h:i A') }} PHT
+                                {{ $activity->tracking_number }}
                             </span>
                             @if ($activity->description)
                                 <p>{{ $activity->description }}</p>

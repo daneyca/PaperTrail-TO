@@ -28,8 +28,38 @@ class ProfileController extends Controller
             'permissions' => $user->assignedRole?->permissions?->sortBy('name')->values() ?? collect(),
             'recentActivity' => AuditLog::where('user_id', $user->id)
                 ->latest('created_at')
+                ->latest('id')
                 ->limit(5)
                 ->get(),
+        ]);
+    }
+
+    public function activity(Request $request): View
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('date_from'), 'after_or_equal:date_from')],
+        ]);
+
+        $user = $request->user()->loginAccount();
+        $query = AuditLog::where('user_id', $user->id)
+            ->occurredInPhilippineDateRange($filters['date_from'] ?? null, $filters['date_to'] ?? null);
+
+        if (filled($filters['search'] ?? null)) {
+            $term = '%'.trim($filters['search']).'%';
+            $query->where(function ($match) use ($term) {
+                $match->where('tracking_number', 'like', $term)
+                    ->orWhere('document_reference_number', 'like', $term)
+                    ->orWhere('action', 'like', $term)
+                    ->orWhere('module', 'like', $term)
+                    ->orWhere('description', 'like', $term);
+            });
+        }
+
+        return view('profile.activity', [
+            'user' => $user,
+            'activities' => $query->latest()->latest('id')->paginate(20)->appends($filters),
         ]);
     }
 

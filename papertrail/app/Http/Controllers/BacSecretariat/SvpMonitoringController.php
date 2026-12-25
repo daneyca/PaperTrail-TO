@@ -85,6 +85,8 @@ class SvpMonitoringController extends Controller
             'cards' => $this->chains->documentCards($chain, 'bac-secretariat'),
             'workflowSteps' => $this->chains->workflowSteps($chain),
             'canCompletePosting' => $this->chains->canCompletePosting($chain, auth()->user()),
+            'postingComparison' => app(\App\Services\ProcurementReadinessService::class)->svpPostingComparison($chain),
+            'reviewChecks' => app(\App\Services\ProcurementReadinessService::class)->svpReview($chain),
             'context' => 'bac-secretariat',
             'backRoute' => 'bac-secretariat.svp-monitoring.index',
             'eyebrow' => 'BAC Secretariat',

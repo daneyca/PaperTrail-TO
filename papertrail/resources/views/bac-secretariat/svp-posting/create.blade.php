@@ -115,7 +115,7 @@
                             </label>
                             <label>
                                 <span>PhilGEPS Reference Number</span>
-                                <input name="philgeps_reference_number" type="text" value="{{ old('philgeps_reference_number', $posting?->philgeps_reference_number) }}" placeholder="Sample reference number">
+                                <input name="philgeps_reference_number" type="text" value="{{ old('philgeps_reference_number', $posting?->philgeps_reference_number) }}" placeholder="Enter the posting reference">
                             </label>
                             <label>
                                 <span>Posting Date</span>
@@ -136,13 +136,21 @@
                         </div>
 
                         <label class="svp-posting-remarks">
+                            <span>Proof of posting</span>
+                            <input type="file" name="posting_evidence">
+                            <small>Before marking as posted, enter both dates and attach proof here. A saved proof can be reused. Enter the reference for PhilGEPS. You can save incomplete work as Pending Posting.</small>
+                        </label>
+
+                        <label class="svp-posting-remarks">
                             <span>Remarks</span>
                             <textarea name="remarks" rows="4" placeholder="Posting notes, publication reference, or completion remarks">{{ old('remarks', $posting?->remarks) }}</textarea>
                         </label>
 
                         @if ($errors->any())
                             <div class="attachments-readonly-note">
-                                {{ $errors->first() }}
+                                @foreach ($errors->all() as $message)
+                                    <p>{{ $message }}</p>
+                                @endforeach
                             </div>
                         @endif
 
@@ -154,7 +162,7 @@
                                 name="action"
                                 value="mark_posted"
                                 class="dashboard-action"
-                                data-confirm="This records a sample posting entry and returns the PR to the procurement processor for RFQ preparation."
+                                data-confirm="Check the posting evidence and return the PR for RFQ preparation? This does not confirm that the quotation period has ended."
                                 data-confirm-title="Mark Posting as Posted?"
                                 data-confirm-label="Mark as Posted"
                                 data-confirm-type="submit"

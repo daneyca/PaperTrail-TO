@@ -574,7 +574,8 @@ class SvpChainService
     public function completePosting(SvpProcurementChain $chain, User $actor, ?string $remarks = null, ?SvpPostingRecord $postingRecord = null): array
     {
         return DB::transaction(function () use ($chain, $actor, $remarks, $postingRecord) {
-            $chain->loadMissing(['sourcePrDocument.submittingOffice', 'sourcePrDocument.submittedBy', 'sourcePrDocument.preparedBy', 'bacResolution.preparedBy', 'latestPostingRecord']);
+            $chain = SvpProcurementChain::query()->lockForUpdate()->findOrFail($chain->id);
+            $chain->setRelation('sourcePrDocument', $chain->sourcePrDocument()->lockForUpdate()->first());
 
             if (! $this->canCompletePosting($chain, $actor)) {
                 return [
@@ -584,13 +585,40 @@ class SvpChainService
             }
 
             $sourceDocument = $chain->sourcePrDocument;
-            $postingRecord = $postingRecord ?: $chain->latestPostingRecord;
+            $record = $chain->postingRecords()->latest('id')->lockForUpdate()->first();
+            if ($postingRecord && ! $postingRecord->is($record)) {
+                return ['ok' => false, 'message' => 'Reload the current posting task before continuing.'];
+            }
+            $postingRecord = $record;
 
             if (! $sourceDocument) {
                 return [
                     'ok' => false,
                     'message' => 'This SVP chain has no linked Purchase Request.',
                 ];
+            }
+
+            $readiness = app(ProcurementReadinessService::class);
+            $checks = $readiness->postingEvidence($chain, $postingRecord);
+            $missing = $readiness->missingMessages($checks);
+            $eligiblePrStatuses = [
+                ProcurementDocument::STATUS_SVP_POSTING_REQUIRED,
+                ProcurementDocument::STATUS_READY_FOR_BAC_RESOLUTION,
+                ProcurementDocument::STATUS_BAC_RESOLUTION_CREATED,
+                ProcurementDocument::STATUS_BAC_RESOLUTION_RETURNED_TO_END_USER,
+                ProcurementDocument::STATUS_PENDING_BAC_MEMBER_REVIEW,
+                ProcurementDocument::STATUS_PENDING_BAC_CHAIR_REVIEW,
+                ProcurementDocument::STATUS_PENDING_APPROVAL,
+            ];
+            if (! in_array($sourceDocument->status, $eligiblePrStatuses, true)
+                || $this->hasRfqOrLaterStarted($chain)
+                || (string) $sourceDocument->total_amount !== (string) $chain->total_amount) {
+                $missing[] = 'The PR amount or workflow changed. Review the current PR before proceeding.';
+            }
+            if ($missing) {
+                AuditLogger::log('SVP Posting', 'Posting Completion Denied', implode(' ', $missing), $chain, null, null, 'warning');
+
+                return ['ok' => false, 'message' => implode(' ', $missing)];
             }
 
             $oldStatus = $sourceDocument->status;
@@ -629,6 +657,7 @@ class SvpChainService
             if ($postingRecord && ! in_array($postingRecord->status, [SvpPostingRecord::STATUS_POSTED, SvpPostingRecord::STATUS_CLOSED], true)) {
                 $postingRecord->update([
                     'status' => SvpPostingRecord::STATUS_POSTED,
+                    'posted_at' => now(),
                     'completed_by_user_id' => $actor->id,
                     'completed_at' => now(),
                     'remarks' => $remarks ?: $postingRecord->remarks,
@@ -702,13 +731,13 @@ class SvpChainService
         );
         $postingStepDescription = match (true) {
             $amount <= 0 => 'Amount pending before posting path can be confirmed.',
-            $postingRequired => 'Required for SVP above PHP 50,000 and below PHP 200,000. Assigned to BACSEC-003.',
+            $postingRequired => 'Assigned to BACSEC-003 by the local workflow. Confirm the applicable posting rules.',
             $amount <= self::POSTING_MIN_AMOUNT => 'Not required at or below PHP 50,000.',
             default => 'Amount exceeds the configured SVP posting band; review procurement mode before RFQ.',
         };
         $postingCompletedDescription = match (true) {
             $amount <= 0 => 'Waiting for amount path confirmation.',
-            $postingRequired => 'Posting period completed before RFQ.',
+            $postingRequired => 'Posting recorded for RFQ preparation. Verify the publication period separately.',
             $amount <= self::POSTING_MIN_AMOUNT => 'Posting period skipped for this amount path.',
             default => 'Posting path should be reviewed before continuing.',
         };

@@ -94,7 +94,7 @@
                 <div>
                     <p class="eyebrow">Workflow Route</p>
                     <h2>SVP Chain Progress</h2>
-                    <p>Posted mock records return the PR to the requesting office for RFQ preparation.</p>
+                    <p>Posting records support internal routing. Verify the actual publication and deadline separately.</p>
                 </div>
                 <a href="{{ route('bac-secretariat.svp-monitoring.show', $chain) }}" class="dashboard-action secondary-action">View Timeline</a>
             </div>

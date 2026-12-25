@@ -1,0 +1,38 @@
+# PaperTrail OCR inspection and study guide
+
+## Findings from the local Laravel project
+
+| Source | What the code does |
+|---|---|
+| routes/web.php, app/Http/Controllers/DocumentAttachmentController.php, store and ocrStatusFor | POST /documents/{documentType}/{documentId}/attachments stores an authorized attachment on the local disk. Image and PDF uploads receive a pending OCR status. |
+| app/Http/Controllers/AiDocumentVerificationController.php, upload | POST /ai-document-verification/upload creates a general verification attachment. A general upload alone does not establish that it is a PR. |
+| app/Models/DocumentAttachment.php and database/migrations/2026_07_20_010000_enhance_document_attachments_for_repository.php | document_attachments has ocr_status and ocr_text. No scan recognizer writing raw text was found. |
+| app/Services/AiMetadataExtractionService.php, extractText, extractTextFromPdf, limitText | Reads existing ocr_text first. Otherwise it searches PDF text operators Tj/TJ. No page rasterization, deskew, denoising or optical recognition was found. Image input returns image_ocr_placeholder with empty text. DOCX XML and plain text readers are separate. Text is cleaned and limited to 8,000 characters for metadata. Do not score that excerpt. |
+| routes/web.php, POST /ai/metadata/extract/{attachment}, AiMetadataExtractionService::extractMetadata and messagesFor | The configured OpenAIService chat path can transmit document and file context and a text excerpt to an external service. It requests JSON with temperature 0 and a 550 token limit. These are metadata settings. Prior use or transmission was not established. The offline scorer never invokes this path. |
+| AiMetadataExtractionService::localFallbackResult and metadataFrom, app/Models/AiDocumentMetadata.php, database/migrations/2026_08_27_000001_create_ai_document_metadata_table.php | Fallback uses file and linked record context. ai_document_metadata stores extracted_metadata, classification and response. A value copied from an existing PR cannot demonstrate scan extraction. |
+| composer.json, composer.lock, package.json, config, app/Jobs, app/Console/Kernel.php, tests and docs/MANUSCRIPT_HANDOFF_REPORT.md | No installed project OCR workflow, recognition job, recognition version or settings, verified corpus or previous CER/WER measurements identified. Neither tesseract nor pdftoppm resolved on the checked shell path. The console kernel discovers commands automatically. |
+
+The local attachment inventory contained one pending SVP posting attachment and zero stored text values. No authorized scanned PR set was identified. No external records were requested. These observations apply to the inspected checkout and local database.
+
+## How to prepare the private study
+
+1. In Cmder open C:\laragon\www\PaperTrail\papertrail. Run `php artisan papertrail:evaluate-ocr --init` once. It preserves existing templates. The private root is `storage/app/private/ocr-evaluation/`. Never serve it through a public link. Keep the identity key and approval records separately under restricted access.
+2. Obtain permission specifically for evaluation. Select at least 50 distinct scanned PRs using a documented selection period and method. Check the original PR identities manually for rescans and duplicate copies. Combine all pages of a PR in order as one scanned PDF, or use a single-page JPG, JPEG or PNG. Verify the file opens, is a scan and has the recorded page count. Do not select only successful scans.
+3. Save each scan as `scans/PR001.pdf`, `scans/PR002.png` and so on. Use anonymous IDs only. In inventory.csv enter one row per PR. id is PR plus 3–8 digits. pr_key is a stable anonymous code for the underlying PR, using uppercase letters, digits, underscores or hyphens. Reuse that key for any rescan so duplicate checks work. Identical file bytes and repeated IDs or keys are flagged. Distinct files still require human identity checks.
+4. Use the worst page for quality. Clear means all printed content is easy to read. Fair means zoom or close inspection is needed but all content is recoverable. Poor means substantial blur, cropping or obscured text. Record unresolved scans separately as unverified. Enter quality as Clear, Fair or Poor, pages as a positive integer and extension in lowercase without the dot.
+5. Copy templates/reference.txt to references/PR001.txt. Before viewing recognition output, type all legible printed text exactly, including labels, numbers and punctuation. Read pages in order, top to bottom and table rows left to right. Document the scope of handwritten material consistently. Have a second person independently transcribe from the same scan, reconcile differences against the original and keep a private review record. Never guess unresolved values.
+6. Copy templates/fields.json to expected/PR001.json. Independently verify all applicable visible values as exact strings, including leading zeros and amount formatting. Leave absent or inapplicable values null. Use document_number for the PR number and office for the requesting office. Confirm the field meaning before scoring. Set authorized and verified to yes only when documented. Use pending for status and leave remaining run columns empty until a real run exists.
+7. **Current blocker.** The inspected build cannot produce raw scan text. Locate a genuine existing recognizer if another deployment has one, or document and validate a future integration as a new system version. Archive its unedited full output in outputs/PR001.txt and its scan-derived fields in actual/PR001.json using the same keys and string format. Include all emitted supported fields. Use {} only for a verified run returning no fields. Never substitute linked data, manually corrected text, PDF text layers or third-party output for PaperTrail OCR. Record extraction provenance privately. No external upload is authorized by this procedure.
+8. Use status ok for an actual completed run, including a zero-byte text file for an empty result. Use failed only for a documented recognition failure. Record engine, version, settings (including language, preprocessing and model), extracted_at with ISO time and offset, and processing_ms as measured milliseconds. Use UTF-8 throughout and quote CSV cells containing commas. Keep credentials and personal data out of run metadata. The scorer relies on these declarations and cannot authenticate them.
+9. Run `php artisan papertrail:evaluate-ocr`. Inspect the newest results/run folder and matching logs file. Exit 1 signals missing data, fewer than 50 scored attempts or exceptions. Correct input errors and preserve original failure records. Results are private. Only combine runs from a comparable configuration. Review the number of successful runs, failures and field coverage before drawing conclusions. Exit 0 alone does not establish compliance.
+
+## Appendix screenshot checklist
+
+- [ ] Capture the PHPUnit command and result as software verification only.
+- [ ] Capture the anonymized inventory totals, scan quality distribution and verification record.
+- [ ] Capture an authorized redacted scan excerpt with the corresponding verified text and original engine output.
+- [ ] Capture engine version, recognition settings and execution date.
+- [ ] Capture the pooled results, document rows, error counts and failure log.
+- [ ] Capture the field comparison and quality tables with denominators visible.
+
+Stage permitted copies in redacted/ and inspect them before adding them to this evidence folder. Remove names, IDs, signatures, identifying strings, confidential amounts, private filenames and credentials. Do not include original scans or raw outputs in Git.

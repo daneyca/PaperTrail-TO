@@ -102,71 +102,89 @@ class SvpPostingController extends Controller
             'supporting_documents.*' => ['file', 'max:' . $maxSize, 'mimes:' . implode(',', $allowedMimes)],
         ]);
 
-        $chain = $this->pendingPostingQuery()
-            ->with(['sourcePrDocument.submittingOffice', 'bacResolution', 'latestPostingRecord'])
-            ->whereKey($validated['svp_procurement_chain_id'])
-            ->firstOrFail();
+        $paths = [];
+        try {
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $validated, &$paths) {
+                $chain = $this->pendingPostingQuery()
+                    ->with(['sourcePrDocument.submittingOffice', 'bacResolution', 'latestPostingRecord'])
+                    ->whereKey($validated['svp_procurement_chain_id'])
+                    ->lockForUpdate()->firstOrFail();
 
-        $sourceDocument = $chain->sourcePrDocument;
-        $status = ($validated['action'] ?? null) === 'mark_posted'
-            ? SvpPostingRecord::STATUS_POSTED
-            : $validated['status'];
-        $continuesWorkflow = in_array($status, [SvpPostingRecord::STATUS_POSTED, SvpPostingRecord::STATUS_CLOSED], true);
+                $sourceDocument = $chain->sourcePrDocument;
+                $status = ($validated['action'] ?? null) === 'mark_posted'
+                    ? SvpPostingRecord::STATUS_POSTED
+                    : $validated['status'];
+                $continuesWorkflow = in_array($status, [SvpPostingRecord::STATUS_POSTED, SvpPostingRecord::STATUS_CLOSED], true);
 
-        $postingRecord = SvpPostingRecord::query()->updateOrCreate(
-            ['svp_procurement_chain_id' => $chain->id],
-            [
-                'source_pr_document_id' => $sourceDocument?->id,
-                'created_by_user_id' => $chain->latestPostingRecord?->created_by_user_id ?: $request->user()->id,
-                'completed_by_user_id' => $continuesWorkflow ? $request->user()->id : null,
-                'pr_reference' => $validated['pr_reference'] ?: ($sourceDocument?->pr_no ?? $sourceDocument?->tracking_number ?? $chain->tracking_number),
-                'bac_resolution_reference' => $validated['bac_resolution_reference'] ?: ($chain->bacResolution?->displayNumber() ?? $chain->bacResolution?->resolution_number),
-                'procurement_title' => $validated['procurement_title'] ?: ($sourceDocument?->title ?? $sourceDocument?->description ?? 'SVP Posting'),
-                'requesting_office' => $validated['requesting_office'] ?: ($sourceDocument?->submittingOffice?->name ?? $chain->office_name),
-                'procurement_method' => $validated['procurement_method'] ?: 'SVP',
-                'posting_platform' => $validated['posting_platform'],
-                'philgeps_reference_number' => $validated['philgeps_reference_number'] ?? null,
-                'approved_budget' => $validated['approved_budget'],
-                'posting_date' => $validated['posting_date'] ?? null,
-                'closing_date' => $validated['closing_date'] ?? null,
-                'status' => $status,
-                'remarks' => $validated['remarks'] ?? null,
-                'posted_at' => in_array($status, [SvpPostingRecord::STATUS_POSTED, SvpPostingRecord::STATUS_CLOSED], true)
-                    ? ($chain->latestPostingRecord?->posted_at ?: now())
-                    : null,
-                'completed_at' => $continuesWorkflow ? now() : null,
-            ],
-        );
+                $postingRecord = SvpPostingRecord::query()->updateOrCreate(
+                    ['svp_procurement_chain_id' => $chain->id],
+                    [
+                        'source_pr_document_id' => $sourceDocument?->id,
+                        'created_by_user_id' => $chain->latestPostingRecord?->created_by_user_id ?: $request->user()->id,
+                        'completed_by_user_id' => $continuesWorkflow ? $request->user()->id : null,
+                        'pr_reference' => ($validated['pr_reference'] ?? null) ?: ($sourceDocument?->pr_no ?? $sourceDocument?->tracking_number ?? $chain->tracking_number),
+                        'bac_resolution_reference' => ($validated['bac_resolution_reference'] ?? null) ?: ($chain->bacResolution?->displayNumber() ?? $chain->bacResolution?->resolution_number),
+                        'procurement_title' => ($validated['procurement_title'] ?? null) ?: ($sourceDocument?->title ?? $sourceDocument?->description ?? 'SVP Posting'),
+                        'requesting_office' => ($validated['requesting_office'] ?? null) ?: ($sourceDocument?->submittingOffice?->name ?? $chain->office_name),
+                        'procurement_method' => ($validated['procurement_method'] ?? null) ?: 'SVP',
+                        'posting_platform' => $validated['posting_platform'],
+                        'philgeps_reference_number' => $validated['philgeps_reference_number'] ?? null,
+                        'approved_budget' => $chain->total_amount,
+                        'posting_date' => $validated['posting_date'] ?? null,
+                        'closing_date' => $validated['closing_date'] ?? null,
+                        'status' => $status,
+                        'remarks' => $validated['remarks'] ?? null,
+                        'posted_at' => in_array($status, [SvpPostingRecord::STATUS_POSTED, SvpPostingRecord::STATUS_CLOSED], true)
+                            ? ($chain->latestPostingRecord?->posted_at ?: now())
+                            : null,
+                        'completed_at' => $continuesWorkflow ? now() : null,
+                    ],
+                );
 
-        $this->storePostingAttachments($request, $postingRecord);
+                $this->storePostingAttachments($request, $postingRecord, $paths);
 
-        $this->chains->addEvent($chain, [
-            'document_type' => 'SVP Posting',
-            'document_id' => $postingRecord->id,
-            'action' => $continuesWorkflow ? 'Posting marked as posted' : 'Posting record saved',
-            'stage' => SvpProcurementChain::STAGE_POSTING,
-            'status' => $status,
-            'from_role' => 'BAC Secretariat',
-            'to_role' => 'BAC Secretariat',
-            'from_office_id' => $request->user()->office_id,
-            'to_office_id' => $request->user()->office_id,
-            'performed_by_user_id' => $request->user()->id,
-            'remarks' => $validated['remarks'] ?? null,
-        ]);
+                $this->chains->addEvent($chain, [
+                    'document_type' => 'SVP Posting',
+                    'document_id' => $postingRecord->id,
+                    'action' => $continuesWorkflow ? 'Posting marked as posted' : 'Posting record saved',
+                    'stage' => SvpProcurementChain::STAGE_POSTING,
+                    'status' => $status,
+                    'from_role' => 'BAC Secretariat',
+                    'to_role' => 'BAC Secretariat',
+                    'from_office_id' => $request->user()->office_id,
+                    'to_office_id' => $request->user()->office_id,
+                    'performed_by_user_id' => $request->user()->id,
+                    'remarks' => $validated['remarks'] ?? null,
+                ]);
 
-        if ($continuesWorkflow) {
-            $result = $this->chains->completePosting($chain->refresh(), $request->user(), $validated['remarks'] ?? null, $postingRecord);
+                if ($continuesWorkflow) {
+                    $result = $this->chains->completePosting($chain->refresh(), $request->user(), $validated['remarks'] ?? null, $postingRecord);
 
-            return redirect()
-                ->route('bac-secretariat.svp-posting.show', $postingRecord)
-                ->with($result['ok'] ? 'status' : 'error', $result['message']);
+                    if (! $result['ok']) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['posting_evidence' => $result['message']]);
+                    }
+
+                    return redirect()
+                        ->route('bac-secretariat.svp-posting.show', $postingRecord)
+                        ->with('status', $result['message']);
+                }
+
+                AuditLogger::log('SVP Posting', 'Posting Record Saved', 'BACSEC-003 saved an SVP posting record.', $postingRecord);
+
+                return redirect()
+                    ->route('bac-secretariat.svp-posting.show', $postingRecord)
+                    ->with('status', 'Posting record saved.');
+            });
+        } catch (\Throwable $exception) {
+            foreach ($paths as $path) {
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+            }
+            if ($exception instanceof \Illuminate\Validation\ValidationException) {
+                AuditLogger::log('SVP Posting', 'Posting Completion Denied', 'Posting checks failed. The task remains pending.',
+                    SvpProcurementChain::find($validated['svp_procurement_chain_id']), null, null, 'warning');
+            }
+            throw $exception;
         }
-
-        AuditLogger::log('SVP Posting', 'Posting Record Saved', 'BACSEC-003 saved an SVP posting record.', $postingRecord);
-
-        return redirect()
-            ->route('bac-secretariat.svp-posting.show', $postingRecord)
-            ->with('status', 'Posting record saved.');
     }
 
     public function show(Request $request, SvpPostingRecord $postingRecord): View
@@ -300,26 +318,26 @@ class SvpPostingController extends Controller
         ];
     }
 
-    private function storePostingAttachments(Request $request, SvpPostingRecord $postingRecord): void
+    private function storePostingAttachments(Request $request, SvpPostingRecord $postingRecord, array &$paths): void
     {
-        $this->storeSingleAttachment($request, $postingRecord, 'posting_notice', DocumentAttachment::CATEGORY_BAC_DOCUMENT, 'Posting Notice');
-        $this->storeSingleAttachment($request, $postingRecord, 'posting_evidence', DocumentAttachment::CATEGORY_OTHER, 'Posting Evidence');
+        $this->storeSingleAttachment($request, $postingRecord, 'posting_notice', DocumentAttachment::CATEGORY_BAC_DOCUMENT, 'Posting Notice', $paths);
+        $this->storeSingleAttachment($request, $postingRecord, 'posting_evidence', DocumentAttachment::CATEGORY_OTHER, 'Posting Evidence', $paths);
 
         foreach ($request->file('supporting_documents', []) as $file) {
-            $this->createAttachment($request, $postingRecord, $file, DocumentAttachment::CATEGORY_SUPPORTING_DOCUMENT, 'Posting Supporting Document');
+            $this->createAttachment($request, $postingRecord, $file, DocumentAttachment::CATEGORY_SUPPORTING_DOCUMENT, 'Posting Supporting Document', $paths);
         }
     }
 
-    private function storeSingleAttachment(Request $request, SvpPostingRecord $postingRecord, string $field, string $category, string $description): void
+    private function storeSingleAttachment(Request $request, SvpPostingRecord $postingRecord, string $field, string $category, string $description, array &$paths): void
     {
         if (! $request->hasFile($field)) {
             return;
         }
 
-        $this->createAttachment($request, $postingRecord, $request->file($field), $category, $description);
+        $this->createAttachment($request, $postingRecord, $request->file($field), $category, $description, $paths);
     }
 
-    private function createAttachment(Request $request, SvpPostingRecord $postingRecord, mixed $file, string $category, string $description): void
+    private function createAttachment(Request $request, SvpPostingRecord $postingRecord, mixed $file, string $category, string $description, array &$paths): void
     {
         $postingRecord->loadMissing(['sourcePrDocument.submittingOffice']);
 
@@ -327,6 +345,10 @@ class SvpPostingController extends Controller
         $storedFilename = (string) Str::uuid() . ($extension ? '.' . $extension : '');
         $directory = "document-attachments/svp_posting/{$postingRecord->getKey()}";
         $path = $file->storeAs($directory, $storedFilename, 'local');
+        if (! $path) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['posting_evidence' => 'File storage failed. Upload the file again.']);
+        }
+        $paths[] = $path;
         $mimeType = $file->getMimeType();
         $size = $file->getSize();
         $sourceDocument = $postingRecord->sourcePrDocument;

@@ -1,0 +1,23 @@
+Software verification only. No empirical Purchase Request results.
+php vendor/bin/phpunit --do-not-cache-result --testdox tests/Unit/OcrResearchTest.php
+PHPUnit 10.5.64 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.1.10
+Configuration: phpunit.xml
+
+....                                                                4 / 4 (100%)
+
+Time: 00:00.867, Memory: 32.00 MB
+
+Ocr Research (Tests\Unit\OcrResearch)
+ ✔ Artificial unicode and whitespace
+ ✔ Artificial edit counts
+ ✔ Artificial fields
+ ✔ Private import with artificial strings only
+
+OK (4 tests, 23 assertions)
+
+php artisan papertrail:evaluate-ocr
+Scored 0 of 0 inventory rows. Target 50. Results in storage\app/private/ocr-evaluation/results/20261225-173843-094ac7
+Incomplete or exceptions recorded. Review the log.
+Exit 1 expected for empty inventory.
