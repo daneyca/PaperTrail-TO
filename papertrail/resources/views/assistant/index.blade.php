@@ -16,6 +16,7 @@
                 New Chat
             </a>
 
+            <a class="dashboard-action secondary-action" href="{{ route('ai-document-verification.index') }}">Document Verification</a>
             <div class="assistant-connection-card" aria-label="OpenAI connection status">
                 <strong
                     class="assistant-status-pill {{ $openAiConfigured ? 'is-configured' : 'is-unavailable' }}"

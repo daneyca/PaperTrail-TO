@@ -100,6 +100,13 @@
                     ['label' => 'AI Summary', 'route' => 'admin.ai-summary.index', 'active' => 'admin.ai-summary.*'],
                 ],
             ],
+            ... (app()->environment(['local', 'testing']) ? [[
+                'label' => 'AI Center', 'icon' => 'review',
+                'children' => [
+                    ['label' => 'Document Verification', 'route' => 'ai-document-verification.index', 'active' => 'ai-document-verification.*'],
+                    ['label' => 'OCR Evaluation', 'route' => 'admin.ocr.index', 'active' => 'admin.ocr.*'],
+                ],
+            ]] : []),
             ['label' => 'Settings', 'route' => 'admin.settings.index', 'icon' => 'settings', 'active' => 'admin.settings.*'],
         ],
         'head-office' => [

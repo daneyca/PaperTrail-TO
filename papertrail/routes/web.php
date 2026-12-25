@@ -433,6 +433,10 @@ Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page', 'thr
     Route::get('/admin/dashboard', [DashboardController::class, 'admin'])
         ->middleware('role:admin')
         ->name('admin.dashboard');
+    Route::middleware('role:admin')->prefix('admin/ocr-evaluation')->name('admin.ocr.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\OcrEvaluationController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\Admin\OcrEvaluationController::class, 'store'])->name('store');
+    });
     Route::middleware('role:admin')->prefix('admin/ai-summary')->name('admin.ai-summary.')->group(function () {
         Route::get('/', [AiSummaryDashboardController::class, 'index'])->name('index');
         Route::post('/generate', [AiSummaryDashboardController::class, 'generate'])->name('generate');
