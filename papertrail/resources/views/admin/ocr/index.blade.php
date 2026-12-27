@@ -62,7 +62,7 @@
         <section class="table-panel ocr-box">
             <h2>{{ $selected }} · Compare text</h2>
             @if (isset($current['rates']))
-                <p>{{ $current['engine'] }} · {{ $current['date'] }} PHT</p>
+                <p>{{ $current['engine'] }} · {{ $current['date'] ?? $current['recognized_at'] ?? '' }} PHT</p>
                 <p>Character errors {{ $current['counts']['char_errors'] }} / {{ $current['counts']['char_reference'] }} ({{ $pct($current['rates']['cer_pct']) }}) · Word errors {{ $current['counts']['word_errors'] }} / {{ $current['counts']['word_reference'] }} ({{ $pct($current['rates']['wer_pct']) }})</p>
                 <div class="ocr-grid">
                     @foreach (['reference'=>'Verified transcription','output'=>'Original OCR output'] as $key=>$title)
@@ -70,14 +70,26 @@
                     @endforeach
                 </div>
             @else
+                @if (empty($current['output']))
+                    <form action="{{ route('admin.ocr.store') }}" method="post">
+                        @csrf
+                        <input type="hidden" name="id" value="{{ $selected }}">
+                        <input type="hidden" name="action" value="recognize">
+                        <button type="submit" class="dashboard-action">Run local OCR</button>
+                    </form>
+                @endif
                 <form action="{{ route('admin.ocr.store') }}" method="post" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="id" value="{{ $selected }}">
                     <input type="hidden" name="action" value="compare">
-                    <label>Recognition engine and version<input name="engine" maxlength="120" required placeholder="Enter the source of the OCR output"></label>
+                    <label>OCR output source<input name="engine" maxlength="120" value="{{ $current['engine'] ?? '' }}" placeholder="Automatic OCR fills this after recognition"></label>
                     <div class="ocr-grid">
                         <label>Verified transcription (.txt)<input type="file" name="reference" accept=".txt" required></label>
-                        <label>Original OCR output (.txt)<input type="file" name="output" accept=".txt" required></label>
+                        @if (empty($current['output']))
+                            <label>Original OCR output (.txt)<input type="file" name="output" accept=".txt"></label>
+                        @else
+                            <p>Original OCR output saved. You can compare it with the verified reference.</p>
+                        @endif
                     </div>
                     <label class="ocr-check"><input type="checkbox" name="verified" required> The reference was independently verified and both files belong to this scan.</label>
                     <button type="submit" class="dashboard-action">Compare text</button>

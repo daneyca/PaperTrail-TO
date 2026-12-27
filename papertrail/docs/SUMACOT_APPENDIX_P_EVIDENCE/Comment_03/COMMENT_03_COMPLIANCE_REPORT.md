@@ -11,6 +11,8 @@ Quantify OCR performance by testing at least 50 scanned procurement documents to
 
 ## Actions and evidence
 
+The pilot dataset contains 50 distinct fabricated Purchase Request forms rendered as PNG images. Each has a draft transcription and expected field values generated from the same source. File checks confirmed 50 unique images and consistent item and document totals. Independent verification remains pending. The images have not been physically scanned or processed by an OCR engine. No CER, WER or field accuracy result is available.
+
 The project now includes private inventory, reference and field templates and an offline scoring command. It compares independently verified text with original recognition output, pools edit counts, and reports field matches, failures and scan quality separately. Local inspection found no authorized PR dataset. The empty inventory produced an incomplete result with zero documents scored. Four software tests passed with 23 assertions using artificial inputs. No empirical percentage is available.
 
 | Evidence | Purpose |
@@ -27,4 +29,4 @@ Confirm an operational PaperTrail scan recognizer and capture full, uncorrected 
 
 ## Appendix P action taken
 
-Partially addressed. The researchers inspected PaperTrail’s document processing and verified a private tool for measuring character, word and field errors. The inspected build lacks an operational scan recognition step. Measurements on at least 50 authorized scanned Purchase Requests remain pending.
+Partially addressed. The pilot materials include 50 fabricated Purchase Requests and a tested scoring tool. Measuring recognition errors and field accuracy on scanned documents remains pending.

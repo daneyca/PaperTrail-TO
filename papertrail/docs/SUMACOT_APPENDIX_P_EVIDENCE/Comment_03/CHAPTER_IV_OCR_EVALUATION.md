@@ -6,6 +6,8 @@ The proposed evaluation measures character and word recognition errors and the p
 
 ## Dataset and sampling procedure
 
+The pilot dataset contains 50 distinct fabricated Purchase Request forms rendered as PNG images. Each has a draft transcription and expected field values generated from the same source. File checks confirmed 50 unique images and consistent item and document totals. Independent verification remains pending. The images have not been physically scanned or processed by an OCR engine. No CER, WER or field accuracy result is available.
+
 The target is at least 50 distinct authorized scanned PRs. Each PR will contribute one observation regardless of its page count. Reviewers will document the sampling period, selection method and exclusions, check for rescans, and classify the least legible page as Clear, Fair or Poor using the study guide. The sample distribution will follow the available records.
 
 ## Reference transcription procedure

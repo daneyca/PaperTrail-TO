@@ -4,7 +4,7 @@
 
 “(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.”
 
-**PARTIALLY ADDRESSED.** Four software tests passed with 23 assertions. The inspected image handler has no operational OCR step. Zero scanned PRs were evaluated. Measurements on at least 50 distinct authorized PRs and independently verified field values remain pending. See the [Comment 03 report](SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/COMMENT_03_COMPLIANCE_REPORT.md).
+**PARTIALLY ADDRESSED.** Four software tests passed with 23 assertions. The pilot dataset contains 50 distinct fabricated Purchase Request forms rendered as PNG images. Each has a draft transcription and expected field values generated from the same source. File checks confirmed 50 unique images and consistent item and document totals. Independent verification remains pending. The images have not been physically scanned or processed by an OCR engine. No CER, WER or field accuracy result is available. See the [Comment 03 report](SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/COMMENT_03_COMPLIANCE_REPORT.md).
 
 ## Chapter IV comment 1 — Statutory procurement compliance
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Research\LocalTesseract;
 use App\Services\Research\OcrMetrics;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -44,7 +45,22 @@ class OcrEvaluationController extends Controller
         $dir = $this->directory($request);
         $id = $request->validate(['id' => ['required', 'string', 'regex:/^PR[0-9]{3,8}$/D']])['id'];
         $path = "$dir/$id.json";
-        if ($request->input('action') === 'upload') {
+        if ($request->input('action') === 'recognize') {
+            abort_unless(is_file($path), 404);
+            $row = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
+            abort_if(isset($row['counts']) || ! empty($row['output']), 409);
+            $scan = $dir.'/'.$row['hash'].'.scan';
+            abort_unless(is_file($scan) && hash_file('sha256', $scan) === ($row['hash'] ?? null), 422);
+            try {
+                $recognized = app(LocalTesseract::class)->recognize($scan);
+            } catch (\RuntimeException $e) {
+                return redirect()->route('admin.ocr.index', ['id' => $id])->withErrors(['ocr' => $e->getMessage()]);
+            }
+            $row['output'] = $recognized['text'];
+            $row['engine'] = 'Tesseract '.$recognized['version'].' (eng, PSM 6)';
+            $row['recognized_at'] = now('Asia/Manila')->format('M d, Y h:i:s A');
+            File::replace($path, json_encode($row, JSON_THROW_ON_ERROR));
+        } elseif ($request->input('action') === 'upload') {
             $request->validate([
                 'authorized' => 'accepted', 'quality' => 'required|in:Clear,Fair,Poor',
                 'scan' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
@@ -72,18 +88,26 @@ class OcrEvaluationController extends Controller
             abort_unless(is_file($path), 404);
             $data = $request->validate([
                 'action' => 'required|in:compare', 'verified' => 'accepted',
-                'reference' => 'required|file|max:128', 'output' => 'present|file|max:128',
-                'engine' => 'required|string|max:120',
+                'reference' => 'required|file|max:128',
             ]);
             $row = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
             abort_if(isset($row['counts']), 409);
-            foreach (['reference', 'output'] as $key) {
-                $text = $data[$key]->get();
-                if (! mb_check_encoding($text, 'UTF-8') || str_contains($text, "\0") || ! preg_match('/\.txt$/iD', $data[$key]->getClientOriginalName())) {
-                    throw ValidationException::withMessages([$key => 'Choose a UTF-8 plain text (.txt) file.']);
+            if ($request->hasFile('output')) {
+                $text = $request->file('output')->get();
+                if (! mb_check_encoding($text, 'UTF-8') || str_contains($text, "\0") || ! preg_match('/\.txt$/iD', $request->file('output')->getClientOriginalName())) {
+                    throw ValidationException::withMessages(['output' => 'Choose a UTF-8 plain text (.txt) file.']);
                 }
-                $row[$key] = preg_replace('/^\xEF\xBB\xBF/', '', $text);
+                $row['output'] = preg_replace('/^\xEF\xBB\xBF/', '', $text);
+                $row['engine'] = $request->input('engine', 'Manually supplied OCR output');
             }
+            if (! isset($row['output']) || trim($row['output']) === '') {
+                throw ValidationException::withMessages(['output' => 'Run local OCR first or provide an actual OCR output file.']);
+            }
+            $text = $data['reference']->get();
+            if (! mb_check_encoding($text, 'UTF-8') || str_contains($text, "\0") || ! preg_match('/\.txt$/iD', $data['reference']->getClientOriginalName())) {
+                throw ValidationException::withMessages(['reference' => 'Choose a UTF-8 plain text (.txt) file.']);
+            }
+            $row['reference'] = preg_replace('/^\xEF\xBB\xBF/', '', $text);
             $a = OcrMetrics::normalize($row['reference']);
             $b = OcrMetrics::normalize($row['output']);
             if ($a === '' || mb_strlen($a) * mb_strlen($b) > 25000000) {
