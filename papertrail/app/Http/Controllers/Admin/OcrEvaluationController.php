@@ -26,7 +26,7 @@ class OcrEvaluationController extends Controller
             $id = basename($path, '.json');
             $rows[$id] = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
         }
-        $selected = $request->query('id', array_key_last($rows));
+        $selected = $request->query('id');
         abort_if($selected !== null && (! is_string($selected) || ! isset($rows[$selected])), 404);
         $counts = collect($rows)->pluck('counts')->filter();
         $pooled = [];
@@ -57,7 +57,7 @@ class OcrEvaluationController extends Controller
                 return redirect()->route('admin.ocr.index', ['id' => $id])->withErrors(['ocr' => $e->getMessage()]);
             }
             $row['output'] = $recognized['text'];
-            $row['engine'] = 'Tesseract '.$recognized['version'].' (eng, PSM 6)';
+            $row['engine'] = $recognized['version'].' (eng, PSM 4)';
             $row['recognized_at'] = now('Asia/Manila')->format('M d, Y h:i:s A');
             File::replace($path, json_encode($row, JSON_THROW_ON_ERROR));
         } elseif ($request->input('action') === 'upload') {
@@ -93,6 +93,8 @@ class OcrEvaluationController extends Controller
             $row = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
             abort_if(isset($row['counts']), 409);
             if ($request->hasFile('output')) {
+                abort_if(isset($row['recognized_at']), 409);
+                $request->validate(['output' => 'file|max:128', 'engine' => 'required|string|max:120']);
                 $text = $request->file('output')->get();
                 if (! mb_check_encoding($text, 'UTF-8') || str_contains($text, "\0") || ! preg_match('/\.txt$/iD', $request->file('output')->getClientOriginalName())) {
                     throw ValidationException::withMessages(['output' => 'Choose a UTF-8 plain text (.txt) file.']);
@@ -113,7 +115,6 @@ class OcrEvaluationController extends Controller
             if ($a === '' || mb_strlen($a) * mb_strlen($b) > 25000000) {
                 throw ValidationException::withMessages(['reference' => 'Use a nonempty reference. For long comparisons use the offline command.']);
             }
-            $row['engine'] = $data['engine'];
             $row['counts'] = OcrMetrics::compare($a, $b);
             $row['rates'] = OcrMetrics::rates($row['counts']);
             $row['date'] = now('Asia/Manila')->format('M d, Y h:i A');

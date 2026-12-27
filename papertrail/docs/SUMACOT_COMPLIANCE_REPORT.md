@@ -4,8 +4,7 @@
 
 “(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.”
 
-**PARTIALLY ADDRESSED.** Four software tests passed with 23 assertions. The pilot dataset contains 50 distinct fabricated Purchase Request forms rendered as PNG images. Each has a draft transcription and expected field values generated from the same source. File checks confirmed 50 unique images and consistent item and document totals. Independent verification remains pending. The images have not been physically scanned or processed by an OCR engine. No CER, WER or field accuracy result is available. See the [Comment 03 report](SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/COMMENT_03_COMPLIANCE_REPORT.md).
-
+**PARTIALLY ADDRESSED.** The local OCR evaluator processed 50 fabricated, digitally rendered PR sample pages using Tesseract v5.5.6.20261219 (English, PSM 4). Pooled results were CER 9.99%, WER 25.51%, and derived character accuracy 90.01%. These are measured results for synthetic PNGs, not physically scanned or actual municipal PRs. The references came from the same source as the forms and have not been independently reviewed. Field extraction accuracy was not measured. More details and evidence locations are in [Comment 03](SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/COMMENT_03_COMPLIANCE_REPORT.md).
 ## Chapter IV comment 1 — Statutory procurement compliance
 
 > Chapter 4 does not validate whether automated document status transitions strictly comply with statutory Philippine Government Procurement Reform Act (RA 9184) and COA audit rules.

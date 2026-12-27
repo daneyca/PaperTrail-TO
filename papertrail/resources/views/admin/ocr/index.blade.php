@@ -12,6 +12,9 @@
 .ocr-box a{display:flex;justify-content:space-between;padding:9px;gap:8px;border-bottom:1px solid #99aacc55;color:inherit}
 .ocr-box a[aria-current=true]{background:#347aff18}
 .ocr-box .ocr-check{display:flex;align-items:center}
+.ocr-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ocr-box .ocr-heading a{color:#10213c;background:#ffbd23;border:0;border-radius:9px;padding:10px 16px;font-weight:700;text-decoration:none}
+.ocr-history{max-height:320px;overflow:auto}
 </style>
 @endpush
 @section('content')
@@ -20,7 +23,7 @@
         <div>
             <p class="eyebrow">AI Center · Private workspace</p>
             <h1>OCR Evaluation</h1>
-            <p>Automatic scan recognition is unavailable. Upload original OCR text to compare it with a verified transcription.</p>
+            <p>Save a new scan or open a saved record from My scans. For PDFs, upload the original OCR text.</p>
         </div>
     </section>
     <section class="stat-grid stat-grid-modern notification-summary-strip" aria-label="Combined results">
@@ -33,19 +36,21 @@
         <div class="table-panel ocr-box" role="alert">{{ $errors->first() }}</div>
     @endif
     <div class="ocr-grid">
+        @unless ($current)
         <section class="table-panel ocr-box">
             <h2>Add a scanned Purchase Request</h2>
             <form action="{{ route('admin.ocr.store') }}" method="post" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="action" value="upload">
-                <label>Anonymous ID<input name="id" required pattern="PR[0-9]{3,8}" placeholder="PR001"></label>
+                <label>Anonymous ID<input name="id" required pattern="PR[0-9]{3,8}" placeholder="Enter an unused ID, e.g. PR002"></label>
                 <label>Scan quality<select name="quality" required><option value="">Choose quality</option><option>Clear</option><option>Fair</option><option>Poor</option></select></label>
                 <label>Scan · PDF, JPG or PNG up to 10 MB<input type="file" name="scan" accept=".pdf,.jpg,.jpeg,.png" required></label>
                 <label class="ocr-check"><input type="checkbox" name="authorized" required> I have permission to use this distinct PR for evaluation.</label>
                 <button class="dashboard-action" type="submit">Save scan</button>
             </form>
         </section>
-        <section class="table-panel ocr-box">
+        @endunless
+        <section class="table-panel ocr-box ocr-history">
             <h2>My scans</h2>
             <p>These comparisons are separate from the offline study inventory. Only compared scans contribute to the rates above.</p>
             @forelse ($rows as $id => $item)
@@ -60,7 +65,10 @@
     </div>
     @if ($current)
         <section class="table-panel ocr-box">
-            <h2>{{ $selected }} · Compare text</h2>
+            <div class="ocr-heading">
+                <h2>{{ $selected }} · {{ isset($current['rates']) ? 'Comparison results' : 'Compare text' }}</h2>
+                <a href="{{ route('admin.ocr.index') }}">+ New scan</a>
+            </div>
             @if (isset($current['rates']))
                 <p>{{ $current['engine'] }} · {{ $current['date'] ?? $current['recognized_at'] ?? '' }} PHT</p>
                 <p>Character errors {{ $current['counts']['char_errors'] }} / {{ $current['counts']['char_reference'] }} ({{ $pct($current['rates']['cer_pct']) }}) · Word errors {{ $current['counts']['word_errors'] }} / {{ $current['counts']['word_reference'] }} ({{ $pct($current['rates']['wer_pct']) }})</p>

@@ -26,11 +26,11 @@ final class LocalTesseract
     public function recognize(string $imagePath): array
     {
         $version = $this->version();
-        $extension = strtolower(pathinfo($imagePath, PATHINFO_EXTENSION));
-        if (! in_array($extension, ['png', 'jpg', 'jpeg'], true)) {
+        $image = @getimagesize($imagePath);
+        if (! $image || ! in_array($image[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)) {
             throw new RuntimeException('Local OCR currently supports PNG, JPG, and JPEG images.');
         }
-        $process = new Process([$this->binary(), $imagePath, 'stdout', '-l', 'eng', '--psm', '6']);
+        $process = new Process([$this->binary(), $imagePath, 'stdout', '-l', 'eng', '--psm', '4']);
         $process->setTimeout(90);
         $process->run();
         if (! $process->isSuccessful()) {

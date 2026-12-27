@@ -1,17 +1,11 @@
-﻿# Sumacot — Comment 03
+# Sumacot — Comment 03
 
-“(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.”
+**Instructor’s specific comment:** “(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.”
 
-## Assessment
+**Assessment: PARTIALLY ADDRESSED.**
 
-**PARTIALLY ADDRESSED.**
+PaperTrail’s local OCR evaluator was connected to Tesseract and run on 50 fabricated, digitally rendered Purchase Request sample pages. The pooled result was **CER 9.99%**, **WER 25.51%**, and **derived character accuracy 90.01%**. These are measured results for the pilot images only. They are not results from 50 physically scanned or authorized municipal PRs. The references were generated from the same source used to create the sample forms and have not yet been independently checked. Field extraction accuracy was not measured.
 
-## Why the assessment is partial
+The comment remains partially addressed because it asks for OCR accuracy on scanned Purchase Requests. These results show that the feature and scoring path can run, but clean generated images do not represent scanner blur, skew, paper marks, or actual PR layouts. Before claiming full compliance, confirm with the instructor whether fabricated forms are acceptable; if scanned documents are required, print and scan the samples, independently verify each reference, and rerun the comparison.
 
-The pilot dataset contains 50 distinct fabricated Purchase Request forms rendered as PNG images. Each has a draft transcription and expected field values generated from the same source. File checks confirmed 50 unique images and consistent item and document totals. Independent verification remains pending. The images have not been physically scanned or processed by an OCR engine. No CER, WER or field accuracy result is available.
-
-The team prepared a private evaluation tool and verified its calculations with four software tests and 23 assertions. The inspected system accepts scans and can read previously stored text. Its image handler does not perform optical recognition. The available study records also lack the authorized PR scans and independently verified transcriptions needed for comparison.
-
-The software checks establish that the team can calculate error rates once genuine outputs are available. No PR was scored. Reporting recognition accuracy now would overstate the evidence. The remaining work is to document the actual recognition workflow and evaluate at least 50 distinct authorized PRs, including eligible fields.
-
-[Detailed report and Appendix P remarks](COMMENT_03_COMPLIANCE_REPORT.md)
+See [detailed report, demonstration steps, and screenshot checklist](COMMENT_03_COMPLIANCE_REPORT.md), [50-page pilot summary](PILOT_RUN_SUMMARY.md), and [Chapter IV draft](CHAPTER_IV_OCR_EVALUATION.md).
