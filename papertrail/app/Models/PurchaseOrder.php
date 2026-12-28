@@ -13,6 +13,11 @@ class PurchaseOrder extends Model
 {
     use HasDocumentReferenceNumber;
 
+    protected static function booted(): void
+    {
+        static::saving(fn (self $order) => app(\App\Services\PoChecklist::class)->enforce($order));
+    }
+
     protected static string $documentReferenceType = DocumentReferenceNumberService::TYPE_PO;
 
     public const STATUS_DRAFT = 'draft';

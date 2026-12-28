@@ -107,16 +107,18 @@ class PublicRfqResponseController extends Controller
                 'issued_snapshot_hash' => RfqSupplierQuotation::hashSnapshot($locked->issued_snapshot),
                 'signature_hash' => hash('sha256', $signature), 'consent_text' => RfqSupplierWorkflowService::CONSENT,
                 'submitted_at' => $submittedAt->toIso8601String()];
-            $locked->fill(collect($data)->only(['supplier_contact', 'supplier_tin', 'supplier_address', 'signatory_name', 'signatory_position',
-                'delivery_days', 'philgeps_registration_number', 'philgeps_registration_type', 'supplier_remarks'])->all());
-            $locked->fill(['status' => 'submitted', 'signature_data' => $signature, 'response_snapshot' => $response,
-                'response_hash' => RfqSupplierQuotation::hashSnapshot($response),
-                'total_amount' => $response['total_amount'], 'consent_text' => RfqSupplierWorkflowService::CONSENT,
-                'submitted_at' => $submittedAt, 'signer_ip_address' => $request->ip(),
-                'signer_user_agent' => mb_substr($request->userAgent() ?? '', 0, 512)])->save();
-            app(SvpChainService::class)->linkRfq($rfq, null, 'Signed supplier quotation received', 'Supplier: '.$locked->supplier_name.'; awaiting staff verification.');
-            $workflow->notifyOwner($rfq, 'Signed supplier quotation received', $locked->supplier_name.' submitted a signed quotation for RFQ '.$rfq->rfq_number.'. Review it in Supplier Quotations.');
+            $fields = collect($data)->only(['supplier_contact', 'supplier_tin', 'supplier_address', 'signatory_name',
+                'signatory_position', 'delivery_days', 'philgeps_registration_number', 'philgeps_registration_type', 'supplier_remarks'])->all();
+            $fields += ['signature_data'=>$signature, 'response_snapshot'=>$response,
+                'response_hash'=>RfqSupplierQuotation::hashSnapshot($response),
+                'total_amount'=>$response['total_amount'], 'consent_text'=>RfqSupplierWorkflowService::CONSENT];
+            $box = app(\App\Services\SealedQuotation::class)->seal($rfq, $locked, $fields);
+            $locked->forceFill(['status'=>'sealed','sealed_response'=>$box,'submitted_at'=>$submittedAt,
+                'signer_ip_address'=>$request->ip(),'signer_user_agent'=>mb_substr($request->userAgent() ?? '',0,512)])->save();
+            \App\Services\AuditLogger::log('RFQ','Quotation sealed','Encrypted supplier response received.',$locked);
+            app(SvpChainService::class)->linkRfq($rfq,null,'Sealed supplier quotation received','Awaiting official BAC opening.');
+            $workflow->notifyOwner($rfq,'Sealed supplier quotation received','A signed response for RFQ '.$rfq->rfq_number.' is sealed until BAC opening.');
         });
-        return redirect()->route('rfq-response.show', $token)->with('status', 'Your signed quotation has been submitted. The requesting office will review it.');
+        return redirect()->route('rfq-response.show', $token)->with('status','Your signed quotation is sealed until BAC opening.');
     }
 }

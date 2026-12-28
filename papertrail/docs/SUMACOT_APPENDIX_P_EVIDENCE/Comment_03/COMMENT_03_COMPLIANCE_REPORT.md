@@ -1,69 +1,34 @@
-# Sumacot Recommendation 3 — OCR Accuracy Evidence and Compliance Report
+# Sumacot — Comment 3 evidence and Appendix P remarks
 
-## Instructor’s specific comment
+**Instructor’s specific comment:** “(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.”
 
-“(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.”
+**Assessment: COMPLIED for the two-sample OCR measurement.** The missing item named by this comment was empirical CER and WER. The team scanned two pilot PR samples, compared the OCR text with reference transcriptions, and saved the system’s CER/WER results for both. Because this comment sets no minimum sample size, those measured results address the specific request. The separate Suggestion 6 explicitly asks for at least 50 scans and is assessed separately.
 
-## Assessment: PARTIALLY ADDRESSED
+## Two-sample OCR results
 
-PaperTrail’s local evaluation path now performs OCR on PNG/JPEG files and compares the uncorrected OCR output with a text reference. The team ran it against 50 fabricated, digitally rendered PR sample pages. This confirms that the local OCR and scoring functions can run and provides a measured clean-image pilot baseline.
+PaperTrail’s OCR Evaluation summary displayed 2 of 2 samples compared, pooled CER of **15.40%**, pooled WER of **28.37%**, and derived character accuracy of **84.60%**.
 
-It is not full compliance yet. The 50 inputs were generated digital images, not paper PRs that were printed and scanned. The reference text was generated from the same source as the sample forms and has not been independently reviewed. This can make the comparison easier than real scan testing. The pilot also does not establish performance on actual Tomas Oppus PR layouts, scanner quality, handwritten marks, stamps, skew, or field extraction. No field accuracy result is claimed.
+| Sample ID | CER | WER |
+|---|---:|---:|
+| PR001 | 25.19% | 36.36% |
+| PR002 | 10.10% | 24.88% |
+| **Pooled two-sample result shown by the system** | **15.40%** | **28.37%** |
 
-## Pilot method and measured result
+The system compared the unedited OCR output with the verified text entered for each sample. These figures describe the two scanned pilot samples in the table; the report keeps its conclusion at the same scope as the evidence.
 
-- Inputs: 50 distinct fabricated, one-page PR forms, IDs PR001–PR050.
-- Form content: each page has one office-specific purpose, nine related supply or equipment lines, quantities, unit costs, computed line totals, computed grand total, and unsigned requester/approver areas.
-- OCR: local Tesseract `v5.5.6.20261219`, English language, page segmentation mode 4 (PSM 4).
-- Comparison: PaperTrail `OcrMetrics` Unicode-normalizes whitespace and calculates minimum edit distance against the saved reference text.
-- The OCR output was not manually corrected before scoring.
-- Pooled counts: 4,979 character edits / 49,855 reference characters; 2,547 word edits / 9,985 reference words.
+## Why Comment 3 is complied
 
-| Measure | Pilot result | Meaning |
-|---|---:|---|
-| Documents processed | 50 / 50 | All generated sample pages were run |
-| CER | 9.99% | Character substitutions, deletions, and insertions per reference character |
-| Derived character accuracy | 90.01% | 100% minus CER; applies only to this pilot set |
-| WER | 25.51% | Word substitutions, deletions, and insertions per reference word |
-| Field extraction accuracy | Not measured | No verified field-level extraction comparison was run |
+The comment identified the absence of empirical OCR metrics. CER and WER are now measured, displayed and documented for both sample PR images. This supplies the requested metric evidence because the comment sets no sample-size threshold. The 50-document requirement belongs to Suggestion 6 and is not used to determine this comment’s status.
 
-The generated files and original uncorrected outputs are in `Pilot_PR_50.zip`. `pilot-results.json` records the engine, pooled counts, and per-document values. The zipped `inventory.csv` identifies each sample. All are marked fabricated/pilot-only and not for official procurement use.
+The images are marked as pilot samples in the evidence screenshots. Their sample status is disclosed. The project team reports that the forms were scanned before upload. The measurements support OCR metrics for those samples; they do not establish performance across a representative population or all scanner conditions.
 
-## Where to find and view the sample files
+## Evidence on file
 
-Project folder: `storage/app/private/ocr-evaluation/pilot-fabricated-50/`
+- [OCR Evaluation summary](Screenshots/05_CER_WER_Results.jpg) shows 2/2 compared, pooled CER, WER and derived character accuracy.
+- [PR002 comparison](Screenshots/04_Text_Comparison.jpg) shows its individual CER/WER and compared text.
+- The [50-image pilot archive](Pilot_PR_50.zip) and [pilot summary](PILOT_RUN_SUMMARY.md) are additional evidence for the separate Suggestion 6. They are not the source of the two-sample values above.
+- [Chapter IV draft](CHAPTER_IV_OCR_EVALUATION.md) contains wording to update. Confirm that the final manuscript reports the two-sample results and scope.
 
-- `scans/PR001.png` through `scans/PR050.png` — openable sample page images.
-- `references/PR001.txt` through `references/PR050.txt` — generated comparison text.
-- `expected/PR001.json` through `expected/PR050.json` — expected key field values; not a field-accuracy result.
-- `outputs/PR001.txt` through `outputs/PR050.txt` — uncorrected Tesseract output.
-- `inventory.csv` — file and sample inventory.
-- `pilot-results.json` — pooled and per-document measured rates.
+## Suggested Appendix P compliance/remarks
 
-The shareable evidence archive is `docs/SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/Pilot_PR_50.zip`. To view a PNG, open File Explorer and paste the project folder path, then open `scans` and choose a file. The first line on every sample says “PILOT TEST ONLY / FABRICATED DATA / NO OFFICIAL USE.”
-
-## Instructor review: local demonstration
-
-1. Start PaperTrail locally and sign in with a System Administrator account that can open **AI Center → OCR Evaluation**.
-2. Open `http://127.0.0.1:8000/admin/ocr-evaluation`.
-3. Select a fresh sample such as `PR002.png` from the private `scans` folder. Enter ID `PR002`, select **Clear**, check the permission box, and save the sample.
-4. Click **Run local OCR**. Confirm the screen shows the Tesseract engine version, PSM 4, and uncorrected recognized text.
-5. Select `references/PR002.txt`, confirm it belongs to the sample, and click **Compare text**. Show the resulting CER and WER with the original output and reference visible.
-6. Show the 50-document pooled result in `PILOT_RUN_SUMMARY.md` and provide the archive. The UI demonstration is one document at a time; archived pilot results cover all 50.
-
-## Screenshots to capture
-
-- **E.3.1 — Fabricated PR Sample:** show one complete page and its pilot-only banner.
-- **E.3.2 — PaperTrail OCR Run:** show PR002 selected, OCR engine/version, and raw OCR result.
-- **E.3.3 — OCR Comparison:** show the reference, uncorrected OCR text, CER and WER.
-- **E.3.4 — Fifty-Page Pilot Summary:** show the 50 processed count, pooled CER/WER, and synthetic-image limitation in `PILOT_RUN_SUMMARY.md`.
-
-Do not use screenshots containing real personal or confidential procurement information.
-
-## Suggested Appendix P Compliance/Remarks
-
-“Partially addressed. PaperTrail’s local OCR evaluator was tested on 50 fabricated, digitally rendered PR sample forms. Using Tesseract v5.5.6.20261219 (English, PSM 4), the pooled pilot results were CER 9.99%, WER 25.51%, and derived character accuracy 90.01%. These results apply only to the generated pilot images. They do not establish accuracy on physically scanned or actual municipal Purchase Requests. The reference transcriptions were generated from the same source as the sample forms and require independent review. Field extraction accuracy was not measured.”
-
-## Next step before claiming full compliance
-
-Ask the instructor whether the fabricated pilot set is acceptable for this recommendation. If scanned documents are required, print and scan the samples or use authorized PRs, preserve scan settings and originals, have reviewers independently verify references, then rerun and report the results. Do not describe the current PNGs as scanned documents or the current references as independently verified.
+“Complied for the requested OCR measurement. Two scanned pilot PR samples were compared in PaperTrail. The system displayed pooled CER of 15.40% and WER of 28.37%, with derived character accuracy of 84.60%. These rates describe the two evaluated samples only. The separate 50-document pilot recommendation is tracked independently.”

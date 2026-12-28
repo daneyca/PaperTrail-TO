@@ -22,6 +22,7 @@ class CompetitiveBiddingRecord extends Model
 
     protected $casts = [
         'approved_budget' => 'decimal:2',
+        'bidding_timeline' => 'array',
         'bid_opening_date' => 'date',
     ];
 

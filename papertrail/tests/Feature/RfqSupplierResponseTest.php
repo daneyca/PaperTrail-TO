@@ -26,7 +26,9 @@ class RfqSupplierResponseTest extends TestCase
     {
         $app = parent::createApplication();
         $app['config']->set('database.default', 'mysql');
-        $app['config']->set('database.connections.mysql.database', 'papertrail_testing');
+        $database = getenv('RFQ_ISOLATED_DATABASE') ?: 'papertrail_testing';
+        if (!preg_match('/^papertrail_testing(?:_[a-f0-9]{12})?$/D', $database)) { throw new \RuntimeException('Expected a test database.'); }
+        $app['config']->set('database.connections.mysql.database', $database);
         return $app;
     }
 
@@ -67,6 +69,7 @@ class RfqSupplierResponseTest extends TestCase
         $winner = $this->invite('Winning Supplier');
         foreach ([$other, $winner] as $quote) {
             $this->post(route('rfq-response.submit', $quote->link_token), $this->payload())->assertSessionHasNoErrors();
+            $this->releaseQuote($quote);
             $quote->refresh()->update(['status' => 'verified']);
         }
         $abstract = AbstractQuotation::create(['source_rfq_id' => $this->rfq->id,
@@ -86,6 +89,15 @@ class RfqSupplierResponseTest extends TestCase
         $this->assertSame('001-234-567-000', $order->supplier_tin);
         $this->assertSame('09171234567', $order->supplier_contact);
         $this->assertSame('Owner', $order->supplier_representative_designation);
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->assertCount(3, array_filter(app(\App\Services\PoChecklist::class)->checks($order), fn($c)=>!$c['complete']));
+        foreach (array_keys(\App\Services\PoChecklist::FILES) as $category) {
+            $this->actingAs($this->staff)->post(route('document-attachments.store',['documentType'=>'purchase_order','documentId'=>$order->id]),[
+                'attachment_category'=>$category,
+                'attachment'=>\Illuminate\Http\UploadedFile::fake()->createWithContent($category.'.pdf', "%PDF-1.4\n".$category."\n%%EOF"),
+            ])->assertSessionHasNoErrors()->assertRedirect();
+        }
+        $this->assertCount(3, array_filter(app(\App\Services\PoChecklist::class)->checks($order), fn($c)=>$c['complete']));
         $order->forceFill(['po_number' => 'PO-DIGITAL-CONFORME', 'po_date' => now()->toDateString(), 'status' => PurchaseOrder::STATUS_SUBMITTED])->save();
         $workflow = app(PurchaseOrderSignatureWorkflowService::class);
         $workflow->submit($order, $this->staff);
@@ -131,6 +143,7 @@ class RfqSupplierResponseTest extends TestCase
         $this->signOfficer();
         $quote = $this->invite();
         $this->post(route('rfq-response.submit', $quote->link_token), $this->payload())->assertSessionHasNoErrors();
+        $this->releaseQuote($quote);
         $abstract = new AbstractQuotation(['source_rfq_id' => $this->rfq->id, 'lowest_supplier_name' => 'Supplier One']);
         $service = app(PurchaseOrderSupplierService::class);
         $this->assertSame([], $service->defaults($abstract));
@@ -140,6 +153,94 @@ class RfqSupplierResponseTest extends TestCase
         $this->assertSame([], $service->defaults(null, 'Supplier One'));
         $quote->update(['response_snapshot' => [...$quote->response_snapshot, 'supplier_tin' => 'TAMPERED']]);
         $this->assertSame([], $service->defaults($abstract));
+    }
+
+    private User $chair;
+    private array $openingKeys;
+
+    private function browserCrypto(?array $params = null): array
+    {
+        $script = <<<'JS'
+import {createOpeningKeys,quotationRelease} from './public/js/sealed-quotation.js';
+import {readFileSync} from 'node:fs';
+const input = JSON.parse(readFileSync(0,'utf8'));
+(async () => console.log(JSON.stringify(input
+    ? {release: await quotationRelease(input.privateKey,input.params)}
+    : await createOpeningKeys())))();
+JS;
+        $process = new \Symfony\Component\Process\Process(['node','--input-type=module','-e',$script],base_path());
+        $process->setInput(json_encode($params));
+        $process->mustRun();
+        return json_decode($process->getOutput(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function setupOpening(): void
+    {
+        $this->chair = User::where('user_id','BACCHAIR-001')->firstOrFail();
+        $this->chair->update(['must_change_password'=>false,'password'=>Hash::make('password')]);
+        $this->openingKeys = $this->browserCrypto();
+        $this->actingAs($this->chair)->postJson(route('bac-chair.sealed.register',$this->rfq),[
+            'public_key'=>$this->openingKeys['publicKey'],'current_password'=>'password',
+            'opening'=>now('Asia/Manila')->addDays(9)->format('Y-m-d\TH:i'),
+        ])->assertOk();
+    }
+
+    private function releaseQuote(RfqSupplierQuotation $quote): void
+    {
+        $previous = auth()->user();
+        $this->assertSame('sealed',$quote->refresh()->status);
+        $this->assertNull($quote->response_snapshot);
+        $this->assertNull($quote->total_amount);
+        $this->assertNull($quote->signature_data);
+        $this->travelTo($this->rfq->fresh()->opening_at->addMinute(),function () use ($quote) {
+            $params = $this->actingAs($this->chair)->postJson(route('bac-chair.sealed.challenge',$quote))->assertOk()->json();
+            $data = $this->browserCrypto(['params'=>$params,'privateKey'=>$this->openingKeys['privateKey']]);
+            $this->postJson(route('bac-chair.sealed.open',$quote),$data + [
+                'session_reference'=>'TEST-OPEN-1','confirmed'=>1,'current_password'=>'password',
+            ])->assertOk();
+        });
+        $quote->refresh();
+        $this->assertSame('submitted',$quote->status);
+        $this->assertTrue($quote->responseIsIntact());
+        if ($previous) {
+            $this->actingAs($previous);
+        } else {
+            auth()->logout();
+        }
+    }
+
+    public function test_opening_requires_registered_chair_time_confirmation_and_matching_key(): void
+    {
+        $this->signOfficer();
+        $quote = $this->invite();
+        auth()->logout();
+        $this->post(route('rfq-response.submit',$quote->link_token),$this->payload())->assertSessionHasNoErrors();
+        $this->actingAs($this->staff)->get(route('head-office.rfqs.quotations.show',[$this->rfq,$quote]))->assertForbidden();
+        $url = route('bac-chair.sealed.challenge',$quote);
+        $open = route('bac-chair.sealed.open',$quote);
+        $this->actingAs($this->chair)->get(route('bac-chair.sealed.index'))->assertOk()->assertSee('Sealed Quotations');
+        $this->postJson($url)->assertStatus(409);
+        $this->travel(10)->days();
+        $other = User::factory()->create(['user_id'=>'TEST-OTHER-CHAIR','office_id'=>$this->chair->office_id,'role_id'=>$this->chair->role_id, 'role'=>User::ROLE_BAC_CHAIR,
+            'must_change_password'=>false,'status'=>User::STATUS_ACTIVE]);
+        $this->actingAs($other)->postJson($url)->assertForbidden();
+        $params = $this->actingAs($this->chair)->postJson($url)->assertOk()->json();
+        $wrong = $this->browserCrypto(['params'=>$params,'privateKey'=>$this->browserCrypto()['privateKey']]);
+        $this->postJson($open,$wrong)->assertUnprocessable();
+        $this->postJson($open,$wrong+['session_reference'=>'TEST','confirmed'=>1,'current_password'=>'password'])->assertUnprocessable();
+        $this->assertSame('sealed',$quote->fresh()->status);
+        $this->releaseQuote($quote);
+        $this->assertSame($this->chair->id,(int)$quote->opened_by);
+        $this->assertNull($quote->sealed_response);
+        $this->postJson($url)->assertStatus(409);
+        $this->assertDatabaseHas('audit_logs',['action'=>'Sealed quotation opened']);
+        $this->assertDatabaseHas('audit_logs',['action'=>'Opening denied']);
+        $this->assertDatabaseHas('audit_logs',['action'=>'Quotation sealed']);
+        if ($path = getenv('RFQ_AUDIT_EXPORT')) {
+            $events = DB::table('audit_logs')->whereIn('action',['Quotation sealed','Opening requested','Opening denied','Opening blocked','Sealed quotation opened'])
+                ->orderBy('id')->get(['id','created_at','role_name','action','severity','description']);
+            file_put_contents($path,json_encode($events,JSON_PRETTY_PRINT));
+        }
     }
 
     private function signOfficer(): void
@@ -153,6 +254,7 @@ class RfqSupplierResponseTest extends TestCase
         $this->post(route('signature-requests.sign', $signatureRequest), ['current_password' => 'password', 'signature_consent' => true])
             ->assertSessionHasNoErrors()->assertSessionMissing('error')->assertRedirect();
         $this->assertSame(Rfq::STATUS_ISSUED, $this->rfq->fresh()->status);
+        $this->setupOpening();
     }
 
     private function invite(string $name = 'Supplier One'): RfqSupplierQuotation
@@ -195,6 +297,7 @@ class RfqSupplierResponseTest extends TestCase
         $payload['rfq_number'] = 'FORGED';
         $payload['supplier_name'] = 'FORGED SUPPLIER';
         $this->post(route('rfq-response.submit', $quote->link_token), $payload)->assertSessionHasNoErrors()->assertRedirect($url);
+        $this->releaseQuote($quote);
         $quote->refresh();
         $this->assertSame('submitted', $quote->status);
         $this->assertSame('30.85', $quote->total_amount);
@@ -216,14 +319,15 @@ class RfqSupplierResponseTest extends TestCase
         $this->assertSame(Rfq::STATUS_QUOTED, $this->rfq->fresh()->status);
         auth()->logout();
         $this->post(route('rfq-response.submit', $other->link_token), $this->payload('20.00'))->assertSessionHasNoErrors()->assertRedirect();
+        $this->releaseQuote($other);
         $this->actingAs($this->staff)->patch(route('head-office.rfqs.quotations.review', [$this->rfq, $other]), ['decision' => 'verified'])->assertSessionHasNoErrors()->assertRedirect();
         $this->get(route('head-office.abstracts.create', ['source_rfq_id' => $this->rfq->id]))->assertOk()
             ->assertViewHas('sourceRfq', fn ($source) => $source?->id === $this->rfq->id)
             ->assertViewHas('abstract', fn ($abstract) => $abstract->supplier_1_name === 'Supplier One'
                 && $abstract->items->first()->supplier_1_amount === '12.34' && $abstract->supplier_2_name === 'Private Supplier Two'
                 && $abstract->items->first()->supplier_2_amount === '20.00');
-        $this->assertDatabaseHas('system_notifications', ['user_id' => $this->staff->id, 'title' => 'Signed supplier quotation received']);
-        $this->assertDatabaseHas('svp_chain_events', ['document_type' => 'RFQ', 'document_id' => $this->rfq->id, 'action' => 'Signed supplier quotation received']);
+        $this->assertDatabaseHas('system_notifications', ['user_id' => $this->staff->id, 'title' => 'Sealed supplier quotation received']);
+        $this->assertDatabaseHas('svp_chain_events', ['document_type' => 'RFQ', 'document_id' => $this->rfq->id, 'action' => 'Sealed supplier quotation received']);
         $this->assertSame(0, \App\Models\AuditLog::where('request_url', 'like', '%'.$quote->link_token.'%')->count());
     }
 
@@ -336,7 +440,7 @@ class RfqSupplierResponseTest extends TestCase
         }
     }
 
-    public function test_each_supplier_receipt_shows_only_its_own_submitted_prices_and_remarks(): void
+    public function test_sealed_receipts_disclose_neither_prices_nor_remarks(): void
     {
         $this->signOfficer();
         $first = $this->invite('Test Supplier A');
@@ -353,9 +457,9 @@ class RfqSupplierResponseTest extends TestCase
             ->assertSessionHasNoErrors()->assertRedirect($secondReceipt);
 
         $this->get($firstReceipt)->assertOk()
-            ->assertSee([$firstNote, '314.26'])->assertDontSee([$secondNote, '846.72']);
+            ->assertSee('Quotation sealed')->assertDontSee([$firstNote, '314.26', $secondNote, '846.72']);
         $this->get($secondReceipt)->assertOk()
-            ->assertSee([$secondNote, '846.72'])->assertDontSee([$firstNote, '314.26']);
+            ->assertSee('Quotation sealed')->assertDontSee([$firstNote, '314.26', $secondNote, '846.72']);
     }
 
     public function test_other_staff_cannot_manage_supplier_links_or_read_private_quotations(): void
@@ -366,6 +470,7 @@ class RfqSupplierResponseTest extends TestCase
         $this->post(route('rfq-response.submit', $quote->link_token), $this->payload('731.40') + ['supplier_remarks' => $privateNote])
             ->assertSessionHasNoErrors()->assertRedirect();
         $detail = route('head-office.rfqs.quotations.show', [$this->rfq, $quote]);
+        $this->releaseQuote($quote);
         $this->actingAs($this->staff)->get($detail)->assertOk()->assertSee([$privateNote, '731.40', '1,828.50']);
         $other = User::factory()->create(['user_id' => 'RFQ-UNASSIGNED', 'role' => User::ROLE_OFFICE_PREPARER,
             'role_id' => $this->staff->role_id, 'office_id' => $this->staff->office_id, 'status' => User::STATUS_ACTIVE, 'must_change_password' => false]);
@@ -395,6 +500,7 @@ class RfqSupplierResponseTest extends TestCase
     {
         $this->signOfficer(); $quote = $this->invite(); auth()->logout();
         $this->post(route('rfq-response.submit', $quote->link_token), $this->payload())->assertSessionHasNoErrors()->assertRedirect();
+        $this->releaseQuote($quote);
         $quote->refresh(); $snapshot = $quote->response_snapshot; $snapshot['items'][0]['unit_price'] = '0.01';
         $quote->update(['response_snapshot' => $snapshot]);
         $this->actingAs($this->staff)->patch(route('head-office.rfqs.quotations.review', [$this->rfq, $quote]), ['decision' => 'verified'])->assertStatus(409);

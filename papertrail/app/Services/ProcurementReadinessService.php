@@ -34,6 +34,7 @@ class ProcurementReadinessService
     public function purchaseOrderRouting(PurchaseOrder $order): array
     {
         $checks = [
+            ...app(PoChecklist::class)->checks($order),
             'stage' => $this->check('PO ready for signature requests', $order->status === PurchaseOrder::STATUS_SUBMITTED,
                 'The PO must finish procurement control before requesting signatures. An already routed PO cannot be sent again.'),
             'number' => $this->check('Official PO number and date', filled($order->po_number) && filled($order->po_date),

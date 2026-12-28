@@ -9,9 +9,10 @@ class RfqSupplierQuotation extends Model
 {
     protected $guarded = ['id'];
 
-    protected $hidden = ['link_token', 'token_hash', 'signature_data', 'supplier_tin', 'signer_ip_address', 'signer_user_agent'];
+    protected $hidden = ['sealed_response', 'link_token', 'token_hash', 'signature_data', 'supplier_tin', 'signer_ip_address', 'signer_user_agent'];
 
     protected $casts = [
+        'sealed_response' => 'array', 'opened_at' => 'datetime',
         'link_token' => 'encrypted', 'issued_snapshot' => 'array', 'response_snapshot' => 'array',
         'expires_at' => 'datetime', 'viewed_at' => 'datetime', 'submitted_at' => 'datetime',
         'reviewed_at' => 'datetime', 'total_amount' => 'decimal:2',

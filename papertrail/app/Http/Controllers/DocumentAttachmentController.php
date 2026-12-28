@@ -49,7 +49,7 @@ class DocumentAttachmentController extends Controller
 
         $validated = $request->validate([
             'attachment' => ['required', 'file', 'max:' . $maxSize, 'mimes:' . implode(',', $allowedMimes)],
-            'attachment_category' => ['nullable', Rule::in(self::CATEGORIES)],
+            'attachment_category' => ['nullable', Rule::in($document instanceof \App\Models\PurchaseOrder ? array_merge(self::CATEGORIES, array_keys(\App\Services\PoChecklist::FILES)) : self::CATEGORIES)],
             'description' => ['nullable', 'string', 'max:2000'],
             'is_confidential' => ['nullable', 'boolean'],
         ]);

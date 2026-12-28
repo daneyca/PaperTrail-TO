@@ -164,3 +164,7 @@
 
     @include('bac-secretariat.resolutions.partials.resolution-signature-section')
 @endif
+
+@if (!($isEditMode ?? false) && isset($resolution))
+    @include('partials.paper-serial',['paper'=>$resolution])
+@endif

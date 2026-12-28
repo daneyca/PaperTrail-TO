@@ -233,6 +233,7 @@
         'bac-chair' => [
             ['section' => 'Workspace'],
             ['label' => 'Dashboard', 'route' => 'bac-chair.dashboard', 'icon' => 'dashboard'],
+            ...($user?->hasRole(\App\Models\User::ROLE_BAC_CHAIR) ? [['label' => 'Sealed Quotations', 'route' => 'bac-chair.sealed.index', 'icon' => 'documents', 'active' => 'bac-chair.sealed.*']] : []),
             [
                 'label' => 'BAC Chairperson Review',
                 'icon' => 'approval',

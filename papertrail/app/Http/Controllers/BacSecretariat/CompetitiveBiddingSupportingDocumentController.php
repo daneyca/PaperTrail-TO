@@ -9,6 +9,7 @@ use App\Models\CompetitiveBiddingSupplier;
 use App\Models\CompetitiveBiddingSupportingItem;
 use App\Models\DocumentAttachment;
 use App\Services\AuditLogger;
+use App\Services\Ra9184Timeline;
 use App\Services\BidderDecisionNoticeService;
 use App\Services\CompetitiveBiddingDocumentHandoffService;
 use App\Services\CompetitiveBiddingSupportingDocumentService;
@@ -117,6 +118,7 @@ class CompetitiveBiddingSupportingDocumentController extends Controller
 
         return view('bac-secretariat.competitive-bidding.supporting-documents.show', [
             'record' => $record,
+            'timelineReview' => $record->bidding_timeline ? app(Ra9184Timeline::class)->check($record, $record->bidding_timeline) : null,
             'projectSections' => $record->supportingItems
                 ->whereNull('competitive_bidding_supplier_id')
                 ->groupBy('section'),
@@ -124,6 +126,38 @@ class CompetitiveBiddingSupportingDocumentController extends Controller
             'itemStatuses' => CompetitiveBiddingSupportingItem::statusOptions(),
             'supplierStatuses' => CompetitiveBiddingSupplier::statusOptions(),
         ]);
+    }
+
+    public function timeline(Request $request, CompetitiveBiddingRecord $record, Ra9184Timeline $rules): RedirectResponse
+    {
+        $this->authorizeUser($request);
+        $validated = $request->validate([
+            'category' => ['nullable', Rule::in(array_keys(Ra9184Timeline::TYPES))],
+            'extended' => ['sometimes', 'boolean'],
+            'holidays' => ['nullable', 'string', 'max:1500'],
+            'action' => ['required', Rule::in(['check', 'confirm'])],
+            ...array_fill_keys(array_keys(Ra9184Timeline::DATES), ['nullable', 'date_format:Y-m-d']),
+        ]);
+        foreach (preg_split('/[\s,]+/', trim($validated['holidays'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $holiday) {
+            validator(['holiday' => $holiday], ['holiday' => ['date_format:Y-m-d']])->validate();
+        }
+        $confirm = $validated['action'] === 'confirm';
+        unset($validated['action']);
+        $result = $rules->check($record, $validated);
+        if ($confirm && $result['issues']) {
+            throw ValidationException::withMessages(['timeline' => $result['issues']]);
+        }
+        $before = $record->bidding_timeline;
+        $record->bidding_timeline = $validated + [
+            'confirmed' => $confirm,
+            'checked_by' => $request->user()->getKey(),
+            'checked_at' => now('Asia/Manila')->toIso8601String(),
+        ];
+        $record->save();
+        AuditLogger::log('Competitive Bidding', $confirm ? 'Timeline confirmed' : 'Timeline checked',
+            'RA 9184 timeline review for '.$record->reference_number, $record, $before, $record->bidding_timeline);
+
+        return back()->with('status', $confirm ? 'Timeline confirmed.' : 'Timeline saved for review.');
     }
 
     public function storeSupplier(

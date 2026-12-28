@@ -259,4 +259,7 @@
     @endif
 
     @include('head-office.pr._lower-section', ['mode' => $isEditable ? 'edit' : 'readonly'])
+    @if (!$isEditable && isset($document))
+        @include('partials.paper-serial', ['paper'=>$document])
+    @endif
 </div>

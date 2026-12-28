@@ -489,6 +489,8 @@
     </section>
 </div>
 
+@include('abstracts.partials.comparison')
+
 @if ($isEditable)
     <script>
         (function () {
@@ -743,15 +745,6 @@
                 focusCell(row.nextElementSibling?.querySelector(`[data-column="${column}"]`) || cell);
             }
 
-            function number(value) {
-                const parsed = Number(String(value || '').replace(/[^0-9.-]/g, ''));
-                return Number.isFinite(parsed) ? parsed : 0;
-            }
-
-            function format(value) {
-                return value > 0 ? value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
-            }
-
             function reindexRows() {
                 editor.querySelectorAll('.abstract-item-row').forEach((row, rowIndex) => {
                     row.dataset.row = rowIndex;
@@ -770,7 +763,7 @@
                     <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_3_amount" data-row="${index}" data-placeholder="Enter supplier quote"></td>
                     <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_4_amount" data-row="${index}" data-placeholder="Enter supplier quote"></td>
                     <td class="abstract-cell abstract-item-cell abstract-right supplier-amount" contenteditable="true" data-column="supplier_5_amount" data-row="${index}" data-placeholder="Enter supplier quote"></td>
-                    <td class="abstract-cell abstract-item-cell abstract-right lowest-price-cell" contenteditable="true" data-column="total_lowest_price" data-row="${index}" data-placeholder="Calculated automatically"></td>
+                    <td class="abstract-cell abstract-item-cell abstract-right lowest-price-cell" contenteditable="false" data-column="total_lowest_price" data-row="${index}" data-placeholder="Calculated automatically"></td>
                 </tr>`;
             }
 
@@ -804,46 +797,7 @@
                 recalcAll();
             };
 
-            function recalcRow(row) {
-                const amounts = supplierColumns
-                    .map((column) => number(row.querySelector(`[data-column="${column}"]`)?.innerText))
-                    .filter((value) => value > 0);
-                const lowest = row.querySelector('[data-column="total_lowest_price"]');
-
-                if (lowest && !lowest.dataset.manual) {
-                    lowest.innerText = amounts.length ? format(Math.min(...amounts)) : '';
-                }
-            }
-
-            function recalcAll() {
-                const supplierTotals = [0, 0, 0, 0, 0];
-                let lowestTotal = 0;
-
-                editor.querySelectorAll('.abstract-item-row').forEach((row) => {
-                    recalcRow(row);
-                    supplierColumns.forEach((column, index) => {
-                        supplierTotals[index] += number(row.querySelector(`[data-column="${column}"]`)?.innerText);
-                    });
-                    lowestTotal += number(row.querySelector('[data-column="total_lowest_price"]')?.innerText);
-                });
-
-                supplierTotals.forEach((total, index) => {
-                    const cell = editor.querySelector(`[data-field="supplier_${index + 1}_total"]`);
-                    if (cell && !cell.dataset.manual) cell.innerText = format(total);
-                });
-
-                const lowestTotalCell = editor.querySelector('[data-field="lowest_total_amount"]');
-                if (lowestTotalCell && !lowestTotalCell.dataset.manual) lowestTotalCell.innerText = format(lowestTotal);
-
-                const lowestSupplierField = editor.querySelector('[data-field="lowest_supplier_name"]');
-                if (lowestSupplierField && !lowestSupplierField.dataset.manual) {
-                    const positiveTotals = supplierTotals.map((value, index) => ({ value, index })).filter((entry) => entry.value > 0);
-                    if (positiveTotals.length) {
-                        const lowest = positiveTotals.sort((a, b) => a.value - b.value)[0];
-                        lowestSupplierField.innerText = editor.querySelector(`[data-field="supplier_${lowest.index + 1}_name"]`)?.innerText.trim() || '';
-                    }
-                }
-            }
+            @include('abstracts.partials.comparison-script')
 
             function collectItems() {
                 return Array.from(editor.querySelectorAll('.abstract-item-row')).filter((row) => {
@@ -994,7 +948,7 @@
                         const target = row.querySelector(`[data-column="${columns[startColumn + colOffset]}"]`);
                         if (target) target.innerText = value.trim();
                     });
-                    recalcRow(row);
+
                 });
                 recalcAll();
             });
@@ -1002,11 +956,7 @@
             document.addEventListener('input', function (event) {
                 const cell = event.target.closest('.abstract-cell');
                 if (!cell || !editor.contains(cell)) return;
-                if (cell.classList.contains('lowest-price-cell') || cell.closest('.abstract-total-row')) cell.dataset.manual = '1';
-                if (cell.classList.contains('supplier-amount')) {
-                    recalcRow(cell.closest('.abstract-item-row'));
-                    recalcAll();
-                }
+                recalcAll();
             });
 
             form?.addEventListener('submit', collectAbstractData);

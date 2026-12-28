@@ -17,10 +17,21 @@ class Handler extends ExceptionHandler
      * @var array<int, string>
      */
     protected $dontFlash = [
+        'release',
         'current_password',
         'password',
         'password_confirmation',
     ];
+
+    protected function invalid($request, \Illuminate\Validation\ValidationException $exception)
+    {
+        if ($request->routeIs('rfq-response.submit')) {
+            // Do not retain prices, signatures, or supplier details in session storage.
+            return redirect()->back()->withErrors($exception->errors());
+        }
+
+        return parent::invalid($request, $exception);
+    }
 
     /**
      * Register the exception handling callbacks for the application.

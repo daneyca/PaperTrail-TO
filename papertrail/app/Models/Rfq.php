@@ -59,6 +59,7 @@ class Rfq extends Model
     ];
 
     protected $casts = [
+        'opening_at' => 'datetime',
         'rfq_date' => 'date',
         'abc_amount' => 'decimal:2',
         'items_json' => 'array',

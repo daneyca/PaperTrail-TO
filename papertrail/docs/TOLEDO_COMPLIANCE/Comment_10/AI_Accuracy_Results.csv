@@ -1,0 +1,14 @@
+Task,Source,N,Correct,Incorrect,Metric,Percent,Scope
+OCR PR001,Sumacot Comment 03,1,NA,NA,CER,25.19,Archived pilot
+OCR PR001,Sumacot Comment 03,1,NA,NA,WER,36.36,Archived pilot
+OCR PR002,Sumacot Comment 03,1,NA,NA,CER,10.10,Archived pilot
+OCR PR002,Sumacot Comment 03,1,NA,NA,WER,24.88,Archived pilot
+OCR pooled,Sumacot Comment 03,2,NA,NA,CER,15.40,Same two pilot forms
+OCR pooled,Sumacot Comment 03,2,NA,NA,WER,28.37,Same two pilot forms
+OCR pooled,Sumacot Comment 03,2,NA,NA,Derived character accuracy,84.60,Same two pilot forms
+OCR fields,Sumacot Suggestion 06,50,300,0,Exact agreement %,100,Generated labels six fields per rendered PR
+OCR characters,Sumacot Suggestion 06,50,NA,NA,Derived character accuracy,90.0130,4979 edits per 49855 reference characters
+Classification,Pending,0,NA,NA,Exact match,NA,Independent labels required
+Metadata,Pending,0,NA,NA,Exact match,NA,Independent labels required
+Completeness,Pending,0,NA,NA,Exact match,NA,Independent labels required
+Routing,Pending,0,NA,NA,Exact match,NA,Independent labels required

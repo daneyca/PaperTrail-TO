@@ -1,102 +1,33 @@
-# Sumacot compliance report
+# Sumacot Compliance Report
 
-## Chapter IV comment 3 — Unmeasured OCR accuracy
+This report separates the panel’s comments from its suggestions. Each status is tied to the evidence listed below. “Complied” is scoped to the specific implemented and tested workflow; it does not imply legal certification, production acceptance, or a security certification.
 
-“(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.”
+[Appendix P evidence index](SUMACOT_APPENDIX_P_EVIDENCE/README.md)
 
-**PARTIALLY ADDRESSED.** The local OCR evaluator processed 50 fabricated, digitally rendered PR sample pages using Tesseract v5.5.6.20261219 (English, PSM 4). Pooled results were CER 9.99%, WER 25.51%, and derived character accuracy 90.01%. These are measured results for synthetic PNGs, not physically scanned or actual municipal PRs. The references came from the same source as the forms and have not been independently reviewed. Field extraction accuracy was not measured. More details and evidence locations are in [Comment 03](SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/COMMENT_03_COMPLIANCE_REPORT.md).
-## Chapter IV comment 1 — Statutory procurement compliance
+## Suggestions 1–10
 
-> Chapter 4 does not validate whether automated document status transitions strictly comply with statutory Philippine Government Procurement Reform Act (RA 9184) and COA audit rules.
+| No. | Suggestion | Status | Why this status | Evidence supporting the status |
+|---:|---|---|---|---|
+| 1 | Deterministic statutory workflow timelines and warnings | **Partially complied** | Fixed timeline checks and warnings cover selected SVP steps. Competitive Bidding pre-bid and evaluation windows are not implemented, and actual publication is not independently verified. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_01/Compliance_Report.md); [11-test result](SVP_TIMELINE_RESULTS.xml), 63 assertions. |
+| 2 | Automated Abstract of Bids and LCRB calculator | **Partially complied** | SVP Abstract totals, percentage discounts, ranking, ties and recorded BAC responsiveness assessments are handled. A formal Competitive Bidding LCRB determination is outside this implementation. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_02/Compliance_Report.md); [PHPUnit result](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_02/Test_Results.xml), 17 tests and 99 assertions; [preview check](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_02/Preview_Test.txt). |
+| 3 | Cryptographic sealed bidding | **Complied for the locally tested electronic RFQ workflow** | Signed supplier responses are sealed with the registered Chair’s public key and released only through the tested Chair/key/opening flow. Physical envelopes and independent security certification are outside this evidence. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_03/Compliance_Report.md); [feature test result](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_03/Test_Results.xml), 14 tests and 446 assertions. |
+| 4 | Deterministic PO attachment checklist | **Complied for the three requested attachment categories** | The server blocks PO advancement until PhilGEPS Certificate, Omnibus Sworn Statement and Tax Clearance categories have qualifying, distinct, unaltered attachments. The validator does not prove the contents or legal validity of those files. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_04/Compliance_Report.md); [focused tests](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_10/Tests.xml); [PO workflow tests](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_09/Workflow_Tests.xml). |
+| 5 | Barcode, QR and anti-counterfeiting serials | **Partially complied** | Unique record-bound serials, barcodes and verifiable QR links are generated. A copied genuine code remains copyable, and actual print/phone-scan verification is not documented. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_05/Compliance_Report.md); code lookup and stale-code checks in [focused tests](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_10/Tests.xml). |
+| 6 | OCR accuracy and field extraction on at least 50 scans | **Partially complied** | Exact character and selected field results were calculated for 50 fabricated, digitally rendered PR images. These are not 50 independently collected physical scans, and references were not independently reviewed by a procurement expert. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_06/Compliance_Report.md); [50-image field results](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_06/Field_results.csv); [pilot summary](SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/PILOT_RUN_SUMMARY.md). |
+| 7 | University faculty naming on the title page | **Complied for the faculty-name correction** | The revised manuscript copy uses the faculty name shown on the supplied evaluation sheet and university Bontoc page. A complete university title-page template was not available for checking every formatting rule. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_07/Compliance_Report.md); [revised DOCX](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_07/PaperTrail_Title_Updated.docx); [PDF preview](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_07/Title_Page.pdf). |
+| 8 | Comparative municipal transit-time table | **Partially complied** | The table and calculations are prepared, but there are no matched, dated municipal dispatch/receipt observations to support a measured reduction. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_08/Compliance_Report.md); [comparison table](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_08/Transit_Comparison.html). |
+| 9 | Role-based access audit evidence for protected supplier prices | **Complied for the locally tested electronic RFQ workflow** | The test audit extract records role-linked Chair actions, and tests show sealed prices remain unavailable before authorized release. This does not prove production monitoring or cryptographic tamper protection of the audit log itself. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_09/Compliance_Report.md); [audit extract](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_09/Audit.json); [workflow tests](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_09/Workflow_Tests.xml), 14 tests and 454 assertions. |
+| 10 | Cyclomatic complexity and unit-test coverage | **Partially complied** | Per-method complexity covers 3,006 app methods and 100% executable-line coverage is measured for two focused services. Project-wide coverage and branch coverage are not measured. | [Detailed report](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_10/Compliance_Report.md); [complexity CSV](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_10/Complexity.csv); [coverage CSV](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_10/Coverage.csv); [test result](SUMACOT_APPENDIX_P_EVIDENCE/Suggestion_10/Tests.xml). |
 
-**PARTIALLY COMPLIED.** The local implementation and verification below cover selected Small Value Procurement (SVP) controls. Full compliance across methods and time periods remains unverified. This entry covers item 1 only.
+## Chapter IV comments 1–4
 
-### What changed
+| No. | Instructor’s comment | Status and reason | Evidence |
+|---:|---|---|---|
+| 1 | “(Ch. 4 - Statutory Procurement Compliance Unverified) Chapter 4 does not validate whether automated document status transitions strictly comply with statutory Philippine Government Procurement Reform Act (RA 9184) and COA audit rules.” | **Partially complied.** Selected SVP posting checks have local implementation and test evidence. Full method-by-method rule confirmation by Tomas Oppus BAC and Accounting personnel, plus full-workflow acceptance, remains outstanding. | [Comment 1 report](SUMACOT_APPENDIX_P_EVIDENCE/Comment_01/Compliance_Report.md). |
+| 2 | “(Ch. 4 - Limited Sample of Procurement Officers) The evaluation was supplemented with general non-procurement users; only a small subset of respondents were actual BAC members, Municipal Treasurers, or Budget Officers from Tomas Oppus.” | **Partially addressed.** The supplied tally reports 14 end users and 3 technical evaluators, but no Municipal Treasurer or Budget Officer. The underlying questionnaire tally is not in the evidence folder, so the report notes that the counts still need supporting study records. | [Comment 2 report](SUMACOT_APPENDIX_P_EVIDENCE/Comment_02/Compliance_Report.md). |
+| 3 | “(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.” | **Complied for the two-sample OCR measurement.** The project team scanned and uploaded two pilot PR samples. PaperTrail reports pooled CER 15.40% and WER 28.37%. The comment sets no minimum sample size; the rates describe these two samples, while Suggestion 6’s 50-document requirement remains separate. | [Comment 3 report](SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/COMMENT_03_COMPLIANCE_REPORT.md); [2/2 OCR summary screenshot](SUMACOT_APPENDIX_P_EVIDENCE/Comment_03/Screenshots/05_CER_WER_Results.jpg). |
+| 4 | “(Ch. 4 - Unverified Bid Confidentiality) No security penetration testing is reported to prove that sealed supplier bids cannot be viewed by unauthorized internal staff prior to official bid opening.” | **Partially addressed.** The reported physical-envelope procedure and selected electronic access tests are documented. No penetration test proves pre-opening confidentiality, and the electronic RFQ route is separately in scope. | [Comment 4 report](SUMACOT_APPENDIX_P_EVIDENCE/Comment_04/Compliance_Report.md); [test results](SUMACOT_APPENDIX_P_EVIDENCE/Comment_04/RFQ_PHPUnit_2026-12-19.xml). |
 
-Previously a BACSEC-003 operator could mark a posting complete with blank dates or no evidence. The monitoring action checked for a record but did not verify its proof. Existing RFQ, PO, budget and inspection controls operate independently.
+## Reading the statuses
 
-Both completion paths now lock and recheck the task and PR, require matching amounts and source records, check dates in Philippine time, and require the platform, a reference for PhilGEPS and an active proof whose stored bytes match the saved SHA-256 hash. A general upload cannot silently count as proof. A failed completion rolls back the form transaction and cleans up new uploads. The operator can save a pending draft. Successful release records the actor, time and status change. An audit entry records evidence denials without supplier prices. An upload hash cannot authenticate the contents of the posting or confirm external publication.
-
-The BAC Secretariat tracking page reviews available evidence, including number and date, posting release history and document links. It compares the two SVP posting rules using the chain amount as a provisional ABC. BAC staff must verify the actual approved budget for the contract (ABC), project eligibility and rule applicability. The comparison does not select a law, close a quotation period or approve a purchase.
-
-### Source and control matrix
-
-| Decision | Official basis and applicability | System evidence and limits |
-|---|---|---|
-| Choose governing rules | [GPPB Circular 01-2025, sections 2 and 5.1](https://www.gppb.gov.ph/wp-content/uploads/2026/02/GPPB-Resolution-No.-05-2025_circ.pdf) covers transition. Check whether the project was published before 25 February 2025. Verify the original RFQ or invitation and special circumstances. | Do not infer the regime from PR creation, a test date or a tracking number. Obtain the BAC decision for unpublished and unclear cases. |
-| Legacy SVP | [RA 9184 revised IRR, Annex H IV(E) and V, SVP](https://www.gppb.gov.ph/wp-content/uploads/2024/07/Updated-2016-Revised-IRR-of-RA-No.-9184-as-of-19-July-2024.pdf) covers posting above PHP 50,000 for at least three calendar days, subject to eligibility. | Review PhilGEPS, agency website where available, and physical posting proof. The local assignment band excludes exactly PHP 200,000. Confirm the applicable municipal classification and ceiling. |
-| Current SVP | [RA 12009 IRR 34.2–34.3](https://www.gppb.gov.ph/wp-content/uploads/2025/02/IRR-of-RA-No-12009-as-of-11022025.pdf) exempts ABCs at or below PHP 200,000 from this posting requirement. Above that threshold, check three calendar days and applicable channels. [GPPB Advisory 09-2026](https://www.gppb.gov.ph/public-advisory-no-09-2026/) identifies the approved IRR. | The configured task applies only above PHP 50,000 and below PHP 200,000. Confirm any stricter internal policy and treatment of higher amounts. Routing is unchanged. A short date range raises a warning. Dates alone do not prove continuous publication. |
-| RFQ to abstract | Both SVP procedures address solicitation, receipt and preparation after the quotation deadline. | Review the invitation list, responses, deadline, extensions and abstract timestamp. The application checks document links. Recording a posting does not establish that evaluation can begin. |
-| PO and inspection | [COA Circular 2012-001](https://coa.gov.ph/wp-content/uploads/wpfd/preview_files/COA-CIRCULAR-NO.-2012-001-June-14-2012%288a5d3252ac7f91b6710d72d2042a0dbf%29.pdf) contains mode-specific documentary evidence. [COA Circular 2024-004](https://www.coa.gov.ph/wpfd_file/coa-circular-no-2024-004-march-14-2024/) suspended the 2023-004 update. | Have Accounting reconcile applicable issuances and any older documentary timing provisions. Review the invitation, award, signed order, delivery and acceptance evidence. Linked IDs alone cannot prove approval or completeness. |
-
-### Files and database
-
-Paths start at the Laravel project directory.
-
-- `app/Http/Controllers/BacSecretariat/SvpMonitoringController.php`
-- `app/Http/Controllers/BacSecretariat/SvpPostingController.php`
-- `app/Services/ProcurementReadinessService.php`
-- `app/Services/SvpChainService.php`
-- `resources/views/bac-secretariat/svp-posting/create.blade.php`
-- `resources/views/bac-secretariat/svp-posting/show.blade.php`
-- `resources/views/svp-tracking/show.blade.php`
-- `tests/Feature/SvpTransitionEvidenceTest.php`
-- `docs/SUMACOT_COMPLIANCE_REPORT.md` contains this assessment and test record.
-
-No schema migration. Existing tables include svp_procurement_chains, svp_posting_records, procurement_documents, document_attachments, svp_chain_events, document_routing_histories and audit_logs. See the existing migrations dated 2026_07_17_000002 and 2026_09_11_000002. The existing routes in `routes/web.php` require the BAC Secretariat role plus document view, tracking and history permissions. The dedicated posting workflow uses BACSEC-003. The separate PhilGEPS register does not automatically supply proof for this posting task.
-
-### Functional verification
-
-Run in the Laravel directory with PHP 8.1, PDO SQLite and the project dependencies. The test creates isolated in-memory fixtures with simulated files. It does not refresh the application database.
-
-```powershell
-& 'C:\laragon\bin\php\php-8.1.10-Win32-vs16-x64\php.exe' -d extension=pdo_sqlite vendor/bin/phpunit --do-not-cache-result --testdox tests/Feature/SvpTransitionEvidenceTest.php
-```
-
-Recorded console result
-
-```text
-PHPUnit 10.5.64 by Sebastian Bergmann and contributors.
-
-Runtime:       PHP 8.1.10
-
-........                                                            8 / 8 (100%)
-
-Time: 00:01.368, Memory: 44.00 MB
-
-Svp Transition Evidence (Tests\Feature\SvpTransitionEvidence)
- ✔ Incomplete posting does not advance from either entry point
- ✔ Valid posting advances once and records history
- ✔ Comparison uses separate thresholds and flags uncertain or short periods
- ✔ Stale task cannot overwrite a returned pr
- ✔ Chain review flags unrelated records and accepts matching links
- ✔ Related forms compile and review shows findings
- ✔ Missing budget approval blocks finalization
- ✔ Wrong actor or changed proof cannot release draft
-
-OK (8 tests, 43 assertions)
-```
-
-The controller and service tests checked rollback, active proof, file integrity, a saved draft, changed PR status, denied access by another actor, status and audit history, a repeat call, mismatched downstream links, missing Budget approval and amounts at and one cent above both thresholds. Blade templates were compiled and parsed. PHP syntax and git whitespace checks passed. The initial fixture used text for amounts, which prevented numeric range selection in SQLite. Correcting those test columns to decimal resolved that setup error.
-
-The run did not exercise browser interaction, full route middleware, production, MySQL row locking under concurrency or every signature path. Relevant existing suites include `tests/Feature/ProcurementReadinessTest.php`, `tests/Feature/BudgetObligationTest.php` and `tests/Feature/PurchaseOrderSignatureWorkflowTest.php`. They were not rerun here. Review existing transactions separately. No historical record was reclassified.
-
-### Demonstration and screenshots
-
-Use an authorized local test account and fabricated data. Use one pending task throughout. Do not submit anything to the external portal.
-
-1. As BACSEC-003, open Pending Posting and select a pending SVP task, for example PHP 75,000. Capture the task ID, PR status and assigned office.
-2. Enter the dates and a mock PhilGEPS reference. Choose Mark as Posted without proof. Capture the rejection and the same pending task. Save as Pending Posting if more information is needed.
-3. On the posting form, attach a mock PDF using Proof of posting, verify the dates and reference and mark it posted. Capture the resulting status and record reference.
-4. Open View Timeline or the matching SVP Monitoring record. Capture Workflow evidence, the two conditional posting comparisons and the routing entry to Ready for RFQ. Include the matching audit actions with private data obscured.
-5. Capture the local test summary. Identify simulations in the captions. During MySQL acceptance testing, also record parallel attempts, reviewer, method, ABC, legal basis, publication evidence, expected and observed results and exceptions.
-
-### Manuscript and Appendix P
-
-Chapter IV, Development and Testing, should report the sample, environment, observed checks and remaining exceptions. Attach the redacted evidence to the test appendix. In Chapter V retain the open statutory review and MySQL verification. Keep later developer tests separate from participant ratings.
-
-**Suggested Appendix P remarks**
-
-PaperTrail now checks posting evidence before releasing an assigned SVP task for RFQ preparation. BAC personnel can review linked records and compare posting requirements. Eight isolated tests passed with 43 assertions. Validation of all applicable transitions and documentary requirements remains pending with the municipal BAC and Accounting Office.
-
-**Before closing this item** obtain a dated review of the applicable methods, LGU classification, thresholds, transition dates, posting channels, deadlines, required records, authorized signers and exceptions. Reconcile the local routing band with that review. Trace representative cases from PR through inspection and accounting on a dedicated MySQL test environment, including cases outside the local posting band. Record corrective work, retest outcomes and reviewer acceptance. This report does not establish COA certification.
+The evidence supports the specific implementation and test claims stated in each linked report. A local automated test is evidence of tested software behavior in that environment. It is not, by itself, proof of legal compliance, real-world operational performance, user acceptance, or independent security assurance. Any missing review, production test, representative sample, or external measurement is called out in the relevant report and should remain visible in the manuscript.

@@ -52,6 +52,7 @@
         'supporting_document' => 'Supporting Document',
         'scanned_document' => 'Scanned Document',
         'quotation' => 'Quotation',
+        ...($document instanceof \App\Models\PurchaseOrder ? \App\Services\PoChecklist::FILES : []),
         'eligibility_document' => 'Eligibility Document',
         'bac_document' => 'BAC Document',
         'signed_document' => 'Signed Document',

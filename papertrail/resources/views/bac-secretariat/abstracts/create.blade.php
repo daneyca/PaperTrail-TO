@@ -58,7 +58,8 @@
                     <button type="button" onclick="printAbstractDocument()">Print</button>
                 </section>
 
-                @include('bac-secretariat.abstracts.partials.abstract-excel-form', [
+                @include('partials.svp-quotation-review')
+    @include('bac-secretariat.abstracts.partials.abstract-excel-form', [
                     'abstract' => $abstract,
                     'sourceDocument' => $sourceDocument,
                     'sourceRfq' => $sourceRfq,

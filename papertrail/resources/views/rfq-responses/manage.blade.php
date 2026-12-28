@@ -34,7 +34,10 @@
                 @endif
             @elseif (! $responseWorkflow->officerSignatureIsCurrent($rfq))
                 <p class="rfq-response-errors">The issued RFQ no longer matches the signed document. Supplier invitations are unavailable until the RFQ is reviewed.</p>
+            @elseif (! $rfq->opening_public_key)
+                <p>Before inviting suppliers online, ask the BAC Chair to register a key under Sealed Quotations. Physical envelopes follow the existing procedure.</p>
             @else
+                <p>Scheduled opening · {{ $rfq->opening_at->timezone('Asia/Manila')->format('M d, Y h:i A') }} PHT. Choose a response deadline ending before opening.</p>
                 <p>Electronically signed by <strong>{{ $officerSignature->signer_name }}</strong>. Create a private link for each supplier. Suppliers enter their prices, contact number, TIN, and signature online.</p>
                 <form method="POST" action="{{ route('head-office.rfqs.quotations.invite', $rfq) }}" class="rfq-response-fields">
                     @csrf
@@ -49,13 +52,13 @@
                     @foreach ($supplierQuotes as $quote)
                         <tr><td>{{ $quote->supplier_name }}</td><td>{{ in_array($quote->status, ['pending', 'viewed']) && $quote->expires_at->isPast() ? 'Expired' : str($quote->status)->title() }}</td>
                             <td>{{ ($quote->submitted_at ?: $quote->expires_at)->timezone('Asia/Manila')->format('M d, Y h:i A') }} PHT</td>
-                            <td>{{ $quote->total_amount !== null ? 'PHP '.number_format((float) $quote->total_amount, 2) : 'Awaiting quotation' }}</td>
+                            <td>{{ $quote->total_amount !== null ? 'PHP '.number_format((float) $quote->total_amount, 2) : ($quote->status === 'sealed' ? 'Sealed until opening' : 'Awaiting quotation') }}</td>
                             <td><div class="rfq-response-actions">
                                 @if ($quote->isOpen())
                                     <button type="button" class="dashboard-action secondary-action" data-copy-rfq-link="{{ route('rfq-response.show', $quote->link_token) }}">Copy Supplier Link</button>
                                     <form method="POST" action="{{ route('head-office.rfqs.quotations.cancel', [$rfq, $quote]) }}">@csrf @method('PATCH')<button type="submit" class="dashboard-action secondary-action">Cancel Link</button></form>
                                 @endif
-                                @if ($quote->submitted_at)<a class="dashboard-action secondary-action" href="{{ route('head-office.rfqs.quotations.show', [$rfq, $quote]) }}">{{ $quote->status === 'submitted' ? 'Review Quotation' : 'View Quotation' }}</a>@endif
+                                @if ($quote->submitted_at && $quote->status !== 'sealed')<a class="dashboard-action secondary-action" href="{{ route('head-office.rfqs.quotations.show', [$rfq, $quote]) }}">{{ $quote->status === 'submitted' ? 'Review Quotation' : 'View Quotation' }}</a>@endif
                             </div></td></tr>
                     @endforeach
                 </tbody></table></div>

@@ -1,0 +1,8 @@
+Operation,Successful,Failed,Min_ms,Max_ms,Mean_ms,Median_ms
+Login,10,0,14.5,299.23,49.91,22.52
+"Users report",0,10,,,,
+Dashboard,10,0,108.35,476.14,194.17,162.31
+"PR model insert",10,0,2.58,7.91,4.18,3.63
+"Tracking list",10,0,130.51,319.87,226.37,246.37
+"PR movement detail",10,0,79.49,904.96,213.63,111.63
+"Abstract submission and routing",0,10,,,,

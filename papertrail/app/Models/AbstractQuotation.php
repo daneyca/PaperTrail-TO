@@ -23,6 +23,7 @@ class AbstractQuotation extends Model
     protected $table = 'abstracts';
 
     protected $fillable = [
+        'svp_review',
         'source_pr_document_id',
         'source_rfq_id',
         'source_bac_resolution_id',
@@ -58,6 +59,7 @@ class AbstractQuotation extends Model
     ];
 
     protected $casts = [
+        'svp_review' => 'array',
         'abstract_date' => 'date',
         'abc_amount' => 'decimal:2',
         'lowest_total_amount' => 'decimal:2',

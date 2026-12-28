@@ -141,6 +141,10 @@ class DocumentResolverService
             return false;
         }
 
+        if ($document instanceof PurchaseOrder && $user->isOfficeDocumentPreparer()) {
+            return $document->isEditable() && $user->canManageSvpDocuments() && (int) $document->prepared_by_user_id === (int) $user->id;
+        }
+
         if ($user->isAdmin()) {
             return true;
         }

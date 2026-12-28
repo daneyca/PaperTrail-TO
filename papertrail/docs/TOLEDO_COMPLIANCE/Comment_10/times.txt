@@ -1,0 +1,70 @@
+Login,1,299.2263,1,302
+Users report,1,38.116,0,302
+Dashboard,1,275.0396,1,200
+PR model insert,1,3.5693,1,model
+Tracking list,1,294.6486,1,200
+PR movement detail,1,110.8201,1,200
+Abstract submission and routing,1,124.0588,0,302
+Login,2,16.0177,1,302
+Users report,2,12.8356,0,302
+Dashboard,2,109.8174,1,200
+PR model insert,2,2.5849,1,model
+Tracking list,2,130.509,1,200
+PR movement detail,2,79.4933,1,200
+Abstract submission and routing,2,49.4296,0,302
+Login,3,14.4987,1,302
+Users report,3,9.5168,0,302
+Dashboard,3,111.9848,1,200
+PR model insert,3,2.961,1,model
+Tracking list,3,134.4827,1,200
+PR movement detail,3,96.5036,1,200
+Abstract submission and routing,3,57.6887,0,302
+Login,4,18.4925,1,302
+Users report,4,9.8427,0,302
+Dashboard,4,108.3529,1,200
+PR model insert,4,3.2298,1,model
+Tracking list,4,145.2563,1,200
+PR movement detail,4,80.087,1,200
+Abstract submission and routing,4,57.0788,0,302
+Login,5,21.1868,1,302
+Users report,5,14.1069,0,302
+Dashboard,5,167.7555,1,200
+PR model insert,5,4.8365,1,model
+Tracking list,5,319.8746,1,200
+PR movement detail,5,904.9562,1,200
+Abstract submission and routing,5,166.3024,0,302
+Login,6,29.287,1,302
+Users report,6,18.6512,0,302
+Dashboard,6,156.8612,1,200
+PR model insert,6,4.0959,1,model
+Tracking list,6,307.7181,1,200
+PR movement detail,6,179.6911,1,200
+Abstract submission and routing,6,293.3541,0,302
+Login,7,31.779,1,302
+Users report,7,17.5758,0,302
+Dashboard,7,476.1431,1,200
+PR model insert,7,7.9097,1,model
+Tracking list,7,294.6063,1,200
+PR movement detail,7,372.0849,1,200
+Abstract submission and routing,7,165.7661,0,302
+Login,8,23.8493,1,302
+Users report,8,14.9996,0,302
+Dashboard,8,209.5863,1,200
+PR model insert,8,3.2802,1,model
+Tracking list,8,198.5259,1,200
+PR movement detail,8,115.2721,1,200
+Abstract submission and routing,8,114.2942,0,302
+Login,9,24.3346,1,302
+Users report,9,13.9244,0,302
+Dashboard,9,202.6977,1,200
+PR model insert,9,5.6066,1,model
+Tracking list,9,294.2219,1,200
+PR movement detail,9,112.4372,1,200
+Abstract submission and routing,9,138.823,0,302
+Login,10,20.4579,1,302
+Users report,10,41.9413,0,302
+Dashboard,10,123.4745,1,200
+PR model insert,10,3.6879,1,model
+Tracking list,10,143.8669,1,200
+PR movement detail,10,84.9432,1,200
+Abstract submission and routing,10,55.4121,0,302

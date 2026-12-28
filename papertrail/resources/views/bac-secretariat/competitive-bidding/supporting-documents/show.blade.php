@@ -32,6 +32,8 @@
         </div>
     @endif
 
+    @include('bac-secretariat.competitive-bidding.supporting-documents._timeline')
+
     <section class="cb-support-summary" aria-label="Supporting document summary">
         <div>
             <span>Project File</span>

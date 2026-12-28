@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CLI Arguments" tests="11" assertions="63" errors="0" failures="0" skipped="0" time="3.036980">
+    <testsuite name="Tests\Feature\SvpTimelineReviewTest" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTimelineReviewTest.php" tests="3" assertions="20" errors="0" failures="0" skipped="0" time="0.993145">
+      <testcase name="test_linked_posting_and_proof" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTimelineReviewTest.php" line="13" class="Tests\Feature\SvpTimelineReviewTest" classname="Tests.Feature.SvpTimelineReviewTest" assertions="5" time="0.762260"/>
+      <testcase name="test_notice_boundaries" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTimelineReviewTest.php" line="57" class="Tests\Feature\SvpTimelineReviewTest" classname="Tests.Feature.SvpTimelineReviewTest" assertions="6" time="0.094080"/>
+      <testcase name="test_drafts_and_submission_rules" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTimelineReviewTest.php" line="77" class="Tests\Feature\SvpTimelineReviewTest" classname="Tests.Feature.SvpTimelineReviewTest" assertions="9" time="0.136805"/>
+    </testsuite>
+    <testsuite name="Tests\Feature\SvpTransitionEvidenceTest" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" tests="8" assertions="43" errors="0" failures="0" skipped="0" time="2.043834">
+      <testcase name="test_incomplete_posting_does_not_advance_from_either_entry_point" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" line="60" class="Tests\Feature\SvpTransitionEvidenceTest" classname="Tests.Feature.SvpTransitionEvidenceTest" assertions="11" time="0.543581"/>
+      <testcase name="test_valid_posting_advances_once_and_records_history" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" line="82" class="Tests\Feature\SvpTransitionEvidenceTest" classname="Tests.Feature.SvpTransitionEvidenceTest" assertions="6" time="0.151133"/>
+      <testcase name="test_comparison_uses_separate_thresholds_and_flags_uncertain_or_short_periods" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" line="94" class="Tests\Feature\SvpTransitionEvidenceTest" classname="Tests.Feature.SvpTransitionEvidenceTest" assertions="6" time="0.131933"/>
+      <testcase name="test_stale_task_cannot_overwrite_a_returned_pr" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" line="111" class="Tests\Feature\SvpTransitionEvidenceTest" classname="Tests.Feature.SvpTransitionEvidenceTest" assertions="3" time="0.143964"/>
+      <testcase name="test_chain_review_flags_unrelated_records_and_accepts_matching_links" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" line="120" class="Tests\Feature\SvpTransitionEvidenceTest" classname="Tests.Feature.SvpTransitionEvidenceTest" assertions="8" time="0.111333"/>
+      <testcase name="test_related_forms_compile_and_review_shows_findings" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" line="140" class="Tests\Feature\SvpTransitionEvidenceTest" classname="Tests.Feature.SvpTransitionEvidenceTest" assertions="4" time="0.190213"/>
+      <testcase name="test_missing_budget_approval_blocks_finalization" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" line="150" class="Tests\Feature\SvpTransitionEvidenceTest" classname="Tests.Feature.SvpTransitionEvidenceTest" assertions="1" time="0.338047"/>
+      <testcase name="test_wrong_actor_or_changed_proof_cannot_release_draft" file="C:\laragon\www\PaperTrail\papertrail\tests\Feature\SvpTransitionEvidenceTest.php" line="156" class="Tests\Feature\SvpTransitionEvidenceTest" classname="Tests.Feature.SvpTransitionEvidenceTest" assertions="4" time="0.433631"/>
+    </testsuite>
+  </testsuite>
+</testsuites>

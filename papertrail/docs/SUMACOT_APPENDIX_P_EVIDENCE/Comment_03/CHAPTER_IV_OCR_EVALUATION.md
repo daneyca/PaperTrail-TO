@@ -2,12 +2,18 @@
 
 ## Evaluation procedure
 
-A pilot OCR run used 50 fabricated Purchase Request forms (PR001–PR050). The forms were digitally rendered as PNG images and contained office-specific purposes, nine related items, quantities, unit costs, and calculated totals. The local OCR engine was Tesseract v5.5.6.20261219 using English and page segmentation mode 4. PaperTrail compared the original, uncorrected OCR output with a text reference using character error rate (CER) and word error rate (WER).
+The project team scanned two pilot Purchase Request sample forms, PR001 and PR002, and uploaded the resulting images to PaperTrail’s OCR Evaluation module. The module compared the OCR output with the reference transcription for each sample and reported character error rate (CER) and word error rate (WER). The OCR engine shown in the saved PR002 comparison was Tesseract v5.5.6.20261219, English, page segmentation mode 4.
 
-The pooled synthetic-image pilot result was CER 9.99% (4,979 character edits among 49,855 reference characters), WER 25.51% (2,547 word edits among 9,985 reference words), and derived character accuracy 90.01%. Field extraction accuracy was not measured.
+The system summary showed two of two samples compared. PR001 had CER 25.19% and WER 36.36%. PR002 had CER 10.10% and WER 24.88%. The pooled two-sample summary displayed CER 15.40%, WER 28.37%, and derived character accuracy 84.60%.
 
-## Limitation and interpretation
+## Interpretation and limitation
 
-The 50 forms were fabricated and digitally rendered; they were not physical PRs scanned from paper. Their reference text was generated from the same source as the forms and has not been independently verified. The results therefore describe a clean synthetic-image pilot and must not be generalized to actual municipal PR scans. They do not measure performance under print/scan blur, skew, handwriting, stamps, or other paper artifacts. The 25.51% WER also indicates that recognized words still require human review. Further evaluation using printed-and-scanned forms or authorized scanned PRs, independently checked references, and field-level comparisons is needed before making a claim about real PR accuracy.
+These are measured results for the two scanned pilot samples only. They show that the OCR evaluation function was used to calculate character- and word-level errors, addressing the absence of empirical OCR metrics noted by the panel. They do not establish expected accuracy for every Purchase Request or every scan condition. The sample images are marked for pilot use and should not be presented as official procurement records.
 
-**Use note:** This is draft text for the manuscript. Keep the recommendation marked partially addressed until the instructor accepts the sample method and scan-based evidence is collected.
+The separate Sumacot Suggestion 6 requests a 50-document evaluation. That recommendation is tracked independently. Do not use the two-sample rates as results for the 50-image pilot, and do not combine rates from different sample sets.
+
+## Suggested Chapter IV wording
+
+“The OCR Evaluation module was used to compare two pilot Purchase Request sample images with their reference transcriptions. The system displayed a pooled character error rate (CER) of 15.40% and word error rate (WER) of 28.37%, with derived character accuracy of 84.60%. PR001 produced CER 25.19% and WER 36.36%, while PR002 produced CER 10.10% and WER 24.88%. These results describe the two evaluated pilot samples and are not a general accuracy guarantee for all municipal Purchase Requests.”
+
+Before final submission, verify that the screenshot values and sample IDs match the saved OCR Evaluation records, and use the proper description of how the image files were produced.

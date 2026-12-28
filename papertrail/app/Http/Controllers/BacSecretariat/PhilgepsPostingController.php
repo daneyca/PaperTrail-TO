@@ -254,6 +254,10 @@ class PhilgepsPostingController extends Controller
         $document = $this->catalog->resolve($data['related_document_type'], $data['related_document_id']);
         abort_unless($this->documentResolver->canView($user, $document), 403);
 
+        if ($document instanceof \App\Models\Rfq && $data['status'] === PhilgepsPosting::STATUS_POSTED) {
+            app(\App\Services\SvpTimelineReview::class)->checkNotice($document, $data['posting_date'], $data['closing_at']);
+        }
+
         return $document;
     }
 

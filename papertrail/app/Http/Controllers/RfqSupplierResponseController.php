@@ -44,10 +44,13 @@ class RfqSupplierResponseController extends Controller
             $locked = Rfq::whereKey($rfq->id)->lockForUpdate()->firstOrFail();
             $readiness = app(\App\Services\ProcurementReadinessService::class);
             $readiness->assertReady($readiness->rfqInvitation($locked), 'supplier_name');
+            if (!$locked->opening_public_key || !$locked->opening_at || Carbon::parse($data['expires_on'],'Asia/Manila')->endOfDay()->gte($locked->opening_at)) {
+                throw ValidationException::withMessages(['expires_on'=>'Ask the BAC Chair to set up sealed opening first. The response deadline must end before the opening.']);
+            }
             $snapshot = $this->workflow->issuedSnapshot($locked);
             $name = trim($data['supplier_name']);
             if ($locked->supplierQuotations()->whereRaw('LOWER(supplier_name) = ?', [mb_strtolower($name)])
-                ->whereNotIn('status', ['rejected', 'cancelled'])->where(fn ($active) => $active->whereIn('status', ['submitted', 'verified'])->orWhere('expires_at', '>', now()))->exists()) {
+                ->whereNotIn('status', ['rejected', 'cancelled'])->where(fn ($active) => $active->whereIn('status', ['sealed', 'submitted', 'verified'])->orWhere('expires_at', '>', now()))->exists()) {
                 throw ValidationException::withMessages(['supplier_name' => 'This supplier already has an active or received quotation for this RFQ.']);
             }
             $token = Str::random(64);
@@ -67,6 +70,7 @@ class RfqSupplierResponseController extends Controller
     {
         $this->authorizeRfq($request, $rfq);
         abort_unless((int) $quotation->rfq_id === (int) $rfq->id, 404);
+        abort_if($quotation->status === 'sealed', 403, 'Awaiting official BAC opening.');
         return view('rfq-responses.review', ['rfq' => $rfq, 'quotation' => $quotation]);
     }
 

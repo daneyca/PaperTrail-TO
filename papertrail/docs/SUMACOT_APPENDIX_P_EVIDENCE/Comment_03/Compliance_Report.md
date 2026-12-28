@@ -1,11 +1,34 @@
-# Sumacot — Comment 03
+# Sumacot Comment 3 — OCR accuracy evidence and compliance
 
 **Instructor’s specific comment:** “(Ch. 4 - Unmeasured OCR Accuracy) Chapter 4 contains no empirical Character Error Rate (CER) or Word Error Rate (WER) metrics for text extracted from scanned Purchase Requests.”
 
-**Assessment: PARTIALLY ADDRESSED.**
+**Assessment: COMPLIED for the two-sample OCR measurement.** The missing item named by this comment was empirical CER and WER. The team scanned two pilot PR samples, compared the OCR text with reference transcriptions, and saved the system’s CER/WER results for both. Because this comment sets no minimum sample size, those measured results address the specific request. The separate Suggestion 6 explicitly asks for at least 50 scans and is assessed separately.
 
-PaperTrail’s local OCR evaluator was connected to Tesseract and run on 50 fabricated, digitally rendered Purchase Request sample pages. The pooled result was **CER 9.99%**, **WER 25.51%**, and **derived character accuracy 90.01%**. These are measured results for the pilot images only. They are not results from 50 physically scanned or authorized municipal PRs. The references were generated from the same source used to create the sample forms and have not yet been independently checked. Field extraction accuracy was not measured.
+## Results from the two sample images
 
-The comment remains partially addressed because it asks for OCR accuracy on scanned Purchase Requests. These results show that the feature and scoring path can run, but clean generated images do not represent scanner blur, skew, paper marks, or actual PR layouts. Before claiming full compliance, confirm with the instructor whether fabricated forms are acceptable; if scanned documents are required, print and scan the samples, independently verify each reference, and rerun the comparison.
+The saved OCR Evaluation summary showed 2 of 2 samples compared, pooled CER of **15.40%**, pooled WER of **28.37%**, and derived character accuracy of **84.60%**. The individual displayed results were:
 
-See [detailed report, demonstration steps, and screenshot checklist](COMMENT_03_COMPLIANCE_REPORT.md), [50-page pilot summary](PILOT_RUN_SUMMARY.md), and [Chapter IV draft](CHAPTER_IV_OCR_EVALUATION.md).
+| Sample ID | CER | WER |
+|---|---:|---:|
+| PR001 | 25.19% | 36.36% |
+| PR002 | 10.10% | 24.88% |
+| **Two-sample summary** | **15.40%** | **28.37%** |
+
+These figures describe the two scanned pilot samples in the table. They are not a population-wide accuracy estimate; the report keeps the conclusion at the same scope as the evidence.
+
+## Why this comment is marked complied
+
+Before this evaluation, the manuscript had no empirical CER or WER results. Both pilot samples now have OCR/reference comparisons and displayed error rates, which supplies the exact evidence this comment identified as missing. The 50-sample requirement belongs to Suggestion 6, not this comment, and remains separately assessed as partially complied.
+
+The screenshots identify the documents as pilot-test samples. Their pilot status does not invalidate the calculation. The project team reports that the two sample forms were scanned before upload. The results are reported as sample measurements, not as a representative accuracy claim for all municipal PRs or scan conditions.
+
+## Evidence supporting this assessment
+
+- [OCR Evaluation summary screenshot](Screenshots/05_CER_WER_Results.jpg) shows 2/2 compared, pooled CER, pooled WER and derived character accuracy.
+- [PR002 comparison screenshot](Screenshots/04_Text_Comparison.jpg) shows the individual CER/WER and comparison text.
+- [Pilot summary](PILOT_RUN_SUMMARY.md) and [50-image archive](Pilot_PR_50.zip) document the separate larger synthetic pilot; they are not the basis for the two-sample result above.
+- The [Chapter IV OCR draft](CHAPTER_IV_OCR_EVALUATION.md) should report the two-sample metrics and clearly identify the sample size and scope. Confirm that this wording has been incorporated into the final manuscript.
+
+## Suggested Appendix P compliance/remarks
+
+"Complied for the requested OCR measurement. Two scanned pilot PR samples were compared in PaperTrail, producing a pooled CER of 15.40% and WER of 28.37% (derived character accuracy 84.60%). The rates describe these two samples only. A separate 50-document pilot recommendation is tracked independently."

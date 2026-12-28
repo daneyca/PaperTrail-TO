@@ -116,7 +116,7 @@
                     </div>
                     <a href="{{ route('head-office.purchase-orders.index') }}">Back</a>
                     <button type="submit" name="save_action" value="draft">Save Draft</button>
-                    <button type="submit" name="save_action" value="submit" onclick="return confirm('Submit this Purchase Order?');">Submit</button>
+                    <span>Save a draft first, then attach the three required documents before submitting.</span>
                     <button type="button" onclick="addPurchaseOrderRow()">Add Row</button>
                     <button type="button" id="removeEmptyPoRowsBtn">Remove Empty Rows</button>
                     <button type="button" onclick="printPurchaseOrderDocument()">Print</button>

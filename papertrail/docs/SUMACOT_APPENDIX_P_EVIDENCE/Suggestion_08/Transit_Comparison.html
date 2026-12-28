@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaperTrail | Transit time study</title>
+<style>body{margin:4%;font:16px system-ui;color:#10264a}table{border-collapse:collapse;width:100%}th,td{padding:10px;border:1px solid #bcd;text-align:left}th,tfoot{background:#eff5ff}input{width:95%;min-width:65px;font:inherit;border:0;border-bottom:1px solid #369}button{padding:10px;margin:14px 6px 0 0}@media print{button{display:none}}</style>
+<h1>Municipal document transit times</h1>
+<p>Record one comparable pair per row in minutes. Measure from dispatch to receipt at the next office, excluding review. Use the same document type and route. Retain the two dated source records under an anonymous pair ID. Blank or incomplete pairs are excluded. Negative savings indicate slower transit.</p>
+<table><thead><tr><th>Route and pair ID</th><th>Manual</th><th>PaperTrail</th><th>Minutes saved</th><th>Reduction</th></tr></thead><tbody></tbody><tfoot><tr><th>Matched totals</th><td colspan="4">Awaiting observations</td></tr></tfoot></table>
+<button onclick="add()">Add pair</button><button onclick="print()">Print or save PDF</button><p>Save the completed table as PDF before closing. Entries are local and temporary.</p>
+<script>
+const body=document.querySelector('tbody');
+function add(label=''){const row=body.insertRow();row.innerHTML='<td><input aria-label="Route and ID"></td><td><input type="number" min="0.01" step="any" aria-label="Manual minutes"></td><td><input type="number" min="0" step="any" aria-label="PaperTrail minutes"></td><td>—</td><td>—</td>';row.querySelector('input').value=label}
+['Requesting office → BAC','BAC → Requesting office','Requesting office → Controller'].forEach(add);
+body.oninput=()=>{let m=0,p=0,n=0;for(const row of body.rows){const [id,a,b]=row.querySelectorAll('input'),x=a.valueAsNumber,y=b.valueAsNumber,ok=id.value.trim()&&x>0&&y>=0;row.cells[3].textContent=ok?(x-y).toFixed(2):'—';row.cells[4].textContent=ok?((x-y)*100/x).toFixed(2)+'%':'—';if(ok){m+=x;p+=y;n++}}
+document.querySelector('tfoot td').textContent=n?n+' pairs · '+m.toFixed(2)+' manual · '+p.toFixed(2)+' PaperTrail · '+(m-p).toFixed(2)+' min saved · '+((m-p)*100/m).toFixed(2)+'% reduction':'Awaiting observations'}
+</script></html>

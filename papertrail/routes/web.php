@@ -137,6 +137,8 @@ Route::middleware(['guest', 'no.cache'])->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:password-recovery')->name('password.update');
 });
 
+Route::get('/paper/{type}/{id}/{serial}', [\App\Services\PaperSerial::class, 'verify'])->whereIn('type',['pr','bac'])->whereNumber('id')->where('serial','[0-9A-F]{20}')->middleware('throttle:30,1,paper')->name('paper.verify');
+
 Route::middleware(['no.cache', 'throttle:60,1,rfq-response'])->prefix('rfq-response')->name('rfq-response.')->group(function () {
     Route::get('/{token}', [\App\Http\Controllers\PublicRfqResponseController::class, 'show'])->where('token', '[A-Za-z0-9]{64}')->name('show');
     Route::post('/{token}', [\App\Http\Controllers\PublicRfqResponseController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1,rfq-response-submit')->name('submit');
@@ -307,6 +309,7 @@ Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page', 'thr
         Route::get('/competitive-bidding/supporting-documents/{record}/transmittal', [\App\Http\Controllers\BacSecretariat\CompetitiveBiddingTransmittalController::class, 'create'])->name('competitive-bidding.transmittal.create');
         Route::post('/competitive-bidding/supporting-documents/{record}/transmittal', [\App\Http\Controllers\BacSecretariat\CompetitiveBiddingTransmittalController::class, 'store'])->name('competitive-bidding.transmittal.store');
         Route::get('/competitive-bidding/supporting-documents/{record}/transmittal/{document}', [\App\Http\Controllers\BacSecretariat\CompetitiveBiddingTransmittalController::class, 'show'])->name('competitive-bidding.transmittal.show');
+        Route::patch('/competitive-bidding/supporting-documents/{record}/timeline', [CompetitiveBiddingSupportingDocumentController::class, 'timeline'])->name('competitive-bidding.supporting-documents.timeline');
         Route::post('/competitive-bidding/supporting-documents/{record}/suppliers', [CompetitiveBiddingSupportingDocumentController::class, 'storeSupplier'])->name('competitive-bidding.supporting-documents.suppliers.store');
         Route::patch('/competitive-bidding/supporting-documents/{record}/suppliers/{supplier}', [CompetitiveBiddingSupportingDocumentController::class, 'updateSupplier'])->name('competitive-bidding.supporting-documents.suppliers.update');
         Route::post('/competitive-bidding/supporting-documents/{record}/suppliers/{supplier}/decision-notice', [CompetitiveBiddingSupportingDocumentController::class, 'retrySupplierNotice'])->name('competitive-bidding.supporting-documents.suppliers.notify');
@@ -881,6 +884,15 @@ Route::middleware(['no.cache', 'auth', 'password.changed', 'remember.page', 'thr
         Route::post('/{deliberation}/comments', [BacMemberDeliberationController::class, 'storeComment'])->name('comments.store');
         Route::patch('/{deliberation}/recommendation', [BacMemberDeliberationController::class, 'updateRecommendation'])->name('recommendation');
     });
+    Route::middleware(['role:bac-chair','permission:review.bac','no.cache','throttle:30,1,rfq-opening'])
+        ->prefix('bac-chair/sealed-quotations')->name('bac-chair.sealed.')
+        ->controller(\App\Http\Controllers\RfqOpeningController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/{rfq}/register', 'register')->middleware('throttle:6,1,opening-register')->name('register');
+            Route::post('/{quotation}/challenge', 'challenge')->name('challenge');
+            Route::post('/{quotation}/open', 'open')->middleware('throttle:10,1,opening-release')->name('open');
+        });
+
     Route::get('/bac-chair/dashboard', [DashboardController::class, 'bacChair'])
         ->middleware('role:bac-chair')
         ->name('bac-chair.dashboard');

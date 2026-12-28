@@ -15,7 +15,11 @@
             <span>Response deadline: {{ $quotation->expires_at->timezone('Asia/Manila')->format('M d, Y h:i A') }} PHT</span></div>
         @if (session('status'))<p class="rfq-response-alert" role="status">{{ session('status') }}</p>@endif
         @if ($errors->any())<div class="rfq-response-errors" role="alert"><strong>Please check the following:</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-        @if ($quotation->isOpen())
+        @if ($quotation->status === 'sealed')
+            <p class="rfq-response-alert">Quotation sealed. Prices are unavailable until the official BAC opening.</p>
+        @elseif ($quotation->isOpen() && !$quotation->rfq->opening_public_key)
+            <p>Electronic submissions are paused until the BAC Chair registers the opening key. Contact the requesting office.</p>
+        @elseif ($quotation->isOpen())
             <p class="rfq-response-intro">Review the RFQ, enter your prices and supplier details, then sign and submit. Required fields are marked *. Your response is available to the staff handling this RFQ.</p>
             <form method="POST" action="{{ route('rfq-response.submit', $token) }}" data-rfq-response-form>
                 @csrf
@@ -38,7 +42,7 @@
                     <input type="hidden" name="signature_data" value="{{ old('signature_data') }}" data-signature-data>
                     <button type="button" class="rfq-response-secondary" data-clear-signature>Clear signature</button>
                     <label class="rfq-response-consent-check"><input type="checkbox" name="signature_consent" value="1" required @checked(old('signature_consent'))><span>{{ \App\Services\RfqSupplierWorkflowService::CONSENT }}</span></label>
-                    <p>Once submitted, this quotation is locked for staff review. Check all prices, your contact number, and your TIN before submitting.</p>
+                    <p>After validation, PaperTrail encrypts your quotation for BAC opening. Check all prices, your contact number, and your TIN before submitting.</p>
                     <button type="submit">Sign and Submit Quotation</button>
                 </section>
             </form>

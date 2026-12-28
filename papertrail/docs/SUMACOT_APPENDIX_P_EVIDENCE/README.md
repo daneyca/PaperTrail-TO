@@ -1,33 +1,41 @@
 # Sir Sumacot Appendix P evidence
 
-This folder organizes evidence by the 23 numbered comments and recommendations in Appendix P. Each comment has a separate folder. Put the relevant report, test output, official confirmation and genuine screenshots in that comment's folder. Use descriptive filenames with a date. Redact personal or confidential procurement details before sharing screenshots.
+The panel sheet numbers each section separately. Folder names follow those numbers. An evidence folder alone does not establish compliance. Redact confidential information before sharing.
 
-## Evidence index
+## Comments
 
-| Comment | Subject | Current evidence or status |
+| Folder | Subject | Report |
 |---|---|---|
-| 1 | Chapter IV statutory procurement compliance | See [Comment 1 report](Comment_01/Compliance_Report.md). Focused local automated checks are recorded. The implementation is **partially complied** pending LGU rule confirmation and wider MySQL/workflow verification. Capture real local UI screenshots when available. |
-| 2 | Sample of procurement officers | Manuscript response and respondent records need review. Do not add participant identities to shared evidence. |
-| 3 | OCR accuracy | CER/WER results are not available. Requires a defined test set of at least 50 scanned records and documented scoring. |
-| 4 | Bid confidentiality | An authorized security assessment and its actual findings are needed. |
-| 5 | Deterministic statutory workflow checks | Review for possible implementation after applicable rules and scope are confirmed. |
-| 6 | Bid arithmetic and ranking | Verify calculation module, test records, and BAC review requirements. |
-| 7 | Cryptographic sealed bidding | Verify scope, threat model, key custody and authorized opening process before implementation. |
-| 8 | Documentary checklist | Confirm each mandatory attachment and workflow stage with LGU procurement and accounting. |
-| 9 | QR and barcode tracking | Review implementation and evidence requirements. |
-| 10 | OCR performance on 50 scans | Collect actual sample and measured results. |
-| 11 | University title-page format | Obtain current naming guidance from the university. |
-| 12 | Paper transit-time comparison | Needs recorded, comparable manual and system task times. |
-| 13 | Access logs and quotation protection | Requires security design review and authorized assessment evidence. |
-| 14 | Complexity and test coverage | Add measured tool output and the tested revision identifier. |
-| 15 | Project title and positioning | Confirm wording throughout the manuscript and evidence. |
-| 16 | Municipal MOU or evaluation certification | Requires a genuine signed municipal record. |
-| 17 | Official document numbers and dates | Obtain LGU and COA-related review of numbering and date rules. |
-| 18 | Certificate-based signature validation | Requires institutional/certificate arrangements and validation evidence. |
-| 19 | Accurate AI label | Confirm manuscript and interface labels describe actual functions. |
-| 20 | Supplier quotation penetration testing | Requires an authorized independent report. |
-| 21 | Records retention | Requires an approved applicable schedule and test evidence. |
-| 22 | Supplier notices | Preserve local test output and obtain live delivery evidence. |
-| 23 | Dual authorization | Preserve tests and obtain responsible office confirmation. |
+| [Comment_01](Comment_01/) | Chapter IV statutory procurement compliance | [View report](Comment_01/Compliance_Report.md) |
+| [Comment_02](Comment_02/) | Sample of procurement officers | [View report](Comment_02/Compliance_Report.md) |
+| [Comment_03](Comment_03/) | OCR accuracy | [View report](Comment_03/COMMENT_03_COMPLIANCE_REPORT.md) |
+| [Comment_04](Comment_04/) | Bid confidentiality | [View report](Comment_04/Compliance_Report.md) |
 
-Only Comment 1 has a completed report in this folder so far. Folder creation alone does not establish compliance. Keep unavailable evidence marked as pending until it is collected and reviewed.
+## Suggestions
+
+| Folder | Subject | Report |
+|---|---|---|
+| [Suggestion_01](Suggestion_01/) | Deterministic statutory workflow checks | [View report](Suggestion_01/Compliance_Report.md) |
+| [Suggestion_02](Suggestion_02/) | Bid arithmetic and ranking | [View report](Suggestion_02/Compliance_Report.md) |
+| [Suggestion_03](Suggestion_03/) | Cryptographic sealed bidding | [View report](Suggestion_03/Compliance_Report.md) |
+| [Suggestion_04](Suggestion_04/) | Documentary checklist | [View report](Suggestion_04/Compliance_Report.md) |
+| [Suggestion_05](Suggestion_05/) | QR and barcode tracking | [View report](Suggestion_05/Compliance_Report.md) |
+| [Suggestion_06](Suggestion_06/) | Character accuracy and field extraction on at least 50 scans | [View report](Suggestion_06/Compliance_Report.md) |
+| [Suggestion_07](Suggestion_07/) | University title-page format | [View report](Suggestion_07/Compliance_Report.md) |
+| [Suggestion_08](Suggestion_08/) | Paper transit-time comparison | [View report](Suggestion_08/Compliance_Report.md) |
+| [Suggestion_09](Suggestion_09/) | Access logs and quotation protection | [View report](Suggestion_09/Compliance_Report.md) |
+| [Suggestion_10](Suggestion_10/) | Complexity and test coverage | [View report](Suggestion_10/Compliance_Report.md) |
+
+## Recommendations
+
+| Folder | Subject | Report |
+|---|---|---|
+| [Recommendation_01](Recommendation_01/) | Project title and positioning | — |
+| [Recommendation_02](Recommendation_02/) | Municipal MOU or evaluation certification (current checklist #9) | [Review status and drafts](Recommendation_02/README.md) |
+| [Recommendation_03](Recommendation_03/) | Official document numbers and dates (current checklist #10) | [Review report and confirmation worksheet](Recommendation_03/README.md) |
+| [Recommendation_04](Recommendation_04/) | Certificate-based signature validation | — |
+| [Recommendation_05](Recommendation_05/) | Accurate AI label | — |
+| [Recommendation_06](Recommendation_06/) | Supplier quotation penetration testing | — |
+| [Recommendation_07](Recommendation_07/) | Records retention | — |
+| [Recommendation_08](Recommendation_08/) | Supplier notices | — |
+| [Recommendation_09](Recommendation_09/) | Dual authorization | — |

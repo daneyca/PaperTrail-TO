@@ -76,7 +76,7 @@
                             <td>{{ $abstract->implementing_office ?? 'N/A' }}</td>
                             <td class="nowrap">PHP {{ number_format((float) $abstract->abc_amount, 2) }}</td>
                             <td>{{ $abstract->lowest_supplier_name ?? 'N/A' }}</td>
-                            <td class="nowrap">PHP {{ number_format((float) $abstract->lowest_total_amount, 2) }}</td>
+                            <td class="nowrap">{{ $abstract->lowest_total_amount === null ? '—' : 'PHP '.number_format((float) $abstract->lowest_total_amount, 2) }}</td>
                             <td><span class="status-pill status-{{ $abstract->status }}">{{ str($abstract->status)->replace('_', ' ')->title() }}</span></td>
                             <td>{{ $abstract->preparedBy?->name ?? 'N/A' }}</td>
                             <td class="nowrap">{{ $abstract->updated_at?->format('M d, Y') }}</td>

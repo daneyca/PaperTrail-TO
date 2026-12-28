@@ -1,10 +1,10 @@
-﻿# Sumacot Recommendation 1 — Evidence and Compliance Report
+﻿# Sumacot Comment 1 — Evidence and Compliance Report
 
-**Recommendation:** Validate that automated procurement document status changes comply with the applicable Philippine procurement law and COA audit requirements.
+**Comment:** Validate that automated procurement document status changes comply with the applicable Philippine procurement law and COA audit requirements.
 
 **Instructor’s specific comment:** “Chapter 4 does not validate whether automated document status transitions strictly comply with statutory Philippine Government Procurement Reform Act (RA 9184) and COA audit rules.”
 
-**Current assessment: PARTIALLY COMPLIED.** PaperTrail has added and locally tested safeguards for the SVP posting step. This is not enough to claim that all procurement status transitions comply with every applicable rule. The governing regime, project eligibility, municipal policy and documentary rules still need review by authorized Tomas Oppus procurement and accounting personnel.
+**Current assessment: PARTIALLY COMPLIED.** The SVP posting step has specific safeguards and the local test suite passed for those checks. The recommendation, however, asks whether automated status transitions comply with procurement and audit rules. The evidence covers one SVP transition; it does not cover every stage or establish which legal rules apply to every transaction in Tomas Oppus. The project team can show and test what the software does, but it cannot make the municipality’s official interpretation of eligibility, exceptions, required records, or approval controls. This is why the tested SVP portion is supported while the broader recommendation remains partial.
 
 ## What the system now checks
 
@@ -31,7 +31,7 @@ Save the original screenshots in this folder with these names:
 - `06_Audit_Trail_Rejected.png` — Profile → My Activity entry for Posting Completion Denied.
 - `07_Automated_Test_Results.png` — fresh terminal output of the automated suite.
 
-At the time of this report, screenshots were shown in chat but were **not copied into this folder**. Add the image files before treating the evidence packet as complete. The local rule comparison is available in the application, but no screenshot of that comparison has been supplied. Do not claim it is evidenced by the hierarchy screenshot.
+The screenshots listed above are now present in this folder. They show the mock task before validation, a denied attempt without proof, a completed mock posting, the Ready for RFQ status, workflow history, both completed and denied audit events, and a terminal test result. These are local mock/test evidence, not proof of real PhilGEPS publication. A separate screenshot of the statutory rule comparison is not present, so do not claim that view is evidenced by the workflow hierarchy screenshot.
 
 ## Remaining work before full compliance can be claimed
 
@@ -43,8 +43,8 @@ At the time of this report, screenshots were shown in chat but were **not copied
 
 ## Suggested Appendix P compliance remark
 
-“Partially complied. The system includes and passed local automated tests for selected SVP posting evidence and workflow transition checks. The demonstration used a clearly identified mock record. Verification against all applicable LGU procurement and COA requirements, review by authorized personnel, and full workflow acceptance testing remain pending.”
+“Partially complied. PaperTrail’s SVP posting safeguards passed the listed local tests and were demonstrated with a clearly identified test record. The evidence covers that posting transition only. Tomas Oppus procurement and accounting personnel have not yet confirmed the rule set for the other procurement stages, methods, thresholds, and exceptions, so the project cannot responsibly report system-wide statutory conformity.”
 
 ## Scope note
 
-This report covers Sumacot Recommendation 1 only. It does not claim COA certification, universal compliance, external PhilGEPS verification, or complete validation of every procurement method and workflow stage.
+This evidence covers the tested SVP posting transition and its mock demonstration. It does not cover every procurement method or workflow stage, and the uploaded posting proof is not an independent check of the live PhilGEPS portal. Those are the specific reasons this report records partial compliance.

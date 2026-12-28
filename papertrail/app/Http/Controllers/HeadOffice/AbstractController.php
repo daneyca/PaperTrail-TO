@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\HeadOffice;
 
 use App\Http\Controllers\Controller;
+use App\Services\SvpTimelineReview;
 use App\Models\AbstractQuotation;
 use App\Models\AbstractQuotationItem;
 use App\Models\BacResolution;
@@ -104,6 +105,7 @@ class AbstractController extends Controller
         DB::transaction(function () use ($request, $validated, $sourceDocument, $sourceRfq, $sourceResolution, $isSubmitting, $signatureConfig, &$abstract) {
             $abstract = AbstractQuotation::create([
                 ...$this->payload($validated, $sourceDocument, $sourceRfq, $sourceResolution),
+                'svp_review' => app(SvpTimelineReview::class)->review($sourceRfq, (array) $request->input('svp_review', []), $isSubmitting, $validated['abstract_date'] ?? null),
                 'status' => $isSubmitting ? AbstractQuotation::STATUS_SUBMITTED : AbstractQuotation::STATUS_DRAFT,
                 'prepared_by_user_id' => $request->user()->id,
                 'submitted_by_user_id' => $isSubmitting ? $request->user()->id : null,
@@ -187,6 +189,7 @@ class AbstractController extends Controller
 
             $abstract->update([
                 ...$this->payload($validated, $sourceDocument, $sourceRfq, $sourceResolution),
+                'svp_review' => app(SvpTimelineReview::class)->review($sourceRfq, (array) $request->input('svp_review', []), $isSubmitting, $validated['abstract_date'] ?? null),
                 'status' => $isSubmitting ? AbstractQuotation::STATUS_SUBMITTED : AbstractQuotation::STATUS_DRAFT,
                 'submitted_by_user_id' => $isSubmitting ? $request->user()->id : $abstract->submitted_by_user_id,
                 'submitted_at' => $isSubmitting ? now() : $abstract->submitted_at,
@@ -237,6 +240,12 @@ class AbstractController extends Controller
             return back()->with('error', $this->bacResolutionRequiredMessage());
         }
 
+        if (!isset($abstract->suppliers_json['comparison']) && !empty($abstract->items_json)) {
+            return back()->with('error', 'Open Edit and save this older draft to recalculate the supplier comparison before submission.');
+        }
+
+        $review = app(SvpTimelineReview::class)->review($abstract->sourceRfq, $abstract->svp_review ?? [], true, $abstract->abstract_date?->toDateString());
+
         if ($sourceResolution && ! $abstract->source_bac_resolution_id) {
             $abstract->forceFill(['source_bac_resolution_id' => $sourceResolution->id])->save();
             $abstract->setRelation('sourceBacResolution', $sourceResolution);
@@ -250,6 +259,7 @@ class AbstractController extends Controller
 
         $oldStatus = $abstract->status;
         $abstract->update([
+            'svp_review' => $review,
             'status' => AbstractQuotation::STATUS_SUBMITTED,
             'submitted_by_user_id' => $request->user()->id,
             'submitted_at' => now(),
@@ -326,7 +336,7 @@ class AbstractController extends Controller
             'lowest_total_amount' => $this->numericString($request->input('lowest_total_amount')),
         ]);
 
-        return Validator::make($request->all(), [
+        $data = Validator::make($request->all(), [
             'source_pr_document_id' => ['nullable', 'exists:procurement_documents,id'],
             'source_rfq_id' => [$abstract ? 'nullable' : 'required', 'exists:rfqs,id'],
             'source_bac_resolution_id' => ['nullable', 'exists:bac_resolutions,id'],
@@ -345,6 +355,11 @@ class AbstractController extends Controller
             'document_html' => ['nullable', 'string'],
             'document_text' => [$submitting ? 'required' : 'nullable', 'string'],
             'items_json' => ['nullable', 'json'],
+            'terms' => ['nullable', 'array'],
+            'terms.*' => ['array'],
+            'terms.*.discount' => ['nullable', 'numeric', 'between:0,99.99'],
+            'terms.*.assessment' => ['nullable', 'in:pending,responsive,non-responsive'],
+            'terms.*.reference' => ['nullable', 'string', 'max:150'],
             'suppliers_json' => ['nullable', 'json'],
             'awards_json' => ['nullable', 'json'],
             'committee_json' => ['nullable', 'json'],
@@ -357,12 +372,12 @@ class AbstractController extends Controller
             'project_name.required' => 'Enter the project name before submitting.',
             'document_text.required' => 'Complete the Abstract form before submitting.',
         ])->validate();
+
+        return app(\App\Services\AbstractPriceComparison::class)->applyToForm($data);
     }
 
     private function payload(array $validated, ?ProcurementDocument $sourceDocument, ?Rfq $sourceRfq, ?BacResolution $sourceResolution): array
     {
-        $supplierSummary = $this->supplierSummary($validated['suppliers'] ?? []);
-
         return [
             'source_pr_document_id' => $sourceDocument?->id,
             'source_rfq_id' => $sourceRfq?->id,
@@ -377,8 +392,8 @@ class AbstractController extends Controller
             'supplier_3_name' => $validated['supplier_3_name'] ?? null,
             'supplier_4_name' => $validated['supplier_4_name'] ?? null,
             'supplier_5_name' => $validated['supplier_5_name'] ?? null,
-            'lowest_supplier_name' => $validated['lowest_supplier_name'] ?? $supplierSummary['lowest_supplier_name'],
-            'lowest_total_amount' => filled($validated['lowest_total_amount'] ?? null) ? $this->money($validated['lowest_total_amount']) : $supplierSummary['lowest_total_amount'],
+            'lowest_supplier_name' => $validated['lowest_supplier_name'],
+            'lowest_total_amount' => $validated['lowest_total_amount'],
             'document_html' => $this->sanitizeHtml($validated['document_html'] ?? null),
             'document_text' => $validated['document_text'] ?? null,
             'items_json' => $this->filteredItems($validated['items'] ?? []),
@@ -398,14 +413,14 @@ class AbstractController extends Controller
                 'abstract_id' => $abstract->id,
                 'item_no' => $item['item_no'] ?? null,
                 'name_of_goods_services' => $item['name_of_goods_services'] ?? null,
-                'quantity' => filled($item['quantity'] ?? null) ? $this->money($item['quantity']) : null,
+                'quantity' => $item['quantity'] ?? null,
                 'unit_of_measure' => $item['unit_of_measure'] ?? null,
-                'supplier_1_amount' => filled($item['supplier_1_amount'] ?? null) ? $this->money($item['supplier_1_amount']) : null,
-                'supplier_2_amount' => filled($item['supplier_2_amount'] ?? null) ? $this->money($item['supplier_2_amount']) : null,
-                'supplier_3_amount' => filled($item['supplier_3_amount'] ?? null) ? $this->money($item['supplier_3_amount']) : null,
-                'supplier_4_amount' => filled($item['supplier_4_amount'] ?? null) ? $this->money($item['supplier_4_amount']) : null,
-                'supplier_5_amount' => filled($item['supplier_5_amount'] ?? null) ? $this->money($item['supplier_5_amount']) : null,
-                'total_lowest_price' => filled($item['total_lowest_price'] ?? null) ? $this->money($item['total_lowest_price']) : null,
+                'supplier_1_amount' => $item['supplier_1_amount'] ?? null,
+                'supplier_2_amount' => $item['supplier_2_amount'] ?? null,
+                'supplier_3_amount' => $item['supplier_3_amount'] ?? null,
+                'supplier_4_amount' => $item['supplier_4_amount'] ?? null,
+                'supplier_5_amount' => $item['supplier_5_amount'] ?? null,
+                'total_lowest_price' => $item['total_lowest_price'] ?? null,
                 'sort_order' => $index,
             ]);
         }
@@ -619,13 +634,13 @@ class AbstractController extends Controller
             ->map(fn (array $item) => [
                 'item_no' => $this->normalizeItemText($item['item_no'] ?? '') ?: null,
                 'name_of_goods_services' => $this->normalizeItemText($item['name_of_goods_services'] ?? '') ?: null,
-                'quantity' => $this->numericString($item['quantity'] ?? null),
+                'quantity' => $item['quantity'] ?? null,
                 'unit_of_measure' => $this->normalizeItemText($item['unit_of_measure'] ?? '') ?: null,
-                'supplier_1_amount' => $this->numericString($item['supplier_1_amount'] ?? null),
-                'supplier_2_amount' => $this->numericString($item['supplier_2_amount'] ?? null),
-                'supplier_3_amount' => $this->numericString($item['supplier_3_amount'] ?? null),
-                'supplier_4_amount' => $this->numericString($item['supplier_4_amount'] ?? null),
-                'supplier_5_amount' => $this->numericString($item['supplier_5_amount'] ?? null),
+                'supplier_1_amount' => $item['supplier_1_amount'] ?? null,
+                'supplier_2_amount' => $item['supplier_2_amount'] ?? null,
+                'supplier_3_amount' => $item['supplier_3_amount'] ?? null,
+                'supplier_4_amount' => $item['supplier_4_amount'] ?? null,
+                'supplier_5_amount' => $item['supplier_5_amount'] ?? null,
                 'total_lowest_price' => $this->numericString($item['total_lowest_price'] ?? null),
             ])->values()->all();
     }
@@ -789,27 +804,6 @@ class AbstractController extends Controller
 
         return $user instanceof User
             && $this->officeAbstractQuery($user)->whereKey($abstract->id)->exists();
-    }
-
-    private function supplierSummary(array $suppliers): array
-    {
-        $totals = collect(range(1, 5))->map(function (int $index) use ($suppliers) {
-            return [
-                'name' => $suppliers["supplier_{$index}_name"] ?? null,
-                'total' => $this->money($suppliers["supplier_{$index}_total"] ?? null),
-            ];
-        })->filter(fn (array $supplier) => $supplier['total'] > 0);
-
-        if ($totals->isEmpty()) {
-            return ['lowest_supplier_name' => null, 'lowest_total_amount' => null];
-        }
-
-        $lowest = $totals->sortBy('total')->first();
-
-        return [
-            'lowest_supplier_name' => $lowest['name'] ?: null,
-            'lowest_total_amount' => $lowest['total'],
-        ];
     }
 
     private function statuses(): array
